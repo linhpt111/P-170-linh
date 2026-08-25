@@ -1,0 +1,420 @@
+/* Product shell and workspace context. This file is intentionally last so the
+   same navigation and page rhythm wins over older screen-specific polish. */
+
+.main-panel {
+  min-width: 0;
+  background: #f7f7f8;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  grid-template-columns: minmax(140px, 220px) minmax(240px, 520px) auto;
+  min-height: 48px;
+  padding: 7px 20px;
+  border-bottom: 1px solid #e1e1e1;
+  background: #ffffff;
+}
+
+.topbar-product {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+}
+
+.topbar-product strong {
+  color: #242424;
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.topbar-product span {
+  color: #707070;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.topbar-search {
+  height: 32px;
+  border: 1px solid #d1d1d1;
+  border-radius: 4px;
+  background: #f5f5f5;
+}
+
+.topbar-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.workspace-context-bar {
+  position: sticky;
+  top: 48px;
+  z-index: 24;
+  min-width: 0;
+  border-bottom: 1px solid #d9d9d9;
+  background: #ffffff;
+}
+
+.workspace-context-head {
+  display: grid;
+  grid-template-columns: 30px 30px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  min-height: 52px;
+  padding: 7px 20px 5px;
+}
+
+.workspace-context-back {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #616161;
+  cursor: pointer;
+}
+
+.workspace-context-back:hover {
+  border-color: #d1d1d1;
+  background: #f5f5f5;
+  color: #0f6cbd;
+}
+
+.workspace-context-copy {
+  min-width: 0;
+  display: grid;
+}
+
+.workspace-context-copy span {
+  color: #707070;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.workspace-context-copy strong {
+  overflow: hidden;
+  color: #242424;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.workspace-new-item {
+  min-height: 32px;
+}
+
+.workspace-context-tabs {
+  display: flex;
+  min-width: 0;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 0 20px;
+  scrollbar-width: thin;
+}
+
+.workspace-context-tabs button {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  color: #616161;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.workspace-context-tabs button::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 2px;
+  background: transparent;
+}
+
+.workspace-context-tabs button:hover {
+  background: #f5f5f5;
+  color: #242424;
+}
+
+.workspace-context-tabs button.active {
+  color: #0f6cbd;
+  font-weight: 650;
+}
+
+.workspace-context-tabs button.active::after {
+  background: #0f6cbd;
+}
+
+.dashboard-page,
+.workspaces-page,
+.workspace-page,
+.report-page,
+.agent-workspace-page,
+.history-page,
+.settings-page,
+.statistical-tests-page {
+  min-width: 0;
+  padding: 18px 22px 28px;
+}
+
+.dashboard-header,
+.section-header,
+.view-header,
+.agent-workspace-header,
+.ui-page-header {
+  min-height: 58px;
+  margin: 0 0 14px;
+  padding: 0 0 13px;
+  border-bottom: 1px solid #e1e1e1;
+  background: transparent;
+}
+
+.dashboard-header h2,
+.section-header h2,
+.view-header h2,
+.agent-workspace-header h2,
+.ui-page-header h2 {
+  margin: 0;
+  color: #242424;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.dashboard-header p,
+.section-header p,
+.view-header p,
+.agent-workspace-header p,
+.ui-page-header p {
+  max-width: 760px;
+  margin: 4px 0 0;
+  color: #707070;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.workspace-detail {
+  gap: 12px;
+}
+
+.workspace-detail > .ui-stat-strip {
+  margin-top: 0;
+}
+
+.new-item-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.new-item-option {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid #d1d1d1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #242424;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.new-item-option:hover {
+  border-color: #0f6cbd;
+  background: #f5f9fd;
+}
+
+.new-item-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  background: #e8f3fc;
+  color: #0f6cbd;
+}
+
+.new-item-option > span:last-child {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.new-item-option small {
+  color: #707070;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.new-item-option strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.workspace-tool-nav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: static;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sidebar .brand {
+    grid-column: 1 / -1;
+    min-height: 54px;
+  }
+
+  .sidebar > .nav-list {
+    display: flex;
+    min-width: max-content;
+    padding: 5px 4px 6px 8px;
+  }
+
+  .sidebar > .nav-list .nav-item {
+    min-height: 34px;
+    margin: 0;
+  }
+
+  .sidebar-workspaces {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    padding: 5px 8px 6px 0;
+    border: none;
+  }
+
+  .sidebar-section-head {
+    display: none;
+  }
+
+  .sidebar-workspace-list {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .sidebar-workspace {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 112px;
+  }
+
+  .sidebar-all-workspaces {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
+    margin: 0 0 0 4px;
+  }
+
+  .sidebar-status,
+  .sidebar-resize-handle {
+    display: none;
+  }
+
+  .topbar {
+    position: static;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 7px 12px;
+  }
+
+  .topbar-product {
+    display: none;
+  }
+
+  .topbar-search {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .topbar-actions {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    margin: 0;
+  }
+
+  .workspace-context-bar {
+    position: static;
+  }
+
+  .workspace-context-head {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .workspace-context-tabs {
+    padding: 0 8px;
+  }
+
+  .dashboard-page,
+  .workspaces-page,
+  .workspace-page,
+  .report-page,
+  .agent-workspace-page,
+  .history-page,
+  .settings-page,
+  .statistical-tests-page {
+    padding: 14px 12px 24px;
+  }
+
+  .agent-restore-button {
+    right: 10px;
+    bottom: 10px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .agent-restore-button span,
+  .agent-restore-button svg:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .workspace-context-head {
+    grid-template-columns: 28px 28px minmax(80px, 1fr) auto;
+    gap: 7px;
+  }
+
+  .workspace-new-item {
+    min-width: 96px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .new-item-grid {
+    grid-template-columns: 1fr;
+  }
+}

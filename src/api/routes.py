@@ -9,12 +9,13 @@ from time import perf_counter
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from src.agents.chat import chat_store
+from src.agents.db.rows import DEFAULT_WORKSPACE_ID
 from src.agents.graph import agent
 from src.agents.hitl import hitl_store
 from src.agents.persistence import agent_repository
+from src.agents.pii import mask_text
 from src.agents.planning import planning_store
 from src.agents.planning_agent import ProfilingPlanToolCallingAgent
-from src.agents.pii import mask_text
 from src.agents.report_chat_agent import SavedReportToolCallingAgent
 from src.agents.tools.registry import TOOL_REGISTRY
 from src.agents.tracing import trace_store
@@ -51,20 +52,20 @@ from src.models.schemas import (
     ProfileReportRecord,
     ProfileReportSummary,
     ProfileResult,
+    ProfileSchemaResult,
+    ProfileSectionsResult,
     ProfilingPlan,
     ProfilingPlanConfirmRequest,
     ProfilingPlanGenerateRequest,
     ReportComment,
     ReportCommentCreateRequest,
+    StatisticalTestBatchResult,
+    StatisticalTestResult,
+    StatisticalTestSpec,
     UserRule,
     UserRuleCreateRequest,
     UserWorkspace,
     UserWorkspaceUpdateRequest,
-    ProfileSchemaResult,
-    ProfileSectionsResult,
-    StatisticalTestBatchResult,
-    StatisticalTestResult,
-    StatisticalTestSpec,
 )
 from src.profiling.service import ProfilingService
 
@@ -689,7 +690,12 @@ async def profile_multiple_csv_files(request: Request) -> ProfileCollectionResul
             if not saved_files:
                 raise HTTPException(status_code=422, detail="At least one CSV file is required.")
             user_id = _optional_form_text(form, "user_id") or "anonymous"
-            return ProfilingService().profile_csv_files(saved_files, user_id=user_id)
+            workspace_id = _optional_form_text(form, "workspace_id") or DEFAULT_WORKSPACE_ID
+            return ProfilingService().profile_csv_files(
+                saved_files,
+                user_id=user_id,
+                workspace_id=workspace_id,
+            )
     except HTTPException:
         raise
     except Exception as e:
@@ -714,7 +720,14 @@ async def profile_excel_workbook(request: Request) -> ProfileCollectionResult:
             workbook_path = temp_path / filename
             workbook_path.write_bytes(await upload.read())
             user_id = _optional_form_text(form, "user_id") or "anonymous"
-            return ProfilingService().profile_excel_workbook(workbook_path, filename, temp_path, user_id=user_id)
+            workspace_id = _optional_form_text(form, "workspace_id") or DEFAULT_WORKSPACE_ID
+            return ProfilingService().profile_excel_workbook(
+                workbook_path,
+                filename,
+                temp_path,
+                user_id=user_id,
+                workspace_id=workspace_id,
+            )
     except HTTPException:
         raise
     except Exception as e:
@@ -922,6 +935,7 @@ async def preview_database_query(request: DatabaseQueryRequest) -> DatabaseQuery
 async def profile_database_table(
     request: DatabaseTableRequest,
     user_id: str = Query(default="anonymous", min_length=1, max_length=128),
+    workspace_id: str = Query(default=DEFAULT_WORKSPACE_ID, min_length=1, max_length=64),
 ) -> ProfileResult:
     """Profile a database table with query pushdown."""
     try:
@@ -930,6 +944,7 @@ async def profile_database_table(
             request.table_name,
             request.schema_name,
             user_id=user_id,
+            workspace_id=workspace_id,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -939,10 +954,15 @@ async def profile_database_table(
 async def profile_database_query(
     request: DatabaseQueryRequest,
     user_id: str = Query(default="anonymous", min_length=1, max_length=128),
+    workspace_id: str = Query(default=DEFAULT_WORKSPACE_ID, min_length=1, max_length=64),
 ) -> ProfileResult:
     """Profile the result of a read-only database query."""
     try:
-        return ProfilingService().profile_database_query(request, user_id=user_id)
+        return ProfilingService().profile_database_query(
+            request,
+            user_id=user_id,
+            workspace_id=workspace_id,
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -951,6 +971,7 @@ async def profile_database_query(
 async def profile_database_sections(
     request: DatabaseProfileSectionsRequest,
     user_id: str = Query(default="anonymous", min_length=1, max_length=128),
+    workspace_id: str = Query(default=DEFAULT_WORKSPACE_ID, min_length=1, max_length=64),
 ) -> ProfileSectionsResult:
     """Profile a database table and return selected sections."""
     try:
@@ -960,6 +981,7 @@ async def profile_database_sections(
             request.schema_name,
             request.sections,
             user_id=user_id,
+            workspace_id=workspace_id,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -980,25 +1002,28 @@ async def _run_uploaded_csv_profile(request: Request, section: str):
             file_path = Path(temp_dir) / filename
             file_path.write_bytes(await upload.read())
             service = ProfilingService()
+            user_id = _optional_form_text(form, "user_id") or "anonymous"
+            workspace_id = _optional_form_text(form, "workspace_id") or DEFAULT_WORKSPACE_ID
             if section == "schema":
                 return service.inspect_csv_schema(file_path, filename)
             if section == "preview":
                 limit_text = _optional_form_text(form, "limit")
                 return service.preview_csv_file(file_path, filename, int(limit_text or 50))
             if section == "columns":
-                return service.profile_csv_columns(file_path, filename, user_id=_optional_form_text(form, "user_id") or "anonymous")
+                return service.profile_csv_columns(file_path, filename, user_id=user_id, workspace_id=workspace_id)
             if section == "correlations":
-                return service.profile_csv_correlations(file_path, filename, user_id=_optional_form_text(form, "user_id") or "anonymous")
+                return service.profile_csv_correlations(file_path, filename, user_id=user_id, workspace_id=workspace_id)
             if section == "findings":
-                return service.profile_csv_findings(file_path, filename, user_id=_optional_form_text(form, "user_id") or "anonymous")
+                return service.profile_csv_findings(file_path, filename, user_id=user_id, workspace_id=workspace_id)
             if section == "sections":
                 return service.profile_csv_sections(
                     file_path,
                     filename,
                     _parse_sections(_required_form_text(form, "sections")),
-                    user_id=_optional_form_text(form, "user_id") or "anonymous",
+                    user_id=user_id,
+                    workspace_id=workspace_id,
                 )
-            return service.profile_csv_file(file_path, filename, user_id=_optional_form_text(form, "user_id") or "anonymous")
+            return service.profile_csv_file(file_path, filename, user_id=user_id, workspace_id=workspace_id)
     except HTTPException:
         raise
     except Exception as e:

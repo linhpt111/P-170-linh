@@ -3,10 +3,10 @@ import { LoginView } from "./auth/LoginView.jsx";
 import { getSession, logout } from "./auth/session.js";
 import { AgentWorkspaceView } from "./agent/AgentWorkspaceView.jsx";
 import { DashboardView } from "./dashboard/DashboardView.jsx";
-import { AgentPanel } from "./layout/AgentPanel.jsx";
 import { HistoryView } from "./history/HistoryView.jsx";
 import { Sidebar } from "./layout/Sidebar.jsx";
 import { Topbar } from "./layout/Topbar.jsx";
+import { WorkspaceContextBar } from "./layout/WorkspaceContextBar.jsx";
 import { StatisticalTestsView } from "./profiling/StatisticalTestsView.jsx";
 import { ReviewCenterView } from "./review/ReviewCenterView.jsx";
 import { ResultsView } from "./results/ResultsView.jsx";
@@ -19,8 +19,14 @@ import { createHistoryEntry } from "./store/appStore.js";
 import { DEFAULT_API_BASE, databaseConnectionFromForm, fileForm, requestJson } from "./services/api.js";
 import { sectionsToResult } from "./utils/formatters.js";
 import { sourceCards, statisticalTests } from "./utils/options.js";
+import { WorkspacesView } from "./workspaces/WorkspacesView.jsx";
+import { NewItemDialog } from "./workspaces/NewItemDialog.jsx";
+import { SaveToFolderDialog } from "./workspaces/SaveToFolderDialog.jsx";
+import { SavedTestDialog } from "./workspaces/SavedTestDialog.jsx";
+import { useWorkspaces } from "./workspaces/useWorkspaces.js";
 
-const VALID_VIEWS = new Set(["dashboard", "workspace", "reports", "agent", "review", "history", "tests", "settings"]);
+const VALID_VIEWS = new Set(["dashboard", "workspaces", "workspace", "reports", "agent", "review", "history", "tests", "settings"]);
+const WORKSPACE_VIEWS = new Set(["workspace", "reports", "agent", "review", "history", "tests", "settings"]);
 const VALID_WORKSPACE_STEPS = new Set(["source", "dataset", "config"]);
 const APP_STATE_SESSION_KEY = "profiling-agent.sessionState";
 const CHAT_WELCOME_MESSAGE = {
@@ -44,6 +50,7 @@ export default function App() {
   const initialRoute = getRouteFromLocation();
   const initialSessionState = getStoredSessionState();
   const [session, setSession] = useState(() => getSession());
+  const [newItemOpen, setNewItemOpen] = useState(false);
   const [apiBase, setApiBase] = useState(DEFAULT_API_BASE);
   const [activeView, setActiveViewState] = useState(initialRoute.view !== "dashboard" ? initialRoute.view : initialSessionState.activeView || initialRoute.view);
   const [workspaceStep, setWorkspaceStep] = useState(initialRoute.step !== "source" ? initialRoute.step : initialSessionState.workspaceStep || initialRoute.step);
@@ -94,16 +101,51 @@ export default function App() {
   const [userRules, setUserRules] = useState(initialSessionState.userRules || []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(initialSessionState.sidebarWidth || 280);
-  const [agentCollapsed, setAgentCollapsed] = useState(
-    initialSessionState.agentCollapsed ?? initialRoute.view === "dashboard",
-  );
-  const [agentWidth, setAgentWidth] = useState(initialSessionState.agentWidth || 320);
   const autoTestRequestId = useRef(0);
   const routeReadyRef = useRef(false);
   const restoringRouteRef = useRef(false);
 
   const { toast, showToast } = useToast();
   const { loading, runTask } = useAsyncTask(showToast);
+  const workspaceState = useWorkspaces({
+    apiBase,
+    userId: chatUserId,
+    runTask,
+    showToast,
+    initial: {
+      activeWorkspaceId: initialRoute.workspaceId || initialSessionState.activeWorkspaceId,
+      openWorkspaceId: initialRoute.workspaceId || initialSessionState.openWorkspaceId,
+    },
+  });
+  const {
+    workspaces,
+    activeWorkspaceId,
+    setActiveWorkspaceId,
+    openWorkspaceId,
+    detail: workspaceDetail,
+    detailLoading: workspaceDetailLoading,
+    selectedFolderId,
+    setSelectedFolderId,
+    viewedArtifact,
+    setViewedArtifact,
+    savingReport,
+    setSavingReport,
+    loadWorkspaces,
+    loadFolders,
+    openWorkspace,
+    closeWorkspace,
+    createWorkspace,
+    updateWorkspace,
+    deleteWorkspace,
+    createFolder,
+    deleteFolder,
+    moveReportToFolder,
+    exportReportPdf,
+    downloadArtifact,
+    openArtifact,
+    deleteArtifact,
+    saveTestResultToFolder,
+  } = workspaceState;
   const displayResult = resultSources[selectedProfileIndex] || (result?.source ? result : sectionsToResult(sectionsResult));
   const columns = displayResult?.columns || [];
   const findings = displayResult?.findings || [];
@@ -117,6 +159,14 @@ export default function App() {
   const safeSelectedSchemaIndex = explorerPreviews[selectedSchemaIndex] ? selectedSchemaIndex : 0;
   const schema = explorerPreviews[safeSelectedSchemaIndex]?.columns || sectionsResult?.sections?.schema || [];
   const topCategoricalColumn = useMemo(() => columns.find((column) => column.top_values?.length), [columns]);
+  const activeWorkspace = useMemo(
+    () => workspaces.find((workspace) => workspace.id === activeWorkspaceId) || null,
+    [activeWorkspaceId, workspaces],
+  );
+  const activeWorkspaceReports = useMemo(
+    () => profileReports.filter((report) => report.workspace_id === activeWorkspaceId),
+    [activeWorkspaceId, profileReports],
+  );
   const selectedConnector = useMemo(
     () => sourceCards.find((source) => source.id === selectedSource),
     [selectedSource],
@@ -165,11 +215,11 @@ export default function App() {
       customRequirements,
       profilingPlan,
       userRules,
+      activeWorkspaceId,
+      openWorkspaceId,
       dbInputMode,
       dbQuery,
       conversationId,
-      agentCollapsed,
-      agentWidth,
       sidebarWidth,
     });
   }, [
@@ -195,11 +245,11 @@ export default function App() {
     customRequirements,
     profilingPlan,
     userRules,
+    activeWorkspaceId,
+    openWorkspaceId,
     dbInputMode,
     dbQuery,
     conversationId,
-    agentCollapsed,
-    agentWidth,
     sidebarWidth,
   ]);
 
@@ -212,28 +262,6 @@ export default function App() {
       const nextWidth = Math.min(420, Math.max(72, startWidth + moveEvent.clientX - startX));
       setSidebarWidth(nextWidth);
       if (nextWidth > 96 && sidebarCollapsed) setSidebarCollapsed(false);
-    }
-
-    function onUp() {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.classList.remove("is-resizing-panel");
-    }
-
-    document.body.classList.add("is-resizing-panel");
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  }
-
-  function startAgentResize(event) {
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = agentWidth;
-
-    function onMove(moveEvent) {
-      const nextWidth = Math.min(560, Math.max(280, startWidth + startX - moveEvent.clientX));
-      setAgentWidth(nextWidth);
-      if (agentCollapsed) setAgentCollapsed(false);
     }
 
     function onUp() {
@@ -289,31 +317,65 @@ export default function App() {
     if (!session) return;
     refreshAgentGovernance();
     loadProfileReports();
+    loadWorkspaces();
     loadUserWorkspace();
     loadKnowledgeDocs();
     loadUserRules();
-  }, [apiBase, chatUserId, session]);
+  }, [apiBase, chatUserId, session, loadWorkspaces]);
 
   useEffect(() => {
     if (!session) return undefined;
-    if (agentCollapsed && activeView !== "dashboard" && activeView !== "reports") return undefined;
+    if (!["dashboard", "reports", "agent"].includes(activeView)) return undefined;
     const intervalId = window.setInterval(() => {
       refreshAgentGovernance(displayResult?.agent_run?.run_id);
     }, 5000);
     return () => window.clearInterval(intervalId);
-  }, [activeView, agentCollapsed, apiBase, displayResult?.agent_run?.run_id, session]);
+  }, [activeView, apiBase, displayResult?.agent_run?.run_id, session]);
 
   function setActiveView(nextView) {
     setActiveViewState((current) => {
       const value = typeof nextView === "function" ? nextView(current) : nextView;
+      if (WORKSPACE_VIEWS.has(value) && !openWorkspaceId && activeWorkspaceId) {
+        openWorkspace(activeWorkspaceId);
+      }
       return VALID_VIEWS.has(value) ? value : current;
     });
   }
 
   function openProfilingSource(sourceId = "csv") {
+    if (!openWorkspaceId && activeWorkspaceId) openWorkspace(activeWorkspaceId);
     setSelectedSource(sourceId);
     setWorkspaceStep("source");
     setActiveView("workspace");
+  }
+
+  function openWorkspaceFromNav(workspaceId) {
+    openWorkspace(workspaceId);
+    setActiveView("workspaces");
+  }
+
+  function openAllWorkspaces() {
+    closeWorkspace();
+    setActiveView("workspaces");
+  }
+
+  function navigateWorkspaceView(nextView) {
+    if (nextView === "workspaces") openWorkspace(activeWorkspaceId);
+    setActiveView(nextView);
+  }
+
+  function openWorkspaceView(nextView, workspaceId = activeWorkspaceId) {
+    if (workspaceId) openWorkspace(workspaceId);
+    setActiveView(nextView);
+  }
+
+  function selectNewItem(itemType) {
+    setNewItemOpen(false);
+    if (itemType === "test") {
+      setActiveView("tests");
+      return;
+    }
+    openProfilingSource("csv");
   }
 
   useEffect(() => {
@@ -322,6 +384,7 @@ export default function App() {
       restoringRouteRef.current = true;
       setActiveViewState(route.view);
       setWorkspaceStep(route.step);
+      if (route.workspaceId) openWorkspace(route.workspaceId);
     };
 
     window.addEventListener("popstate", onPopState);
@@ -332,6 +395,7 @@ export default function App() {
     const route = {
       view: activeView,
       step: activeView === "workspace" ? workspaceStep : "source",
+      workspaceId: activeView !== "dashboard" ? openWorkspaceId : null,
     };
 
     const nextUrl = routeToUrl(route);
@@ -351,7 +415,12 @@ export default function App() {
     if (nextUrl !== currentUrl) {
       window.history.pushState(route, "", nextUrl);
     }
-  }, [activeView, workspaceStep]);
+  }, [activeView, openWorkspaceId, workspaceStep]);
+
+  useEffect(() => {
+    if (!session || !workspaces.length || !openWorkspaceId || workspaceDetail || workspaceDetailLoading) return;
+    openWorkspace(openWorkspaceId);
+  }, [openWorkspaceId, session, workspaceDetail, workspaceDetailLoading, workspaces.length]);
 
   useEffect(() => {
     if (activeView !== "workspace") return undefined;
@@ -398,6 +467,7 @@ export default function App() {
       setHistory((current) => [createHistoryEntry(data), ...current]);
     }
     loadProfileReports();
+    loadWorkspaces();
   }
 
   function setProfileResults(sources) {
@@ -409,6 +479,7 @@ export default function App() {
     setSectionsResult(null);
     setHistory((current) => normalizedSources.map(createHistoryEntry).concat(current));
     loadProfileReports();
+    loadWorkspaces();
   }
 
   async function checkApi() {
@@ -538,6 +609,8 @@ export default function App() {
   async function openStoredReport(runId, nextView = "reports") {
     if (!runId) return;
     await runTask("Loading saved report", async () => {
+      const summary = profileReports.find((report) => report.run_id === runId);
+      if (summary?.workspace_id) openWorkspace(summary.workspace_id);
       const data = await requestJson(`${apiBase}/profile/reports/${runId}?user_id=${encodeURIComponent(chatUserId)}`);
       if (data?.report) {
         setProfileResult(data.report, false);
@@ -556,18 +629,21 @@ export default function App() {
       if (selectedFiles.length > 1) {
         const form = fileForm(selectedFiles, "files");
         form.append("user_id", chatUserId);
+        form.append("workspace_id", activeWorkspaceId);
         const data = await requestJson(`${apiBase}/profile/files`, { method: "POST", body: form });
         setProfileResults((data.sources || []).map((source) => applySelectedColumnsToProfile(source, selectedColumnsBySource)));
         showToast(`Profiled ${data.collection_summary.source_count} sources`, "success");
       } else if (selectedFiles[0].name.toLowerCase().endsWith(".xlsx")) {
         const form = fileForm(selectedFiles[0], "file");
         form.append("user_id", chatUserId);
+        form.append("workspace_id", activeWorkspaceId);
         const data = await requestJson(`${apiBase}/profile/excel`, { method: "POST", body: form });
         setProfileResults((data.sources || []).map((source) => applySelectedColumnsToProfile(source, selectedColumnsBySource)));
         showToast(`Profiled ${data.collection_summary.source_count} sheets`, "success");
       } else {
         const form = fileForm(selectedFiles[0], "file");
         form.append("user_id", chatUserId);
+        form.append("workspace_id", activeWorkspaceId);
         const data = await requestJson(`${apiBase}/profile/file`, { method: "POST", body: form });
         setProfileResult(applySelectedColumnsToProfile(data, selectedColumnsBySource));
         showToast("Full profile completed", "success");
@@ -585,10 +661,13 @@ export default function App() {
       const form = fileForm(Array.from(files)[0], "file");
       form.append("sections", JSON.stringify(selectedSections));
       form.append("user_id", chatUserId);
+      form.append("workspace_id", activeWorkspaceId);
       const data = await requestJson(`${apiBase}/profile/file/sections`, { method: "POST", body: form });
       setSectionsResult(data);
       setResult(null);
       setResultSources([]);
+      loadProfileReports();
+      loadWorkspaces();
       setActiveView("reports");
       showToast(`Loaded sections: ${Object.keys(data.sections).join(", ")}`, "success");
     });
@@ -614,6 +693,7 @@ export default function App() {
           if (file.name.toLowerCase().endsWith(".xlsx")) {
             const form = fileForm(file, "file");
             form.append("user_id", chatUserId);
+            form.append("workspace_id", activeWorkspaceId);
             const data = await requestJson(`${apiBase}/profile/excel`, { method: "POST", body: form });
             (data.sources || []).forEach((source) => {
               previews.push({
@@ -840,7 +920,7 @@ export default function App() {
         setDbProfileProgress({ current: 0, total: tableSelections.length, tableName: tableKey(tableSelections[0]), completed: completedTables });
         for (const [index, table] of tableSelections.entries()) {
           setDbProfileProgress({ current: index, total: tableSelections.length, tableName: tableKey(table), completed: [...completedTables] });
-          const data = await requestJson(`${apiBase}/profile/database/table?user_id=${encodeURIComponent(chatUserId)}`, {
+          const data = await requestJson(`${apiBase}/profile/database/table?user_id=${encodeURIComponent(chatUserId)}&workspace_id=${encodeURIComponent(activeWorkspaceId)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ connection, ...table }),
@@ -907,7 +987,7 @@ export default function App() {
       return;
     }
     await runTask("Profiling query", async () => {
-      const data = await requestJson(`${apiBase}/profile/database/query?user_id=${encodeURIComponent(chatUserId)}`, {
+      const data = await requestJson(`${apiBase}/profile/database/query?user_id=${encodeURIComponent(chatUserId)}&workspace_id=${encodeURIComponent(activeWorkspaceId)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1077,11 +1157,6 @@ export default function App() {
     }, false);
   }
 
-  async function sendChat(event) {
-    event.preventDefault();
-    await askAgent(chatInput);
-  }
-
   async function selectConversation(nextConversationId) {
     if (!nextConversationId) return;
     setConversationId(nextConversationId);
@@ -1138,10 +1213,9 @@ export default function App() {
 
   return (
     <div
-      className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${agentCollapsed || activeView === "agent" ? "agent-collapsed" : ""}`}
+      className={`app-shell agent-collapsed ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
       style={{
         "--sidebar-width": `${sidebarWidth}px`,
-        "--agent-width": `${agentWidth}px`,
       }}
     >
       <Sidebar
@@ -1151,16 +1225,29 @@ export default function App() {
         collapsed={sidebarCollapsed}
         setCollapsed={setSidebarCollapsed}
         onResizeStart={startSidebarResize}
+        workspaces={workspaces}
+        activeWorkspaceId={activeWorkspaceId}
+        openWorkspaceId={openWorkspaceId}
+        onOpenWorkspace={openWorkspaceFromNav}
+        onOpenAllWorkspaces={openAllWorkspaces}
       />
       <main className="main-panel">
         <Topbar
-          onNewProfile={() => openProfilingSource("csv")}
           session={session}
           onLogout={() => {
             logout();
             setSession(null);
           }}
         />
+        {openWorkspaceId && activeView !== "dashboard" ? (
+          <WorkspaceContextBar
+            workspace={activeWorkspace}
+            activeView={activeView}
+            onNavigate={navigateWorkspaceView}
+            onBack={openAllWorkspaces}
+            onNewItem={() => setNewItemOpen(true)}
+          />
+        ) : null}
         {activeView === "dashboard" && (
           <DashboardView
             result={displayResult}
@@ -1168,8 +1255,32 @@ export default function App() {
             agentRuns={agentRuns}
             hitlRecords={hitlRecords}
             profileReports={profileReports}
-            onOpenReports={() => setActiveView("reports")}
-            onOpenWorkspace={() => setActiveView("workspace")}
+            onOpenReports={() => openWorkspaceView("reports")}
+            onOpenWorkspace={() => openWorkspaceView("workspace")}
+          />
+        )}
+        {activeView === "workspaces" && (
+          <WorkspacesView
+            workspaces={workspaces}
+            activeWorkspaceId={activeWorkspaceId}
+            openWorkspaceId={openWorkspaceId}
+            workspaceDetail={workspaceDetail}
+            detailLoading={workspaceDetailLoading}
+            selectedFolderId={selectedFolderId}
+            onSelectFolder={setSelectedFolderId}
+            onOpenWorkspace={openWorkspaceFromNav}
+            onCreateWorkspace={createWorkspace}
+            onUpdateWorkspace={updateWorkspace}
+            onDeleteWorkspace={deleteWorkspace}
+            onOpenReport={(runId) => openStoredReport(runId, "reports")}
+            onMoveReportToFolder={moveReportToFolder}
+            onNewItem={() => setNewItemOpen(true)}
+            onCreateFolder={createFolder}
+            onDeleteFolder={deleteFolder}
+            onExportPdf={exportReportPdf}
+            onOpenArtifact={openArtifact}
+            onDownloadArtifact={downloadArtifact}
+            onDeleteArtifact={deleteArtifact}
           />
         )}
         {activeView === "workspace" && (
@@ -1240,16 +1351,17 @@ export default function App() {
             traceEvents={traceEvents}
             hitlRecords={hitlRecords}
             decideHitl={decideHitl}
-            savedReports={profileReports}
+            savedReports={activeWorkspaceReports}
             openStoredReport={openStoredReport}
             apiBase={apiBase}
             userId={chatUserId}
+            onNewItem={() => setNewItemOpen(true)}
           />
         )}
         {activeView === "agent" && (
           <AgentWorkspaceView
             currentReport={displayResult}
-            profileReports={profileReports}
+            profileReports={activeWorkspaceReports}
             openStoredReport={(runId) => openStoredReport(runId, "agent")}
             chatMessages={chatMessages}
             conversations={conversations}
@@ -1276,7 +1388,7 @@ export default function App() {
         {activeView === "history" && (
           <HistoryView
             history={history}
-            profileReports={profileReports}
+            profileReports={activeWorkspaceReports}
             conversations={conversations}
             agentRuns={agentRuns}
             openStoredReport={openStoredReport}
@@ -1311,6 +1423,7 @@ export default function App() {
             loadColumns={loadStatisticalTestColumns}
             testResult={testResult}
             runStatisticalTest={runStatisticalTest}
+            onSaveResult={() => setSavingReport({ kind: "statistical_test", result: testResult })}
           />
         )}
         {activeView === "settings" && (
@@ -1323,31 +1436,31 @@ export default function App() {
           />
         )}
       </main>
-      {activeView !== "agent" && (
-        <AgentPanel
-          collapsed={agentCollapsed}
-          setCollapsed={setAgentCollapsed}
-          chatMessages={chatMessages}
-          conversations={conversations}
-          conversationId={conversationId}
-          selectConversation={selectConversation}
-          startNewConversation={startNewConversation}
-          chatInput={chatInput}
-          setChatInput={setChatInput}
-          sendChat={sendChat}
-          askAgent={askAgent}
-          loading={loading}
-          currentReport={displayResult}
-          profileReports={profileReports}
-          openStoredReport={(runId) => openStoredReport(runId, activeView)}
-          findings={findings}
-          hitlRecords={hitlRecords}
-          decideHitl={decideHitl}
-          openReviewCenter={() => setActiveView("reports")}
-          onResizeStart={startAgentResize}
-        />
-      )}
       {toast && <Toast toast={toast} />}
+      {newItemOpen ? (
+        <NewItemDialog
+          workspaceName={activeWorkspace?.name || "Workspace"}
+          onClose={() => setNewItemOpen(false)}
+          onSelect={selectNewItem}
+        />
+      ) : null}
+      {savingReport?.kind === "statistical_test" ? (
+        <SaveToFolderDialog
+          title="Save statistical test"
+          itemName={savingReport.result?.source_name || "Test result"}
+          workspaces={workspaces}
+          initialWorkspaceId={activeWorkspaceId}
+          loadFolders={loadFolders}
+          onClose={() => setSavingReport(null)}
+          onSave={({ workspaceId, folderId }) => saveTestResultToFolder({
+            workspaceId,
+            folderId,
+            name: `${savingReport.result?.test_type || "Statistical test"} - ${savingReport.result?.source_name || "result"}`,
+            result: savingReport.result,
+          })}
+        />
+      ) : null}
+      {viewedArtifact ? <SavedTestDialog artifact={viewedArtifact} onClose={() => setViewedArtifact(null)} /> : null}
     </div>
   );
 }
@@ -1490,16 +1603,18 @@ function applySelectedSectionsToProfile(profile, selectedSections) {
 
 function getRouteFromLocation() {
   if (typeof window === "undefined") {
-    return { view: "dashboard", step: "source" };
+    return { view: "dashboard", step: "source", workspaceId: null };
   }
 
   const params = new URLSearchParams(window.location.search);
   const view = params.get("view") || "dashboard";
   const step = params.get("step") || "source";
+  const workspaceId = params.get("workspace") || null;
 
   return {
     view: VALID_VIEWS.has(view) ? view : "dashboard",
     step: VALID_WORKSPACE_STEPS.has(step) ? step : "source",
+    workspaceId,
   };
 }
 
@@ -1507,6 +1622,9 @@ function routeToUrl(route) {
   const params = new URLSearchParams();
   if (route.view !== "dashboard") {
     params.set("view", route.view);
+  }
+  if (route.workspaceId) {
+    params.set("workspace", route.workspaceId);
   }
 
   const query = params.toString();

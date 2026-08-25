@@ -1,13 +1,18 @@
 import React from "react";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Plus } from "lucide-react";
 
-export function ReportEmptyState() {
+export function ReportEmptyState({ onNewItem }) {
   return (
     <section className="report-page">
       <div className="report-empty-state large">
         <BarChart3 size={34} />
         <h2>No profiling report loaded</h2>
-        <p>Run profiling from Data Workspace to generate a report from CSV, Excel, or a connected database table.</p>
+        <p>Create a data profile from a file or connected database to generate a report.</p>
+        {onNewItem ? (
+          <button className="primary-button" type="button" onClick={onNewItem}>
+            <Plus size={15} /> New item
+          </button>
+        ) : null}
       </div>
     </section>
   );

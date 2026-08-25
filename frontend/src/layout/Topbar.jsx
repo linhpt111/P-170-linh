@@ -1,21 +1,18 @@
 import React from "react";
-import { Bell, CircleHelp, LogOut, Plus, Search, UserRound } from "lucide-react";
+import { Bell, CircleHelp, LogOut, Search, UserRound } from "lucide-react";
 
-export function Topbar({ onNewProfile, session, onLogout }) {
+export function Topbar({ session, onLogout }) {
   return (
     <header className="topbar">
       <div className="topbar-product">
-        <p className="fabric-breadcrumb">Fabric Orchestrator</p>
-        <h1>Fabric Data</h1>
+        <strong>Fabric Data</strong>
+        <span>Data intelligence</span>
       </div>
       <label className="topbar-search">
         <Search size={15} />
-        <input type="search" placeholder="Search workspace..." aria-label="Search workspace" />
+        <input type="search" placeholder="Search items and workspaces" aria-label="Search items and workspaces" />
       </label>
       <div className="topbar-actions">
-        <button className="primary-button topbar-primary-action" type="button" onClick={onNewProfile}>
-          <Plus size={16} /> New Profile
-        </button>
         <button className="topbar-icon-action" type="button" title="Help" aria-label="Help">
           <CircleHelp size={16} />
         </button>

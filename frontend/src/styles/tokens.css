@@ -1,0 +1,114 @@
+/* Fabric Data design tokens — single source of truth.
+ *
+ * These are the exact values from the "Fabric Data Enterprise" design system
+ * (Google Stitch project 8663128481521763059, asset 3284545521408477585), so the
+ * app and the generated designs stay in step.
+ *
+ * Rules this layer encodes:
+ *   - flat: no drop shadows on surfaces
+ *   - minimal rounding: 3px on surfaces and controls, pills only for status
+ *   - dense: 32-40px rows, 12-13px body text
+ *
+ * Imported first, before every other stylesheet, so anything downstream can
+ * consume the variables. Legacy aliases are kept at the bottom so the existing
+ * --fabric-* / --stitch-* selectors resolve to the same palette instead of
+ * carrying their own copies.
+ */
+
+:root {
+  /* Surfaces */
+  --fd-bg-page: #faf9f8;
+  --fd-bg-panel: #ffffff;
+  --fd-bg-subtle: #faf9f8;
+  --fd-bg-hover: #f3f2f1;
+  --fd-bg-active: #edebe9;
+  --fd-bg-zebra: #fcfcfb;
+
+  /* Lines */
+  --fd-border: #e1dfdd;
+  --fd-border-strong: #c8c6c4;
+
+  /* Text */
+  --fd-text: #1b1a19;
+  --fd-text-muted: #605e5c;
+  --fd-text-disabled: #a19f9d;
+
+  /* Accent */
+  --fd-accent: #0f6cbd;
+  --fd-accent-hover: #115ea3;
+  --fd-accent-subtle: #eff6fc;
+  --fd-accent-on: #ffffff;
+
+  /* Semantic */
+  --fd-warning: #b45309;
+  --fd-warning-subtle: #fffbeb;
+  --fd-critical: #c4314b;
+  --fd-critical-subtle: #fdf3f4;
+  --fd-success: #107c10;
+  --fd-success-subtle: #ecfdf5;
+  --fd-info: #0f6cbd;
+  --fd-info-subtle: #eff6fc;
+
+  /* Shape — deliberately small. Only status badges go fully round. */
+  --fd-radius: 3px;
+  --fd-radius-sm: 2px;
+  --fd-radius-pill: 999px;
+
+  /* Elevation — flat by design. Kept as a token so nothing hardcodes a shadow. */
+  --fd-shadow: none;
+  --fd-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.16);
+
+  /* Density */
+  --fd-row-height: 36px;
+  --fd-control-height: 32px;
+  --fd-control-height-sm: 28px;
+
+  /* Type scale */
+  --fd-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fd-text-title: 21px;
+  --fd-text-heading: 15px;
+  --fd-text-body: 13px;
+  --fd-text-small: 12px;
+  --fd-text-label: 11px;
+
+  /* Spacing */
+  --fd-space-1: 4px;
+  --fd-space-2: 8px;
+  --fd-space-3: 12px;
+  --fd-space-4: 16px;
+  --fd-space-5: 24px;
+
+  /* Shell */
+  --fd-rail-width: 240px;
+  --fd-agent-width: 360px;
+
+  /* ---- Legacy aliases -------------------------------------------------
+   * The existing stylesheets reference --fabric-* and --stitch-* names.
+   * Pointing them at the tokens above means one palette, not three.
+   */
+  --fabric-surface: var(--fd-bg-panel);
+  --fabric-surface-muted: var(--fd-bg-subtle);
+  --fabric-surface-raised: var(--fd-bg-panel);
+  --fabric-border: var(--fd-border);
+  --fabric-border-strong: var(--fd-border-strong);
+  --fabric-accent: var(--fd-accent);
+  --fabric-secondary: var(--fd-accent-hover);
+  --fabric-warning: var(--fd-warning);
+  --fabric-error: var(--fd-critical);
+  --fabric-shadow: var(--fd-shadow);
+  --fabric-shadow-strong: var(--fd-shadow-overlay);
+
+  --stitch-panel: var(--fd-bg-panel);
+  --stitch-panel-solid: var(--fd-bg-panel);
+  --stitch-line: var(--fd-border);
+  --stitch-border-fluent: var(--fd-border);
+  --stitch-primary: var(--fd-accent);
+  --stitch-shadow: var(--fd-shadow);
+  --stitch-shadow-soft: var(--fd-shadow);
+
+  --soft-shadow: var(--fd-shadow);
+
+  --radius-sm: var(--fd-radius-sm);
+  --radius-md: var(--fd-radius);
+  --radius-lg: var(--fd-radius);
+}

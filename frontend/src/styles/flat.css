@@ -1,0 +1,352 @@
+/* Flat surface pass — the last word on how shared surfaces look.
+ *
+ * This replaces enterprise-theme.css, premium-polish.css and stitch-polish.css,
+ * which each re-skinned the same selectors (six sheets defined `.panel`) and
+ * fought over radius and shadow. Everything here reads from tokens.css, so the
+ * look changes in one place.
+ *
+ * Keep this sheet about SURFACE only: colour, border, radius, elevation,
+ * density. Layout (grid templates, column widths, ordering) stays in the
+ * structural sheet that owns the component.
+ */
+
+/* ---- Typography base ---------------------------------------------------- */
+
+body {
+  background: var(--fd-bg-page);
+  color: var(--fd-text);
+  font-family: var(--fd-font);
+  font-size: var(--fd-text-body);
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+/* ---- Panels and cards: flat, barely rounded, no shadow ----------------- */
+
+.panel,
+.dashboard-panel,
+.source-card,
+.test-card,
+.metric-card,
+.source-mode-card,
+.format-card,
+.connector-gallery,
+.connector-detail,
+.inline-connector-list,
+.inline-db-config,
+.inline-db-table-section,
+.test-source-config,
+.advanced-test-options,
+.upload-flow-panel,
+.settings-tool-row,
+.agent-context-panel,
+.agent-chat-panel,
+.login-card,
+.report-hero.panel,
+.report-history-panel,
+.column-summary-panel,
+.column-detail-panel,
+.findings-panel,
+.report-section-card,
+.workspace-card,
+.kpi-tile,
+.quality-score-card,
+.report-chart-panel {
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius);
+  background: var(--fd-bg-panel);
+  box-shadow: var(--fd-shadow);
+}
+
+.panel {
+  padding: var(--fd-space-4);
+}
+
+/* Hover must not reintroduce elevation — use the border instead. */
+.panel:hover,
+.dashboard-panel:hover,
+.source-mode-card:hover,
+.format-card:hover,
+.connector-card:hover,
+.workspace-card:hover {
+  border-color: var(--fd-border-strong);
+  box-shadow: var(--fd-shadow);
+}
+
+/* The accent bar that marks a selected card stays, the shadow does not. */
+.source-mode-card.selected,
+.format-card.selected,
+.connector-card.selected,
+.test-card.selected {
+  border-color: var(--fd-accent);
+  background: var(--fd-accent-subtle);
+  box-shadow: inset 2px 0 0 var(--fd-accent);
+}
+
+/* ---- Controls ---------------------------------------------------------- */
+
+.primary-button,
+.secondary-button {
+  border-radius: var(--fd-radius);
+  box-shadow: none;
+  font-size: var(--fd-text-body);
+  font-weight: 600;
+}
+
+.primary-button {
+  border: 1px solid var(--fd-accent);
+  background: var(--fd-accent);
+  color: var(--fd-accent-on);
+}
+
+.primary-button:hover:not(:disabled) {
+  border-color: var(--fd-accent-hover);
+  background: var(--fd-accent-hover);
+}
+
+.secondary-button {
+  border: 1px solid var(--fd-border);
+  background: var(--fd-bg-panel);
+  color: var(--fd-text);
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: var(--fd-border-strong);
+  background: var(--fd-bg-hover);
+}
+
+input,
+select,
+textarea {
+  border-radius: var(--fd-radius);
+  box-shadow: none;
+  font-family: inherit;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--fd-accent);
+  outline-offset: 1px;
+}
+
+/* ---- Tables: the primary data surface ---------------------------------- */
+
+.table-wrap {
+  border-radius: var(--fd-radius);
+  box-shadow: var(--fd-shadow);
+}
+
+.fabric-report-table th,
+.dashboard-table th,
+table th {
+  background: var(--fd-bg-subtle);
+  color: var(--fd-text-muted);
+  font-size: var(--fd-text-label);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.fabric-report-table td,
+.dashboard-table td,
+table td {
+  font-size: var(--fd-text-small);
+}
+
+/* ---- Status badges are the one place a pill is allowed ----------------- */
+
+.hitl-status,
+.report-status-pill,
+.severity-badge,
+.health-badge {
+  border-radius: var(--fd-radius-pill);
+  box-shadow: none;
+}
+
+.workspace-kind-tag,
+.report-meta-row span,
+.fabric-kicker {
+  box-shadow: none;
+}
+
+.fabric-kicker,
+.dashboard-eyebrow {
+  color: var(--fd-accent);
+  font-size: var(--fd-text-label);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---- Shell ------------------------------------------------------------- */
+
+.sidebar {
+  border-right: 1px solid var(--fd-border);
+  background: var(--fd-bg-page);
+  box-shadow: none;
+}
+
+.topbar {
+  border-bottom: 1px solid var(--fd-border);
+  background: var(--fd-bg-panel);
+  box-shadow: none;
+}
+
+.nav-item {
+  border-radius: 0;
+  border-left: 2px solid transparent;
+  box-shadow: none;
+  font-size: var(--fd-text-body);
+}
+
+.nav-item:hover {
+  background: var(--fd-bg-hover);
+}
+
+.nav-item.active {
+  border-left-color: var(--fd-accent);
+  background: var(--fd-accent-subtle);
+  color: var(--fd-accent);
+  font-weight: 600;
+}
+
+.agent-panel {
+  border-left: 1px solid var(--fd-border);
+  background: var(--fd-bg-panel);
+  box-shadow: none;
+}
+
+/* ---- Surfaces that the removed polish sheets used to own alone ---------- */
+
+.topbar-icon-action,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--fd-radius);
+  background: none;
+  color: var(--fd-text-muted);
+  cursor: pointer;
+}
+
+.topbar-icon-action:hover,
+.icon-button:hover {
+  border-color: var(--fd-border);
+  background: var(--fd-bg-hover);
+  color: var(--fd-text);
+}
+
+.topbar-primary-action {
+  height: var(--fd-control-height);
+  white-space: nowrap;
+}
+
+.compact-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--fd-space-3);
+  align-items: end;
+}
+
+/* Settings: a fixed nav column beside its content. */
+.settings-page {
+  padding: 18px var(--page-pad-x, 24px) 28px;
+  display: grid;
+  gap: var(--fd-space-3);
+  align-content: start;
+}
+
+.settings-shell {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: var(--fd-space-5);
+  align-items: start;
+}
+
+.settings-content {
+  min-width: 0;
+  display: grid;
+  gap: var(--fd-space-3);
+  align-content: start;
+}
+
+.chat-history-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-2);
+  align-items: center;
+}
+
+/* Drag handles for the resizable rail and agent panel. */
+.sidebar-resize-handle,
+.agent-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: col-resize;
+}
+
+.sidebar-resize-handle {
+  right: -2px;
+}
+
+.agent-resize-handle {
+  left: -2px;
+}
+
+.sidebar-resize-handle:hover,
+.agent-resize-handle:hover {
+  background: var(--fd-accent-subtle);
+}
+
+.is-resizing-panel {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* ---- Empty states and overlays ----------------------------------------- */
+
+.chart-empty,
+.report-empty-state,
+.dataset-empty-state,
+.preview-empty,
+.empty-state {
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius);
+  background: var(--fd-bg-panel);
+  box-shadow: none;
+  color: var(--fd-text-muted);
+}
+
+/* An overlay is the only thing allowed to cast a shadow — it needs to read as
+ * floating above the page rather than as part of it. */
+.report-combobox-menu,
+.toast {
+  border-radius: var(--fd-radius);
+  box-shadow: var(--fd-shadow-overlay);
+}
+
+/* ---- Charts ------------------------------------------------------------ */
+
+.chart-tooltip {
+  border-radius: var(--fd-radius);
+  box-shadow: var(--fd-shadow-overlay);
+}
+
+.recharts-surface {
+  overflow: visible;
+}

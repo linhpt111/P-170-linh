@@ -19,12 +19,14 @@ class ChatResponse(BaseModel):
 
 class ConversationCreateRequest(BaseModel):
     user_id: str = Field(default="anonymous", min_length=1, max_length=128)
+    workspace_id: str = Field(default="ws-unclassified", min_length=1, max_length=64)
     title: str = Field(default="New conversation", min_length=1, max_length=160)
 
 
 class Conversation(BaseModel):
     id: str
     user_id: str
+    workspace_id: str = Field(default="ws-unclassified")
     title: str
     created_at: str
     updated_at: str
@@ -143,6 +145,95 @@ class UserWorkspaceUpdateRequest(BaseModel):
     display_name: str = Field(default="Analyst", min_length=1, max_length=128)
     role: str = Field(default="data_analyst", min_length=1, max_length=64)
     metadata: dict[str, object] = Field(default_factory=dict)
+
+
+class Workspace(BaseModel):
+    id: str = Field(..., min_length=1, max_length=64)
+    name: str = Field(..., min_length=1, max_length=128)
+    description: str = Field(default="", max_length=500)
+    color: str = Field(default="blue", pattern="^(blue|teal|violet|amber|rose|slate)$")
+    is_default: bool = False
+    created_at: str
+    updated_at: str
+
+
+class WorkspaceSummary(Workspace):
+    report_count: int = Field(default=0, ge=0)
+    source_count: int = Field(default=0, ge=0)
+    warning_count: int = Field(default=0, ge=0)
+    critical_count: int = Field(default=0, ge=0)
+    hitl_pending_count: int = Field(default=0, ge=0)
+    last_activity_at: str | None = None
+
+
+class WorkspaceCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=128)
+    description: str = Field(default="", max_length=500)
+    color: str = Field(default="blue", pattern="^(blue|teal|violet|amber|rose|slate)$")
+
+
+class WorkspaceUpdateRequest(WorkspaceCreateRequest):
+    pass
+
+
+class WorkspaceFolder(BaseModel):
+    id: str
+    workspace_id: str
+    name: str
+    is_default: bool = False
+    report_count: int = Field(default=0, ge=0)
+    artifact_count: int = Field(default=0, ge=0)
+    created_at: str
+    updated_at: str
+
+
+class WorkspaceFolderCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=128)
+
+
+class WorkspaceFolderUpdateRequest(WorkspaceFolderCreateRequest):
+    pass
+
+
+class WorkspaceArtifact(BaseModel):
+    id: str
+    workspace_id: str
+    folder_id: str | None = None
+    user_id: str = "anonymous"
+    kind: str = Field(..., pattern="^(pdf_report|statistical_test)$")
+    name: str
+    source_name: str | None = None
+    run_id: str | None = None
+    mime_type: str = "application/json"
+    size: int = Field(default=0, ge=0)
+    file_path: str | None = Field(default=None, exclude=True)
+    created_at: str
+
+
+class WorkspaceArtifactDetail(WorkspaceArtifact):
+    payload: dict[str, object] | None = None
+
+
+class WorkspaceAssignRequest(BaseModel):
+    workspace_id: str = Field(..., min_length=1, max_length=64)
+
+
+class FolderAssignRequest(BaseModel):
+    folder_id: str = Field(..., min_length=1, max_length=128)
+
+
+class StatisticalTestSaveRequest(BaseModel):
+    workspace_id: str = Field(..., min_length=1, max_length=64)
+    folder_id: str | None = Field(default=None, max_length=128)
+    user_id: str = Field(default="anonymous", min_length=1, max_length=128)
+    name: str = Field(default="", max_length=256)
+    result: "StatisticalTestResult"
+
+
+class ReportPdfExportRequest(BaseModel):
+    workspace_id: str | None = Field(default=None, max_length=64)
+    folder_id: str | None = Field(default=None, max_length=128)
+    user_id: str = Field(default="anonymous", min_length=1, max_length=128)
 
 
 class KnowledgeDocument(BaseModel):
@@ -510,6 +601,8 @@ class ProfileResult(BaseModel):
 class ProfileReportSummary(BaseModel):
     run_id: str = Field(..., description="Profiling agent run identifier")
     user_id: str = Field(default="anonymous", description="Owner user id")
+    workspace_id: str = Field(default="ws-unclassified", description="Owning workspace")
+    folder_id: str | None = Field(default=None, description="Workspace folder")
     source_name: str = Field(..., description="File, table, sheet, or query name")
     source_type: str = Field(..., description="Profiled source type")
     row_count: int = Field(default=0, ge=0, description="Profiled row count")
@@ -521,6 +614,12 @@ class ProfileReportSummary(BaseModel):
 
 class ProfileReportRecord(ProfileReportSummary):
     report: ProfileResult = Field(..., description="Persisted profile report payload")
+
+
+class WorkspaceDetail(WorkspaceSummary):
+    folders: list[WorkspaceFolder] = Field(default_factory=list)
+    reports: list[ProfileReportSummary] = Field(default_factory=list)
+    artifacts: list[WorkspaceArtifact] = Field(default_factory=list)
 
 
 class ProfileCollectionSummary(BaseModel):

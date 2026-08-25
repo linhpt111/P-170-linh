@@ -11,8 +11,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from src.analysis.statistical_tests import StatisticalTestService
+from src.agents.db.rows import DEFAULT_WORKSPACE_ID
 from src.agents.workflow import ProfilingAgentWorkflow
+from src.analysis.statistical_tests import StatisticalTestService
 from src.models.schemas import (
     DatabaseConnectionConfig,
     DatabaseConnectionStatus,
@@ -20,8 +21,8 @@ from src.models.schemas import (
     DatabaseQueryPreviewResult,
     DatabaseQueryRequest,
     DatabaseStatisticalTestRequest,
-    DatabaseTablesResult,
     DatabaseTableInfo,
+    DatabaseTablesResult,
     FilePreviewResult,
     ProfileCollectionResult,
     ProfileCollectionSummary,
@@ -51,18 +52,43 @@ class ProfilingService:
         self.normalizer = ProfileResultNormalizer()
         self.agent_workflow = ProfilingAgentWorkflow()
 
-    def profile_csv_file(self, file_path: Path, source_name: str, user_id: str = "anonymous") -> ProfileResult:
+    def profile_csv_file(
+        self,
+        file_path: Path,
+        source_name: str,
+        user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
+    ) -> ProfileResult:
         executor = DuckDBProfileExecutor()
         schema = executor.get_schema(file_path)
         plan = self.planner.build_plan(schema)
         raw_result = executor.profile_file(file_path, source_name, plan)
-        return self.agent_workflow.complete_profile(self.normalizer.normalize(raw_result), user_id=user_id)
+        return self.agent_workflow.complete_profile(
+            self.normalizer.normalize(raw_result),
+            user_id=user_id,
+            workspace_id=workspace_id,
+        )
 
-    def profile_csv_files(self, files: list[tuple[Path, str]], user_id: str = "anonymous") -> ProfileCollectionResult:
-        profiles = [self.profile_csv_file(file_path, source_name, user_id=user_id) for file_path, source_name in files]
+    def profile_csv_files(
+        self,
+        files: list[tuple[Path, str]],
+        user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
+    ) -> ProfileCollectionResult:
+        profiles = [
+            self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
+            for file_path, source_name in files
+        ]
         return self._build_collection_result("multi_csv", "uploaded_csv_files", profiles)
 
-    def profile_excel_workbook(self, workbook_path: Path, workbook_name: str, temp_dir: Path, user_id: str = "anonymous") -> ProfileCollectionResult:
+    def profile_excel_workbook(
+        self,
+        workbook_path: Path,
+        workbook_name: str,
+        temp_dir: Path,
+        user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
+    ) -> ProfileCollectionResult:
         try:
             from openpyxl import load_workbook
         except ImportError as exc:
@@ -76,7 +102,10 @@ class ProfilingService:
             csv_files.append((csv_path, f"{workbook_name}:{sheet.title}"))
         workbook.close()
 
-        profiles = [self.profile_csv_file(file_path, source_name, user_id=user_id) for file_path, source_name in csv_files]
+        profiles = [
+            self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
+            for file_path, source_name in csv_files
+        ]
         return self._build_collection_result("excel_workbook", workbook_name, profiles)
 
     def inspect_csv_schema(self, file_path: Path, source_name: str) -> ProfileSchemaResult:
@@ -98,8 +127,8 @@ class ProfilingService:
         rows = DuckDBProfileExecutor().preview_file(file_path, limit)
         return FilePreviewResult(source_name=source_name, source_type="file", rows=rows)
 
-    def profile_csv_columns(self, file_path: Path, source_name: str, user_id: str = "anonymous") -> ProfileColumnsResult:
-        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id)
+    def profile_csv_columns(self, file_path: Path, source_name: str, user_id: str = "anonymous", workspace_id: str = DEFAULT_WORKSPACE_ID) -> ProfileColumnsResult:
+        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
         return ProfileColumnsResult(
             source_name=full_result.source.name,
             source_type=full_result.source.type,
@@ -108,16 +137,16 @@ class ProfilingService:
             columns=full_result.columns,
         )
 
-    def profile_csv_correlations(self, file_path: Path, source_name: str, user_id: str = "anonymous") -> ProfileCorrelationsResult:
-        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id)
+    def profile_csv_correlations(self, file_path: Path, source_name: str, user_id: str = "anonymous", workspace_id: str = DEFAULT_WORKSPACE_ID) -> ProfileCorrelationsResult:
+        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
         return ProfileCorrelationsResult(
             source_name=full_result.source.name,
             source_type=full_result.source.type,
             correlations=full_result.relationships.correlations,
         )
 
-    def profile_csv_findings(self, file_path: Path, source_name: str, user_id: str = "anonymous") -> ProfileFindingsResult:
-        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id)
+    def profile_csv_findings(self, file_path: Path, source_name: str, user_id: str = "anonymous", workspace_id: str = DEFAULT_WORKSPACE_ID) -> ProfileFindingsResult:
+        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
         return ProfileFindingsResult(
             source_name=full_result.source.name,
             source_type=full_result.source.type,
@@ -130,8 +159,9 @@ class ProfilingService:
         source_name: str,
         sections: list[str],
         user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
     ) -> ProfileSectionsResult:
-        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id)
+        full_result = self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
         return self._build_sections_result(full_result, sections)
 
     def run_csv_statistical_test(
@@ -334,7 +364,7 @@ class ProfilingService:
             rows=rows,
         )
 
-    def profile_database_query(self, request: DatabaseQueryRequest, user_id: str = "anonymous") -> ProfileResult:
+    def profile_database_query(self, request: DatabaseQueryRequest, user_id: str = "anonymous", workspace_id: str = DEFAULT_WORKSPACE_ID) -> ProfileResult:
         executor = DatabaseProfileExecutor(request.connection)
         query = _read_only_query(request.query)
         with executor.engine.connect() as connection:
@@ -348,7 +378,7 @@ class ProfilingService:
                 writer = csv.DictWriter(file, fieldnames=columns)
                 writer.writeheader()
                 writer.writerows(rows)
-            result = self.profile_csv_file(csv_path, "database_query", user_id=user_id)
+            result = self.profile_csv_file(csv_path, "database_query", user_id=user_id, workspace_id=workspace_id)
             result.source.type = request.connection.type
             return result
 
@@ -358,12 +388,17 @@ class ProfilingService:
         table_name: str,
         schema_name: str | None = None,
         user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
     ) -> ProfileResult:
         executor = DatabaseProfileExecutor(config)
         schema = executor.get_schema(table_name, schema_name)
         plan = self.planner.build_plan(schema)
         raw_result = executor.profile_table(table_name, schema_name, plan)
-        return self.agent_workflow.complete_profile(self.normalizer.normalize(raw_result), user_id=user_id)
+        return self.agent_workflow.complete_profile(
+            self.normalizer.normalize(raw_result),
+            user_id=user_id,
+            workspace_id=workspace_id,
+        )
 
     def profile_database_sections(
         self,
@@ -372,8 +407,15 @@ class ProfilingService:
         schema_name: str | None,
         sections: list[str],
         user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
     ) -> ProfileSectionsResult:
-        full_result = self.profile_database_table(config, table_name, schema_name, user_id=user_id)
+        full_result = self.profile_database_table(
+            config,
+            table_name,
+            schema_name,
+            user_id=user_id,
+            workspace_id=workspace_id,
+        )
         return self._build_sections_result(full_result, sections)
 
     def _build_sections_result(

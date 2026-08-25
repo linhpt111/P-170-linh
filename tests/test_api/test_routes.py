@@ -66,3 +66,71 @@ async def test_conversation_history_checks_user_ownership(client):
         params={"user_id": "different-user"},
     )
     assert forbidden.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_workspace_folder_and_saved_item_lifecycle(client):
+    suffix = uuid4().hex[:8]
+    workspace_id = None
+    artifact_id = None
+
+    try:
+        created = await client.post(
+            "/api/v1/workspaces",
+            json={
+                "name": f"Workspace test {suffix}",
+                "description": "Temporary API lifecycle test",
+                "color": "teal",
+            },
+        )
+        assert created.status_code == 200
+        workspace_id = created.json()["id"]
+
+        folder = await client.post(
+            f"/api/v1/workspaces/{workspace_id}/folders",
+            json={"name": "Analysis outputs"},
+        )
+        assert folder.status_code == 200
+        folder_id = folder.json()["id"]
+
+        saved = await client.post(
+            f"/api/v1/workspaces/{workspace_id}/artifacts/statistical-test",
+            json={
+                "workspace_id": workspace_id,
+                "folder_id": folder_id,
+                "user_id": "test-user",
+                "name": "Saved Pearson result",
+                "result": {
+                    "source_name": "sample.csv",
+                    "test_type": "pearson_correlation",
+                    "columns": ["x", "y"],
+                    "statistic": 0.75,
+                    "p_value": 0.01,
+                    "alpha": 0.05,
+                    "significant": True,
+                    "sample_size": 20,
+                    "groups": {},
+                    "effect_size": None,
+                    "interpretation": "A significant positive relationship was found.",
+                },
+            },
+        )
+        assert saved.status_code == 200
+        artifact_id = saved.json()["id"]
+
+        detail = await client.get(
+            f"/api/v1/workspaces/{workspace_id}",
+            params={"user_id": "test-user"},
+        )
+        assert detail.status_code == 200
+        payload = detail.json()
+        assert {item["name"] for item in payload["folders"]} == {"General", "Analysis outputs"}
+        assert [item["id"] for item in payload["artifacts"]] == [artifact_id]
+        assert payload["artifacts"][0]["folder_id"] == folder_id
+    finally:
+        if artifact_id:
+            deleted_artifact = await client.delete(f"/api/v1/artifacts/{artifact_id}")
+            assert deleted_artifact.status_code == 200
+        if workspace_id:
+            deleted_workspace = await client.delete(f"/api/v1/workspaces/{workspace_id}")
+            assert deleted_workspace.status_code == 200

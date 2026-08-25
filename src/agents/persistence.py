@@ -9,13 +9,15 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
 from typing import Any
 from uuid import uuid4
 
+from src.agents.db.rows import DEFAULT_WORKSPACE_ID
+from src.agents.db.workspaces import WorkspacesMixin
 from src.config import get_settings
 from src.models.schemas import (
     AgentRun,
@@ -24,18 +26,18 @@ from src.models.schemas import (
     Conversation,
     HitlRecord,
     KnowledgeDocument,
-    ProfilingPlan,
-    ProfilingPlanItem,
-    ReportComment,
     ProfileReportRecord,
     ProfileReportSummary,
     ProfileResult,
+    ProfilingPlan,
+    ProfilingPlanItem,
+    ReportComment,
     UserRule,
     UserWorkspace,
 )
 
 
-class AgentRepository:
+class AgentRepository(WorkspacesMixin):
     def __init__(self, database_path: str | Path | None = None) -> None:
         self.database_path = Path(database_path or _sqlite_path_from_settings())
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
@@ -219,17 +221,98 @@ class AgentRepository:
                     ON profile_reports(user_id, created_at DESC);
                 """
             )
+            now = datetime.now(UTC).isoformat()
+            connection.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS workspaces (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    description TEXT NOT NULL DEFAULT '',
+                    color TEXT NOT NULL DEFAULT 'blue',
+                    is_default INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS workspace_folders (
+                    id TEXT PRIMARY KEY,
+                    workspace_id TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    is_default INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+                );
+                CREATE TABLE IF NOT EXISTS workspace_artifacts (
+                    id TEXT PRIMARY KEY,
+                    workspace_id TEXT NOT NULL,
+                    folder_id TEXT,
+                    user_id TEXT NOT NULL DEFAULT 'anonymous',
+                    kind TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    source_name TEXT,
+                    run_id TEXT,
+                    mime_type TEXT NOT NULL DEFAULT 'application/json',
+                    size INTEGER NOT NULL DEFAULT 0,
+                    payload_json TEXT,
+                    file_path TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_workspace_folders_workspace
+                    ON workspace_folders(workspace_id, is_default DESC, created_at ASC);
+                CREATE INDEX IF NOT EXISTS idx_workspace_artifacts_folder
+                    ON workspace_artifacts(workspace_id, folder_id, created_at DESC);
+                """
+            )
+            connection.execute(
+                """
+                INSERT INTO workspaces (id, name, description, color, is_default, created_at, updated_at)
+                VALUES (?, 'Unclassified', 'Sources and reports not assigned to a project workspace.', 'slate', 1, ?, ?)
+                ON CONFLICT(id) DO NOTHING
+                """,
+                (DEFAULT_WORKSPACE_ID, now, now),
+            )
+            for table in ("agent_runs", "profile_reports", "conversations"):
+                self._ensure_column(connection, table, "workspace_id", f"TEXT NOT NULL DEFAULT '{DEFAULT_WORKSPACE_ID}'")
+            self._ensure_column(connection, "profile_reports", "folder_id", "TEXT")
+            connection.execute(
+                """
+                INSERT INTO workspace_folders (id, workspace_id, name, is_default, created_at, updated_at)
+                VALUES (?, ?, 'General', 1, ?, ?)
+                ON CONFLICT(id) DO NOTHING
+                """,
+                (f"fld-{DEFAULT_WORKSPACE_ID}", DEFAULT_WORKSPACE_ID, now, now),
+            )
+            connection.execute(
+                "UPDATE profile_reports SET workspace_id = ? WHERE workspace_id IS NULL OR workspace_id = ''",
+                (DEFAULT_WORKSPACE_ID,),
+            )
+            connection.execute(
+                "UPDATE profile_reports SET folder_id = ? WHERE folder_id IS NULL OR folder_id = ''",
+                (f"fld-{DEFAULT_WORKSPACE_ID}",),
+            )
+            connection.executescript(
+                """
+                CREATE INDEX IF NOT EXISTS idx_agent_runs_workspace_started
+                    ON agent_runs(workspace_id, started_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_profile_reports_workspace_created
+                    ON profile_reports(workspace_id, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_profile_reports_folder
+                    ON profile_reports(folder_id, created_at DESC);
+                """
+            )
 
     def save_run(self, run: AgentRun) -> AgentRun:
         user_id = _metadata_user_id(run.metrics)
+        workspace_id = _metadata_workspace_id(run.metrics)
         with self._write() as connection:
             connection.execute(
                 """
                 INSERT INTO agent_runs (
-                    run_id, user_id, source_name, source_type, status, started_at, updated_at, metrics_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    run_id, user_id, workspace_id, source_name, source_type, status, started_at, updated_at, metrics_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(run_id) DO UPDATE SET
                     user_id = excluded.user_id,
+                    workspace_id = excluded.workspace_id,
                     source_name = excluded.source_name,
                     source_type = excluded.source_type,
                     status = excluded.status,
@@ -239,6 +322,7 @@ class AgentRepository:
                 (
                     run.run_id,
                     user_id,
+                    workspace_id,
                     run.source_name,
                     run.source_type,
                     run.status,
@@ -483,22 +567,30 @@ class AgentRepository:
             ).fetchall()
         return [_message_from_row(row) for row in rows]
 
-    def save_profile_report(self, profile: ProfileResult, user_id: str = "anonymous") -> ProfileReportRecord | None:
+    def save_profile_report(
+        self,
+        profile: ProfileResult,
+        user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
+    ) -> ProfileReportRecord | None:
         run_id = profile.agent_run.run_id if profile.agent_run else None
         if not run_id:
             return None
         created_at = profile.profile_metadata.generated_at
         summary = profile.dataset_summary
         quality = profile.quality_summary
+        folder = self.ensure_default_folder(workspace_id)
         with self._write() as connection:
             connection.execute(
                 """
                 INSERT INTO profile_reports (
-                    run_id, user_id, source_name, source_type, row_count, column_count,
-                    warning_count, critical_count, created_at, report_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    run_id, user_id, workspace_id, folder_id, source_name, source_type,
+                    row_count, column_count, warning_count, critical_count, created_at, report_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(run_id) DO UPDATE SET
                     user_id = excluded.user_id,
+                    workspace_id = excluded.workspace_id,
+                    folder_id = excluded.folder_id,
                     source_name = excluded.source_name,
                     source_type = excluded.source_type,
                     row_count = excluded.row_count,
@@ -511,6 +603,8 @@ class AgentRepository:
                 (
                     run_id,
                     user_id,
+                    workspace_id,
+                    folder.id,
                     profile.source.name,
                     profile.source.type,
                     summary.row_count,
@@ -524,6 +618,8 @@ class AgentRepository:
         return ProfileReportRecord(
             run_id=run_id,
             user_id=user_id,
+            workspace_id=workspace_id,
+            folder_id=folder.id,
             source_name=profile.source.name,
             source_type=profile.source.type,
             row_count=summary.row_count,
@@ -549,16 +645,27 @@ class AgentRepository:
         limit: int = 100,
         offset: int = 0,
         user_id: str | None = None,
+        workspace_id: str | None = None,
+        folder_id: str | None = None,
     ) -> list[ProfileReportSummary]:
         query = """
-            SELECT run_id, user_id, source_name, source_type, row_count, column_count,
+            SELECT run_id, user_id, workspace_id, folder_id, source_name, source_type, row_count, column_count,
                    warning_count, critical_count, created_at
             FROM profile_reports
         """
         parameters: list[Any] = []
+        clauses: list[str] = []
         if user_id:
-            query += " WHERE user_id = ?"
+            clauses.append("user_id = ?")
             parameters.append(user_id)
+        if workspace_id:
+            clauses.append("workspace_id = ?")
+            parameters.append(workspace_id)
+        if folder_id:
+            clauses.append("folder_id = ?")
+            parameters.append(folder_id)
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
         query += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
         parameters.extend([limit, offset])
         with self._read() as connection:
@@ -580,7 +687,7 @@ class AgentRepository:
             author_name=author_name,
             comment=comment,
             column=column,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
         )
         with self._write() as connection:
             connection.execute(
@@ -629,7 +736,7 @@ class AgentRepository:
         existing = self.get_user_workspace(user_id)
         if existing:
             return existing
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         workspace = UserWorkspace(
             user_id=user_id,
             display_name=display_name,
@@ -867,10 +974,17 @@ def _metadata_user_id(metadata: dict[str, object] | None) -> str:
     return str(value or "anonymous")[:128]
 
 
+def _metadata_workspace_id(metadata: dict[str, object] | None) -> str:
+    value = (metadata or {}).get("workspace_id")
+    return str(value or DEFAULT_WORKSPACE_ID)[:64]
+
+
 def _run_from_row(row: sqlite3.Row) -> AgentRun:
     metrics = _load_json(row["metrics_json"], {})
     if "user_id" in row.keys() and "user_id" not in metrics:
         metrics["user_id"] = row["user_id"]
+    if "workspace_id" in row.keys() and "workspace_id" not in metrics:
+        metrics["workspace_id"] = row["workspace_id"]
     return AgentRun(
         run_id=row["run_id"],
         source_name=row["source_name"],
@@ -924,6 +1038,7 @@ def _conversation_from_row(row: sqlite3.Row) -> Conversation:
     return Conversation(
         id=row["id"],
         user_id=row["user_id"],
+        workspace_id=row["workspace_id"] if "workspace_id" in row.keys() else DEFAULT_WORKSPACE_ID,
         title=row["title"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -948,6 +1063,8 @@ def _profile_report_summary_from_row(row: sqlite3.Row) -> ProfileReportSummary:
     return ProfileReportSummary(
         run_id=row["run_id"],
         user_id=row["user_id"] if "user_id" in row.keys() else "anonymous",
+        workspace_id=row["workspace_id"] if "workspace_id" in row.keys() else DEFAULT_WORKSPACE_ID,
+        folder_id=row["folder_id"] if "folder_id" in row.keys() else None,
         source_name=row["source_name"],
         source_type=row["source_type"],
         row_count=row["row_count"],

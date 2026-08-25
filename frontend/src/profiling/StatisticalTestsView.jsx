@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Database, FileText, FlaskConical, Search, UploadCloud } from "lucide-react";
+import { CheckCircle2, Database, FileText, FlaskConical, Save, Search, UploadCloud } from "lucide-react";
 import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Metric, PanelTitle } from "../shared/components.jsx";
 import { DatabaseForm, DatabaseTables } from "../data-sources/DataSourcesView.jsx";
@@ -32,6 +32,7 @@ export function StatisticalTestsView({
   loadColumns,
   testResult,
   runStatisticalTest,
+  onSaveResult,
 }) {
   const selectedTestConfig = statisticalTests.find((test) => test.id === selectedTest);
   const activeColumns = useMemo(
@@ -56,7 +57,7 @@ export function StatisticalTestsView({
   }
 
   return (
-    <section>
+    <section className="statistical-tests-page">
       <div className="section-header">
         <div>
           <h2>Statistical tests</h2>
@@ -84,7 +85,7 @@ export function StatisticalTestsView({
           <button className={`source-mode-card ${testSourceMode === "database" ? "selected" : ""}`} onClick={activateDatabaseSource}>
             <span><Database size={20} /></span>
             <strong>Use data source</strong>
-            <small>Use tables from the connector configured in Data Workspace.</small>
+            <small>Use tables from a connector configured in Data profile.</small>
             {testSourceMode === "database" && <CheckCircle2 className="selected-check" size={18} />}
           </button>
         </div>
@@ -121,6 +122,11 @@ export function StatisticalTestsView({
         <section className="panel">
           <PanelTitle title="Test result" aside="Statistic + interpretation" />
           <StatisticalResult result={testResult} />
+          {testResult ? (
+            <button className="secondary-button" type="button" onClick={onSaveResult}>
+              <Save size={15} /> Save to workspace
+            </button>
+          ) : null}
         </section>
       </div>
     </section>

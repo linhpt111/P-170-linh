@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -17,6 +18,7 @@ from src.models.schemas import (
     ProfileResult,
     ProfileSource,
     QualitySummary,
+    Workspace,
 )
 
 
@@ -129,6 +131,38 @@ def test_agent_state_and_chat_survive_repository_restart():
     assert len(messages) == 1
     assert "john.doe@example.com" not in messages[0].content
     assert "jo***@example.com" in messages[0].content
+
+
+def test_completed_profile_is_saved_in_workspace_general_folder(tmp_path):
+    repository = AgentRepository(tmp_path / "workspace-job.db")
+    now = datetime.now(UTC).isoformat()
+    workspace = repository.save_workspace(Workspace(
+        id=f"ws_{uuid4().hex[:12]}",
+        name="Retail quality",
+        description="Profiling jobs for retail sources",
+        color="blue",
+        created_at=now,
+        updated_at=now,
+    ))
+    general = repository.ensure_default_folder(workspace.id)
+
+    result = ProfilingAgentWorkflow(
+        trace_service=TraceStore(repository),
+        hitl_service=HitlStore(repository),
+        repository=repository,
+    ).complete_profile(
+        _pii_profile(),
+        user_id="workspace-user",
+        workspace_id=workspace.id,
+    )
+    run_id = result.agent_run.run_id
+
+    reports = repository.list_profile_reports(user_id="workspace-user", workspace_id=workspace.id)
+
+    assert len(reports) == 1
+    assert reports[0].run_id == run_id
+    assert reports[0].workspace_id == workspace.id
+    assert reports[0].folder_id == general.id
 
 
 def _pii_profile():

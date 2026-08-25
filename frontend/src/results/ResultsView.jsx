@@ -46,6 +46,7 @@ export function ResultsView({
   openStoredReport,
   apiBase,
   userId = "anonymous",
+  onNewItem,
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const selection = useReportSelection(result, resultSources, selectedProfileIndex, setSelectedProfileIndex);
@@ -72,7 +73,7 @@ export function ResultsView({
     return (
       <section className="report-page analytics-report-page">
         <SavedReportsStrip reports={savedReports} openStoredReport={openStoredReport} />
-        <ReportEmptyState />
+        <ReportEmptyState onNewItem={onNewItem} />
       </section>
     );
   }

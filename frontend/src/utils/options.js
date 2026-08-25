@@ -12,8 +12,7 @@ import {
 } from "lucide-react";
 
 export const navItems = [
-  ["dashboard", BarChart3, "Dashboard"],
-  ["workspace", Database, "Data Workspace"],
+  ["workspace", Database, "Data profile"],
   ["reports", BarChart3, "Reports"],
   ["agent", Bot, "Agent"],
   ["history", Clock3, "History"],
