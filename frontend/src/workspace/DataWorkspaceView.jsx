@@ -2,6 +2,7 @@ import React from "react";
 import { DataSourcesView } from "../data-sources/DataSourcesView.jsx";
 import { DatasetsView } from "../datasets/DatasetsView.jsx";
 import { ProfilingView } from "../profiling/ProfilingView.jsx";
+import { PageHeader } from "../shared/ui.jsx";
 
 export function DataWorkspaceView({
   workspaceStep,
@@ -73,12 +74,7 @@ export function DataWorkspaceView({
 
   return (
     <section className="workspace-page">
-      <div className="section-header">
-        <div>
-          <h2>{pageTitle}</h2>
-          <p>{pageDescription}</p>
-        </div>
-      </div>
+      <PageHeader eyebrow="Data profile" title={pageTitle} description={pageDescription} />
       <div className="workspace-tabs" role="tablist" aria-label="Data workspace steps">
         {steps.map((step, index) => (
           <React.Fragment key={step.id}>
@@ -168,6 +164,7 @@ export function DataWorkspaceView({
             columns={columns}
             schema={schema}
             schemaPreviews={schemaPreviews}
+            selectedColumnsBySource={selectedColumnsBySource}
             dbProfileProgress={dbProfileProgress}
             runFullProfile={runFullProfile}
             profileSelectedDbTable={profileSelectedDbTable}

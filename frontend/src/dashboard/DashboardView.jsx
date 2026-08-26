@@ -9,6 +9,7 @@ import {
   Rows3,
   ShieldCheck,
 } from "lucide-react";
+import { Badge, DataTable, EmptyState, KpiCard, KpiRow, PageHeader, Panel } from "../shared/ui.jsx";
 
 export function DashboardView({ result, history = [], profileReports = [], agentRuns = [], hitlRecords = [], onOpenReports, onOpenWorkspace }) {
   const hasProfile = Boolean(result?.source && result?.dataset_summary);
@@ -25,92 +26,93 @@ export function DashboardView({ result, history = [], profileReports = [], agent
 
   return (
     <section className="dashboard-page">
-      <header className="dashboard-header">
-        <div>
-          <span className="dashboard-eyebrow">Overview</span>
-          <h2>Overview Dashboard</h2>
-          <p>Monitor profiling activity, data quality status, and decisions that need review.</p>
-        </div>
-        {hasProfile ? (
-          <button className="secondary-button dashboard-report-button" type="button" onClick={onOpenReports}>
-            Open latest report <ArrowRight size={16} />
+      <PageHeader
+        eyebrow="Overview"
+        title="Overview Dashboard"
+        description="Monitor profiling activity, data quality signals, and decisions that need review."
+        actions={hasProfile ? (
+          <button className="secondary-button" type="button" onClick={onOpenReports}>
+            Open latest report <ArrowRight size={15} />
           </button>
         ) : null}
-      </header>
+      />
 
-      <div className="dashboard-kpi-grid" aria-label="Profiling operations overview">
-        <DashboardMetric icon={Layers3} label="Profiled sources" value={datasetCount} detail={`${profileRuns.length} profiling run`} />
-        <DashboardMetric icon={Rows3} label="Rows processed" value={formatNumber(rowsProfiled)} detail="Across saved runs" />
-        <DashboardMetric icon={AlertTriangle} label="Warnings" value={formatNumber(warningCount)} detail="From profiling history" tone={warningCount ? "warning" : "default"} />
-        <DashboardMetric icon={ShieldCheck} label="Pending review" value={pendingRecords.length} detail="HITL decisions" tone={pendingRecords.length ? "warning" : "success"} />
-      </div>
+      <KpiRow className="dashboard-kpi-grid" aria-label="Profiling operations overview">
+        <KpiCard icon={Layers3} label="Profiled sources" value={datasetCount} tone="info" />
+        <KpiCard icon={Rows3} label="Rows processed" value={rowsProfiled} />
+        <KpiCard icon={AlertTriangle} label="Warnings" value={warningCount} tone={warningCount ? "warn" : ""} />
+        <KpiCard icon={ShieldCheck} label="Pending review" value={pendingRecords.length} tone={pendingRecords.length ? "warn" : "good"} />
+      </KpiRow>
 
       <div className="dashboard-content-grid">
-        <section className="dashboard-panel dashboard-jobs-panel">
-          <DashboardPanelHeader title="Recent profiling jobs" description="Latest datasets processed by the profiling workflow." aside={history.length ? `${history.length} job` : "No jobs yet"} />
+        <Panel
+          className="dashboard-jobs-panel"
+          title="Recent profiling jobs"
+          description="Latest datasets processed by the profiling workflow."
+          aside={profileRuns.length ? `${profileRuns.length} jobs` : "No jobs yet"}
+          bodyClassName="flush"
+        >
           {profileRuns.length ? <RecentJobs runs={profileRuns} history={history} /> : (
-            <CompactEmptyState
+            <EmptyState
+              size="flush"
               icon={Database}
               title="No profiling runs yet"
-              description="Go to Data Workspace to upload files or connect a cloud database."
-              action="Open Data Workspace"
-              onAction={onOpenWorkspace}
+              description="Open a workspace to upload files or connect a data source."
+              action={(
+                <button className="primary-button compact-action" type="button" onClick={onOpenWorkspace}>
+                  Open workspace <ArrowRight size={14} />
+                </button>
+              )}
             />
           )}
-        </section>
+        </Panel>
 
-        <section className="dashboard-panel dashboard-activity-panel">
-          <DashboardPanelHeader title="Agent activity" description="Profiling runs and assistant runs are tracked separately for audit." aside={`${profileRuns.length} profile run`} />
+        <Panel
+          className="dashboard-activity-panel"
+          title="Agent activity"
+          description="Profiling and assistant runs tracked for audit."
+          aside={`${profileRuns.length} profile runs`}
+          bodyClassName="flush"
+        >
           {recentActivity.length ? <AgentActivity runs={recentActivity} /> : (
-            <CompactEmptyState icon={Activity} title="No agent activity yet" description="Runs and trace status will appear when the Agent starts processing." />
+            <EmptyState size="flush" icon={Activity} title="No agent activity" description="Runs and trace status appear after processing starts." />
           )}
-        </section>
+        </Panel>
       </div>
 
-      {pendingRecords.length ? <PendingReviews records={pendingRecords.slice(0, 4)} /> : null}
+      {pendingRecords.length ? <PendingReviews records={pendingRecords.slice(0, 6)} /> : null}
     </section>
-  );
-}
-
-function DashboardMetric({ icon: Icon, label, value, detail, tone = "default" }) {
-  return (
-    <article className={`dashboard-kpi ${tone}`}>
-      <div className="dashboard-kpi-icon"><Icon size={18} /></div>
-      <div><span>{label}</span><strong>{value}</strong><small title={detail}>{detail}</small></div>
-    </article>
-  );
-}
-
-function DashboardPanelHeader({ title, description, aside }) {
-  return (
-    <div className="dashboard-panel-header">
-      <div><h3>{title}</h3><p>{description}</p></div>
-      <span>{aside}</span>
-    </div>
   );
 }
 
 function RecentJobs({ runs, history }) {
   const historyBySource = new Map(history.map((job) => [job.sourceName, job]));
   return (
-    <div className="dashboard-table-wrap">
-      <table className="dashboard-table">
-        <thead><tr><th>Source</th><th>Rows</th><th>Columns</th><th>Time</th></tr></thead>
-        <tbody>
-          {runs.slice(0, 6).map((run) => {
-            const localJob = historyBySource.get(run.source_name);
-            return (
-              <tr key={run.run_id}>
-                <td><strong title={run.source_name}>{run.source_name}</strong></td>
-                <td>{formatNumber(run.metrics?.rows_profiled ?? localJob?.rowCount)}</td>
-                <td>{run.metrics?.columns_profiled ?? localJob?.columnCount ?? "-"}</td>
-                <td><span className={`run-status ${run.status}`}>{translateStatus(run.status)}</span> {formatDate(run.started_at)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      className="dashboard-table"
+      minWidth={640}
+      caption="Recent profiling jobs"
+      columns={[
+        { label: "Source", width: "42%" },
+        { label: "Rows", align: "right" },
+        { label: "Columns", align: "right" },
+        "Status",
+        "Started",
+      ]}
+    >
+      {runs.slice(0, 7).map((run) => {
+        const localJob = historyBySource.get(run.source_name);
+        return (
+          <tr key={run.run_id}>
+            <td><strong className="ui-truncate" title={run.source_name}>{run.source_name}</strong></td>
+            <td className="ui-num">{formatNumber(run.metrics?.rows_profiled ?? localJob?.rowCount)}</td>
+            <td className="ui-num">{run.metrics?.columns_profiled ?? localJob?.columnCount ?? "-"}</td>
+            <td><Badge tone={statusTone(run.status)}>{translateStatus(run.status)}</Badge></td>
+            <td className="ui-nowrap">{formatDate(run.started_at)}</td>
+          </tr>
+        );
+      })}
+    </DataTable>
   );
 }
 
@@ -124,10 +126,10 @@ function AgentActivity({ runs }) {
           <div className="agent-activity-row" key={run.run_id}>
             <span className={`agent-activity-icon ${isChat ? "chat" : "profile"}`}><Icon size={15} /></span>
             <div className="agent-activity-copy">
-              <strong>{isChat ? "Assistant conversation" : run.source_name}</strong>
+              <strong title={isChat ? "Assistant conversation" : run.source_name}>{isChat ? "Assistant conversation" : run.source_name}</strong>
               <span>{isChat ? "Chat run" : "Profiling run"} / {formatDate(run.started_at)}</span>
             </div>
-            <span className={`run-status ${run.status}`}>{translateStatus(run.status)}</span>
+            <Badge tone={statusTone(run.status)}>{translateStatus(run.status)}</Badge>
           </div>
         );
       })}
@@ -137,26 +139,23 @@ function AgentActivity({ runs }) {
 
 function PendingReviews({ records }) {
   return (
-    <section className="dashboard-panel dashboard-review-panel">
-      <DashboardPanelHeader title="Pending reviews" description="Agent proposals that need user confirmation before becoming trusted metadata." aside={`Showing ${records.length}`} />
+    <Panel
+      className="dashboard-review-panel"
+      title="Pending reviews"
+      description="Agent proposals that need confirmation before becoming trusted metadata."
+      aside={`Showing ${records.length}`}
+      bodyClassName="flush"
+    >
       <div className="dashboard-review-list">
         {records.map((record) => (
           <div key={record.id}>
-            <ShieldCheck size={16} /><strong>{humanize(record.type)}</strong>
+            <ShieldCheck size={15} />
+            <strong title={humanize(record.type)}>{humanize(record.type)}</strong>
             <span title={record.evidence}>{record.source} / {record.columns?.join(", ") || record.table || "Dataset"}</span>
           </div>
         ))}
       </div>
-    </section>
-  );
-}
-
-function CompactEmptyState({ icon: Icon, title, description, action, onAction }) {
-  return (
-    <div className="dashboard-compact-empty">
-      <Icon size={20} /><strong>{title}</strong><span>{description}</span>
-      {action ? <button type="button" onClick={onAction}>{action} <ArrowRight size={14} /></button> : null}
-    </div>
+    </Panel>
   );
 }
 
@@ -184,5 +183,12 @@ function translateStatus(status = "") {
     cancelled: "Cancelled",
     canceled: "Canceled",
   };
-  return labels[status] || status || "-";
+  return labels[status] || status || "Unknown";
+}
+
+function statusTone(status) {
+  if (status === "completed") return "success";
+  if (status === "failed" || status === "cancelled" || status === "canceled") return "critical";
+  if (status === "running") return "info";
+  return "warning";
 }

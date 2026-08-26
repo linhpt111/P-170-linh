@@ -1,490 +1,184 @@
 ---
-name: profiling-platform-ui-design
-description: Design guidance for building a responsive data profiling platform UI with source configuration, CSV/Excel upload, PostgreSQL/SQL Server connectors, profiling workflow, statistical tests, reports, charts, and an agent chat assistant. Use when designing or implementing frontend UX for this project.
+name: fabric-ui-refactor
+description: Refactor the Data Profiling Agent frontend into a coherent Microsoft Fabric and Fluent-inspired enterprise experience while preserving routes, APIs, state, permissions, workspace scope, and profiling behavior. Use for UI/UX redesigns in this repository; do not use for backend or product-logic changes.
 ---
 
-# Profiling Platform UI Design
+# Fabric UI Refactor
 
-## Product Shape
+Refactor presentation aggressively while preserving application behavior. The repository, not screenshots, is the source of truth for features and contracts.
 
-Build the UI as a data profiling platform for Data Analysts. The primary experience is a structured workflow for configuring sources, selecting datasets, running profiling, viewing reports, and running statistical tests. The chat agent is a supportive assistant, not the main navigation.
+## Inspect Before Editing
 
-Use a quiet, professional dashboard style: clear navigation, dense but readable tables, useful charts, and action-oriented empty/error states. Avoid marketing-style landing pages.
+Trace each screen in both directions before changing it:
 
-## Core Layout
+```text
+Page -> Components -> Hooks / State -> Services / API -> Backend contract
+User action -> Event handler -> Application logic -> API or state mutation
+```
 
-Use a three-zone layout on desktop:
+Identify routes, URL parameters, workspace context, permissions, async workflows, and loading, empty, error, retry, cancel, and success states. Inspect consumers before replacing a shared component.
 
-- Left sidebar: workspace navigation, sources, jobs, reports.
-- Main canvas: current workflow step or report.
-- Right assistant panel: chat with agent, contextual suggestions, HITL confirmation.
+Classify the relevant code:
 
-On mobile/tablet:
+- Presentation: layout, component composition, styling, typography, icons, tables, forms, drawers, dialogs, and responsive behavior. This layer can be redesigned.
+- Application logic: hooks, context, stores, derived state, and event orchestration. Modify only when the requested UI cannot be implemented safely without it.
+- Contracts: APIs, schemas, routes, authentication, authorization, persisted models, and run lifecycle. Preserve unless the user explicitly requests a contract change.
 
-- Collapse sidebar into a drawer.
-- Move chat agent into a bottom sheet or dedicated tab.
-- Keep tables horizontally scrollable and filters in drawers.
+## Preserve Behavior
 
-## Main Navigation
+Do not change existing behavior merely to simplify the UI. Preserve:
 
-Provide these primary sections:
+- backend endpoints and request/response contracts
+- routes and URL parameters
+- hooks, service functions, state transitions, and persisted models
+- authentication, authorization, workspace scope, and permission checks
+- profiling plans, polling, validation, HITL, retry, cancel, and re-analysis
+- report generation, history, exports, and other existing actions
 
-- Data Sources
-- Profiling Jobs
-- Results & Reports
-- Statistical Tests
-- Agent Chat
-- Settings
+Never replace real data with mock data or display fabricated progress.
 
-Keep labels concrete. Use `Run profiling`, `Test connection`, `Preview data`, `View report`, `Run test`.
+## Visual Direction
 
-## Workflow
+Build a calm, precise, data-dense enterprise product inspired by Microsoft Fabric and Fluent design. Use inspiration as a design direction, not as a pixel-for-pixel copy.
 
-Use a wizard for profiling:
+Prefer:
 
-1. Source
-2. Dataset
-3. Columns
-4. Configuration
-5. Results
+- neutral application backgrounds and surfaces
+- subtle separators and restrained elevation
+- near-black primary text and muted secondary text
+- a restrained blue accent plus semantic status colors
+- compact typography with hierarchy established before borders
+- a consistent spacing rhythm based on 4, 8, 12, 16, 20, 24, and 32 pixels
+- clear hover, focus, selected, disabled, loading, and error states
 
-Show step status clearly: completed, current, blocked, failed. Do not use fake progress percentages unless backend provides real progress.
+Avoid:
 
-## Data Source Selection
+- marketing-page composition and oversized dashboard headings
+- decorative gradients, heavy shadows, and playful styling
+- excessive cards, rounded containers, badges, and visual noise
+- nested cards or converting structured data tables into card grids
+- generic dashboard templates that ignore the application's workflows
 
-Represent each source type as a selectable card:
+Use cards only for meaningful objects or interaction boundaries. Prefer spacing, alignment, typography, and subtle separators for ordinary grouping.
 
-- PostgreSQL
-- SQL Server / Azure SQL
-- CSV
-- Excel
-- Parquet
+## App Shell And Workspace
 
-Each card should show:
+Workspace is the top-level application context. The current workspace, the data it owns, and the actions available within it must remain obvious.
 
-- Icon
-- Source name
-- Short description
-- Supported capabilities
-- Connection/upload status
+Use a persistent desktop sidebar with:
 
-Examples:
+- product identity
+- workspace switching
+- workspace-scoped navigation
+- secondary navigation
+- user and settings access
 
-- PostgreSQL: database connector, query pushdown, schema/table discovery.
-- SQL Server: SQL Server/Azure SQL connector, query pushdown, table preview.
-- CSV: file upload, DuckDB profiling.
-- Excel: workbook upload, sheet selection, DuckDB profiling per sheet.
-- Parquet: file upload, columnar profiling.
+Keep Overview Dashboard outside workspace-scoped navigation when that matches the existing product structure. Avoid stacked navigation bars. On smaller screens, collapse the sidebar into a drawer without hiding critical actions or workspace context.
 
-## Connection UX
+Use one standard page header pattern across screens:
 
-Database source form fields:
+- breadcrumb or workspace context only when useful
+- compact page title and optional description or metadata
+- one clear primary action
+- secondary actions in a command bar, icon button, or overflow menu
 
-- Host
-- Port
-- Database name
-- Username
-- Password
-- SSL mode
-- Auth type
-- Optional advanced fields for cloud auth/certificates
+Keep page-level tabs in the content area and use the same tab treatment across jobs, profiling, reports, statistical tests, and other workspace items.
 
-Auth type should be a select control:
+## Workspace Items
 
-- Username/password
-- Azure AD token
-- AWS IAM
-- GCP service account
-- Client certificate
+Organize workspace content around item types such as datasets, reports, profiling jobs, statistical tests, and other supported artifacts. Folder and item presentation may follow Fabric-like patterns when it improves scanning and storage, but it must reuse existing routes, data, and actions.
 
-Always include `Test connection` before continuing. Do not show saved passwords or full connection strings. Show readable errors:
+Use tables for structured collections. Provide clear identity, type, status, owner or lineage when available, updated time, and unobtrusive row actions. Do not invent unsupported item types or persistence behavior.
 
-- Authentication rejected.
-- Firewall or network blocked.
-- Database not found.
-- Driver missing.
-- SSL/certificate error.
+## Data Tables
 
-## File Upload UX
+Tables should provide:
 
-Use drag-and-drop and a file picker. Show:
+- compact, readable rows and aligned headers
+- numeric alignment and stable column widths where useful
+- hover, focus, selection, disabled, and loading states
+- subtle separators and sticky headers when useful
+- contextual row actions that do not dominate the row
+- pagination or virtualization for large collections when already supported or clearly needed
 
-- File name
-- File size
-- File type
-- Upload progress
-- Validation status
+Use status badges sparingly and never rely on color alone.
 
-For CSV/Parquet, show preview after upload. For Excel, list sheets and allow selecting one or multiple sheets. For multiple CSV uploads, show each file as a row/card and infer relationship candidates across files.
+## Forms And Source Connections
 
-## Dataset Selection
+Keep labels, validation, required indicators, help text, and action placement consistent. Group related fields without wrapping every group in a heavy card. Show errors beside the affected field when possible.
 
-For database sources, show:
+Make source connection workflows read as:
 
-- Schema
-- Table
-- Estimated row count
-- Column count
-- Last profiled time
-- Read-only/read-write status if known
+```text
+Choose source -> Configure connection -> Test connection -> Select dataset or table -> Confirm
+```
 
-For file sources, show:
+Preserve existing credential handling and connection logic. Explicitly design loading, success, connection failure, credential error, and retry states. Never render full secrets or connection strings.
 
-- File/sheet name
-- Row count
-- Column count
-- Preview
-- Detected delimiter/type if relevant
+## Data And Profiling Screens
 
-Allow search and filtering. In MVP, one profiling job can focus on one dataset, but multi-file/multi-sheet profiling should show a collection view.
+For the dataset explorer, prioritize dataset context, schema, table or column navigation, preview, metadata, and actions. Use split panes or details panels when they improve scanning; move secondary metadata out of the main flow.
 
-## Column Selection
+Make profiling configuration understandable as:
 
-Use a table:
+```text
+Scope -> Metrics and checks -> Agent plan -> Review -> Run
+```
 
-| Select | Column | Type | Nullable | Sample value | Role |
-|---|---|---|---|---|---|
+During a live run, clearly show the real status, current step, completed steps, issues, elapsed information when available, and currently permitted actions. Keep Cancel, Retry, and View details wired to the existing implementation.
 
-Controls:
+For reports and findings, prioritize:
 
-- Select all
-- Deselect all
-- Search column
-- Filter by data type
-- Mark as ID candidate
-- Mark as categorical
-- Exclude from profiling
+1. run and dataset context
+2. key summary and findings
+3. quality, anomaly, or validation overview
+4. dataset and column details
+5. execution metadata and lineage
 
-Default to all columns selected. Warn if the dataset is very wide.
+Findings should communicate importance, affected scope, explanation, evidence, validation status, and available actions. Keep raw metrics accessible without letting them dominate the first viewport.
 
-## Profiling Configuration
+## Agent And HITL
 
-Group options into Basic and Advanced.
+Use a contextual right drawer for quick assistance and a full page for deeper investigation, plan review, long conversations, or multi-step HITL. The assistant must not become the only way to perform a critical workflow.
 
-Basic:
+Preserve agent state, review actions, and HITL semantics. Uncertain claims such as identifiers, relationships, PII, or business-rule violations must retain their existing confirmation path.
 
-- Basic statistics
-- Null analysis
-- Distinct analysis
-- Duplicate detection
-- Numeric distribution
-- String length analysis
-- Pattern detection
+## Shared States
 
-Advanced:
+Reuse semantic primitives for run, validation, connection, and item states. Keep the same label, icon, color meaning, and interaction behavior across pages.
 
-- Sampling
-- Sample size
-- Outlier method
-- Null warning threshold
-- Top values threshold
-- Correlation settings
-- PII detection
+- Empty states explain what is empty and provide a valid next action.
+- Skeletons represent page or content loading.
+- Inline spinners represent local actions.
+- Real progress indicators represent long-running jobs.
+- Errors explain what failed and the next available action when the backend provides enough detail.
+- Read-only and restricted states follow existing permission semantics.
 
-Explain technical terms with tooltips, not long inline text.
+## Refactor Workflow
 
-## Running State
+For each screen:
 
-Show:
+1. Inspect the page, children, state, services, permissions, handlers, and edge states.
+2. Map the existing user flow and contracts.
+3. Identify hierarchy, consistency, density, and interaction problems.
+4. Define the new structure and reusable presentation primitives.
+5. Prefer restyling and composing existing components over parallel replacements.
+6. Implement presentation changes while reusing existing logic.
+7. Verify primary actions, edge states, permissions, and responsive behavior.
+8. Run the relevant frontend tests, type checks, linting, and production build available in the repository.
+9. Inspect the result at representative desktop and mobile sizes when browser tooling is available.
 
-- Job status
-- Dataset name
-- Source type
-- Columns processed
-- Start time
-- Duration
-- Cancel button
+Do not create duplicate API clients, workspace contexts, profiling state, polling loops, or business logic.
 
-Statuses:
+## Completion Check
 
-- Queued
-- Running
-- Completed
-- Failed
-- Cancelled
+Before finishing, verify:
 
-Use skeletons and status messages. Do not leave blank pages.
+- routes, APIs, URL state, actions, and workspace context are unchanged
+- permissions, validation, HITL, polling, retry, cancel, and re-analysis still work
+- loading, empty, error, success, disabled, and read-only states are deliberate
+- tabs, headers, command bars, forms, tables, status language, and spacing are consistent
+- responsive layouts preserve context and critical actions without overlap
+- the result feels like one coherent professional data product
 
-## Results & Reports
-
-Use three levels:
-
-1. Dataset overview
-2. Column summary
-3. Column detail
-
-Dataset overview:
-
-- Row count
-- Column count
-- Missing cells
-- Duplicate rows if available
-- Warning count
-- Critical count
-- Profiling duration
-- Data quality score only if formula is explicit
-
-Column summary table:
-
-| Column | Type | Null % | Distinct % | Min | Max | Warning |
-|---|---|---:|---:|---|---|---|
-
-Column detail:
-
-- Null count and ratio
-- Distinct count and ratio
-- Min / max
-- Mean / median
-- p25 / p75
-- Outlier summary
-- Top values when categorical
-- Sample values
-- Pattern issues
-- PII candidates
-
-## Visualization Rules
-
-Use charts that match data type.
-
-Numeric:
-
-- Histogram
-- Box plot
-- Min/mean/median markers
-- Outlier summary
-
-Categorical:
-
-- Top values bar chart
-- Rare values table
-- Distinct count
-
-Date/time:
-
-- Min/max date
-- Distribution by month/year
-- Missing periods
-
-Text:
-
-- Length distribution
-- Empty string count
-- Common pattern table
-- Example values
-
-Avoid pie charts for many categories. Avoid decorative charts that do not answer a profiling question.
-
-## Statistical Tests UI
-
-Provide a Statistical Tests page with two modes:
-
-- Single test
-- Batch tests
-
-Single test cards:
-
-- Pearson correlation
-- Spearman correlation
-- Independent t-test
-- Chi-square independence
-- One-way ANOVA
-
-Each test card should show:
-
-- Purpose
-- Required columns
-- Assumptions
-- Output interpretation
-
-Inputs:
-
-- Dataset
-- Test type
-- X column / Y column
-- Value column / Group column
-- Alpha threshold
-
-Batch mode:
-
-- Allow adding multiple test rows.
-- Each row has test type and required columns.
-- Validate each row before running.
-- Show results and errors separately.
-
-Statistical test results should include:
-
-- Statistic
-- p-value
-- Alpha
-- Significant / not significant
-- Sample size
-- Group sizes
-- Plain-language interpretation
-- Chart when useful
-
-Charts:
-
-- Pearson/Spearman: scatter plot with trend line.
-- t-test: grouped box plot or violin plot.
-- ANOVA: grouped box plot.
-- Chi-square: heatmap or stacked bar chart.
-
-## Agent Chat UX
-
-The agent chat should help users:
-
-- Choose source type.
-- Explain profiling results.
-- Suggest which statistical test to run.
-- Ask HITL confirmation for ID/PII/relationships.
-- Answer questions about reports.
-- Recommend next cleaning steps.
-
-Do not make chat the only way to use the product. Every critical workflow must be possible through visible UI controls.
-
-Good chat actions:
-
-- “Explain why this column is warning.”
-- “Which columns should I inspect first?”
-- “Is `customer_id` likely a relationship key?”
-- “Suggest statistical tests for this dataset.”
-
-Agent messages should link to relevant table rows/charts when possible.
-
-## HITL Confirmation
-
-Use HITL for uncertain claims:
-
-- Primary key candidate
-- Foreign key relationship
-- PII candidate
-- Duplicate identifier
-- Invalid range
-- Business rule violation
-
-Render HITL as compact confirmation cards:
-
-- Claim
-- Evidence
-- Confidence
-- Confirm / Reject / Edit
-
-Never silently write uncertain claims into metadata without confirmation.
-
-## Severity Display
-
-Every issue must show severity with icon and text:
-
-- Info: useful insight, no immediate action required.
-- Warning: likely quality issue, user should inspect.
-- Critical: serious issue that can invalidate profiling or downstream analysis.
-
-Do not rely on color only.
-
-Examples:
-
-- Null rate 2%: Info.
-- Null rate 30%: Warning.
-- Declared primary key has duplicates: Critical.
-
-## Empty, Loading, And Error States
-
-Empty states:
-
-- No data source: show `Add data source`.
-- No profiling result: show `Run profiling`.
-- No issues: show `No data quality issues detected`.
-
-Loading states:
-
-- Use skeleton for table/schema loading.
-- Use job status for profiling.
-- Use spinner only for short operations.
-
-Error states must explain:
-
-- What failed.
-- Likely cause.
-- Next action.
-
-Avoid generic `Error 500`.
-
-## Security UX
-
-- Mask passwords.
-- Never render full connection strings.
-- Do not log secrets in UI.
-- Limit data preview rows.
-- Warn when PII candidates are detected.
-- Allow deleting saved connections.
-- Show whether a connection is read-only if known.
-
-## Performance UX
-
-For large datasets:
-
-- Show estimated row count.
-- Warn before full profiling.
-- Recommend sampling.
-- Let user select sample size.
-- Use pagination or virtualization for tables.
-- Never load full dataset into the browser.
-
-Example warning:
-
-> This table contains approximately 80 million rows. Full profiling may take a long time. Consider sampling.
-
-## Accessibility
-
-- Label every input.
-- Support keyboard navigation.
-- Keep contrast readable.
-- Put field errors near fields.
-- Use icons plus text.
-- Ensure charts have text summaries.
-
-## Responsive Design
-
-Desktop is primary. On smaller screens:
-
-- Collapse sidebar.
-- Move filters into drawers.
-- Let tables scroll horizontally.
-- Stack charts vertically.
-- Keep primary actions sticky when useful.
-
-## Visual Style
-
-Use a refined analytics-platform aesthetic:
-
-- Neutral background.
-- High-contrast text.
-- Clear cards for selectable sources only.
-- Dense tables with comfortable spacing.
-- Subtle severity colors.
-- Consistent chart palette.
-
-Avoid nested cards, decorative blobs, oversized hero sections, and purely ornamental visuals.
-
-## MVP Scope
-
-MVP should include:
-
-- Data source selection.
-- PostgreSQL and SQL Server connection forms.
-- CSV and Excel upload.
-- Dataset/schema preview.
-- Column selection.
-- Profiling configuration.
-- Profiling result dashboard.
-- Statistical tests page.
-- Agent chat assistant.
-- HITL confirmation cards.
-
-Defer:
-
-- Complex RBAC.
-- Collaboration/comments.
-- Scheduling.
-- Automated remediation.
-- Real-time streaming charts.
+Report briefly what changed, what behavior was preserved, and what was verified.

@@ -11,12 +11,12 @@ import { AlertTriangle, CheckCircle2, Info, Loader2, ShieldAlert, X } from "luci
 
 /* ---- Page scaffolding -------------------------------------------------- */
 
-export function PageHeader({ eyebrow, title, description, actions, children }) {
+export function PageHeader({ eyebrow, title, description, actions, className = "", children }) {
   return (
-    <header className="ui-page-header">
+    <header className={`ui-page-header ${className}`}>
       <div className="ui-page-header-copy">
         {eyebrow ? <span className="ui-eyebrow">{eyebrow}</span> : null}
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
         {children}
       </div>
@@ -26,12 +26,15 @@ export function PageHeader({ eyebrow, title, description, actions, children }) {
 }
 
 /* A bordered surface. `aside` sits opposite the title in the header row. */
-export function Panel({ title, aside, actions, className = "", bodyClassName = "", children }) {
+export function Panel({ title, description, aside, actions, className = "", bodyClassName = "", children }) {
   return (
     <section className={`ui-panel ${className}`}>
-      {title || aside || actions ? (
+      {title || description || aside || actions ? (
         <div className="ui-panel-head">
-          <h3>{title}</h3>
+          <div className="ui-panel-heading">
+            {title ? <h2>{title}</h2> : null}
+            {description ? <p>{description}</p> : null}
+          </div>
           {aside ? <span title={typeof aside === "string" ? aside : undefined}>{aside}</span> : null}
           {actions ? <div className="ui-panel-actions">{actions}</div> : null}
         </div>
@@ -73,8 +76,8 @@ export function KpiCard({ label, value, icon: Icon, tone = "", suffix }) {
   );
 }
 
-export function KpiRow({ children, className = "" }) {
-  return <div className={`ui-kpi-row ${className}`}>{children}</div>;
+export function KpiRow({ children, className = "", ...props }) {
+  return <div className={`ui-kpi-row ${className}`} {...props}>{children}</div>;
 }
 
 /* ---- Navigation -------------------------------------------------------- */

@@ -24,13 +24,18 @@ export function ProfilingView({
   confirmProfilingPlan,
   userRules = [],
   schemaPreviews = [],
+  selectedColumnsBySource = {},
 }) {
   const [samplingEnabled, setSamplingEnabled] = useState(false);
   const [planAnswers, setPlanAnswers] = useState({});
   const fileCount = Array.from(files || []).length;
   const dbTableCount = selectedTables.length;
   const totalPreviewColumns = schemaPreviews.reduce((total, preview) => total + (preview.columns?.length || 0), 0);
-  const configuredColumnCount = totalPreviewColumns || schema?.length || 0;
+  const selectedColumnCount = schemaPreviews.reduce((total, preview) => {
+    const selected = selectedColumnsBySource[preview.name];
+    return total + (selected ? selected.length : (preview.columns?.length || 0));
+  }, 0);
+  const configuredColumnCount = selectedColumnCount || totalPreviewColumns || schema?.length || 0;
   const isDatabaseRun = dbTableCount > 0;
   const isQueryRun = dbInputMode === "query" && Boolean(dbQuery?.trim());
   const needsAnswers = Boolean(profilingPlan?.clarification_questions?.length || profilingPlan?.items?.some((item) => item.requires_confirmation));

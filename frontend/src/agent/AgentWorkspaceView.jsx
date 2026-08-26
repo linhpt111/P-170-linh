@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Bot, FileText, MessageSquareText, Plus, Search, Upload, X } from "lucide-react";
 import { formatDateTime, getSourceName } from "../results/utils/reportMetrics.js";
+import { PageHeader } from "../shared/ui.jsx";
 
 const QUICK_PROMPTS = [
   {
@@ -120,16 +121,16 @@ export function AgentWorkspaceView({
 
   return (
     <section className="agent-workspace-page">
-      <header className="agent-workspace-header">
-        <div>
-          <span className="fabric-kicker">Agent workspace</span>
-          <h2>Ask questions and configure profiling with the Agent</h2>
-          <p>Select an existing report, attach requirement documents, or chat directly so the Agent can help configure profiling.</p>
-        </div>
-        <button className="primary-button" type="button" onClick={onOpenReports}>
-          Open Reports
-        </button>
-      </header>
+      <PageHeader
+        eyebrow="Agent workspace"
+        title="Ask, investigate, and configure"
+        description="Select report context, attach requirement documents, or let the Agent gather missing profiling configuration."
+        actions={(
+          <button className="secondary-button" type="button" onClick={onOpenReports}>
+            Open reports
+          </button>
+        )}
+      />
 
       <div className="agent-workspace-grid">
         <aside className="agent-context-panel panel">

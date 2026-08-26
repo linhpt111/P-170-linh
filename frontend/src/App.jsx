@@ -1508,7 +1508,8 @@ function buildExplorerPreviews(profileSources, existingPreviews) {
         return sourceName.startsWith(`${preview.name}:`) || preview.name.startsWith(`${sourceName}:`);
       });
     if (!profile) return preview;
-    const columns = (profile.columns || preview.columns || []).map((column) => ({
+    const profileColumns = profile.columns?.length ? profile.columns : preview.columns;
+    const columns = (profileColumns || []).map((column) => ({
       name: column.name,
       data_type: column.data_type,
     }));

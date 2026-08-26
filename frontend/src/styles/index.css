@@ -9,13 +9,9 @@
 @import "./report.css";
 @import "./assistant-feedback.css";
 @import "./governance.css";
-@import "./responsive.css";
-@import "./enterprise-theme.css";
-@import "./premium-polish.css";
 @import "./dashboard.css";
 @import "./agent.css";
 @import "./auth.css";
-@import "./stitch-polish.css";
-@import "./report-responsive.css";
 @import "./workspaces.css";
-@import "./fabric-shell.css";
+@import "./responsive.css";
+@import "./fabric-refactor.css";

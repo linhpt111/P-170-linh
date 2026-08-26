@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Clock3,
   FileWarning,
+  Plus,
   Search,
   ShieldCheck,
   Table2,
@@ -14,6 +15,7 @@ import { FindingsPanel } from "./components/FindingsPanel.jsx";
 import { ReportEmptyState } from "./components/ReportEmptyState.jsx";
 import { useReportSelection } from "./hooks/useReportSelection.js";
 import { requestJson } from "../services/api.js";
+import { PageHeader, Tabs } from "../shared/ui.jsx";
 import {
   buildQualityOverview,
   formatCompact,
@@ -72,6 +74,7 @@ export function ResultsView({
   if (!activeResult) {
     return (
       <section className="report-page analytics-report-page">
+        <ReportsPageHeader onNewItem={onNewItem} />
         <SavedReportsStrip reports={savedReports} openStoredReport={openStoredReport} />
         <ReportEmptyState onNewItem={onNewItem} />
       </section>
@@ -80,6 +83,7 @@ export function ResultsView({
 
   return (
     <section className="report-page analytics-report-page">
+      <ReportsPageHeader onNewItem={onNewItem} />
       <SavedReportsStrip reports={savedReports} openStoredReport={openStoredReport} />
       <ReportHero
         result={activeResult}
@@ -118,6 +122,21 @@ export function ResultsView({
       {activeTab === "findings" && <FindingsPanel findings={findings} columns={columns} />}
       {activeTab === "hitl" && <HitlTab records={sourceScopedHitl} decideHitl={decideHitl} />}
     </section>
+  );
+}
+
+function ReportsPageHeader({ onNewItem }) {
+  return (
+    <PageHeader
+      eyebrow="Workspace reports"
+      title="Reports"
+      description="Inspect saved profiling output, findings, column health, and review decisions."
+      actions={(
+        <button className="secondary-button" type="button" onClick={onNewItem}>
+          <Plus size={15} /> New item
+        </button>
+      )}
+    />
   );
 }
 
@@ -174,17 +193,13 @@ function ReportHero({ result, sources, selectedIndex, setSelectedIndex, hitlReco
 }
 
 function ReportTabs({ activeTab, setActiveTab, counts }) {
-  return (
-    <nav className="report-tabs" aria-label="Report sections">
-      {REPORT_TABS.map(([id, label, Icon, countKey]) => (
-        <button key={id} className={activeTab === id ? "active" : ""} type="button" onClick={() => setActiveTab(id)}>
-          <Icon size={15} />
-          <span>{label}</span>
-          {countKey && counts?.[countKey] ? <b>{counts[countKey]}</b> : null}
-        </button>
-      ))}
-    </nav>
-  );
+  const items = REPORT_TABS.map(([id, label, icon, countKey]) => ({
+    id,
+    label,
+    icon,
+    count: countKey ? counts?.[countKey] : undefined,
+  }));
+  return <Tabs items={items} activeId={activeTab} onSelect={setActiveTab} ariaLabel="Report sections" />;
 }
 
 function OverviewTab({ result, apiBase, userId }) {

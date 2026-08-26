@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, PlugZap } from "lucide-react";
 import { PanelTitle } from "../shared/components.jsx";
+import { PageHeader } from "../shared/ui.jsx";
 
 export function SettingsView({ apiBase, setApiBase, userWorkspace, updateUserWorkspace, userRules = [] }) {
   const [displayName, setDisplayName] = useState(userWorkspace?.display_name || "Analyst");
@@ -14,12 +15,11 @@ export function SettingsView({ apiBase, setApiBase, userWorkspace, updateUserWor
 
   return (
     <section className="settings-page">
-      <div className="section-header compact-page-header">
-        <div>
-          <h2>Settings</h2>
-          <p>Configure frontend runtime options for the profiling workspace.</p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Workspace administration"
+        title="Settings"
+        description="Manage runtime configuration, profiling rules, and connected tools for this workspace."
+      />
       <div className="settings-shell">
         <nav className="settings-nav" aria-label="Settings sections">
           <button className={activeSection === "general" ? "active" : ""} type="button" onClick={() => setActiveSection("general")}>General</button>

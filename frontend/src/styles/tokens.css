@@ -1,62 +1,50 @@
-/* Fabric Data design tokens — single source of truth.
- *
- * These are the exact values from the "Fabric Data Enterprise" design system
- * (Google Stitch project 8663128481521763059, asset 3284545521408477585), so the
- * app and the generated designs stay in step.
- *
- * Rules this layer encodes:
- *   - flat: no drop shadows on surfaces
- *   - minimal rounding: 3px on surfaces and controls, pills only for status
- *   - dense: 32-40px rows, 12-13px body text
- *
- * Imported first, before every other stylesheet, so anything downstream can
- * consume the variables. Legacy aliases are kept at the bottom so the existing
- * --fabric-* / --stitch-* selectors resolve to the same palette instead of
- * carrying their own copies.
- */
+/* Fabric/Fluent design tokens shared by the complete frontend. */
 
 :root {
   /* Surfaces */
-  --fd-bg-page: #faf9f8;
+  --fd-bg-page: #f7f7f7;
   --fd-bg-panel: #ffffff;
-  --fd-bg-subtle: #faf9f8;
-  --fd-bg-hover: #f3f2f1;
-  --fd-bg-active: #edebe9;
-  --fd-bg-zebra: #fcfcfb;
+  --fd-bg-subtle: #fafafa;
+  --fd-bg-hover: #f5f5f5;
+  --fd-bg-active: #f0f6fb;
+  --fd-bg-zebra: #fcfcfc;
 
   /* Lines */
-  --fd-border: #e1dfdd;
-  --fd-border-strong: #c8c6c4;
+  --fd-border: #e8e8e8;
+  --fd-border-strong: #d1d1d1;
 
   /* Text */
-  --fd-text: #1b1a19;
-  --fd-text-muted: #605e5c;
-  --fd-text-disabled: #a19f9d;
+  --fd-text: #242424;
+  --fd-text-muted: #616161;
+  --fd-text-disabled: #929292;
 
   /* Accent */
   --fd-accent: #0f6cbd;
   --fd-accent-hover: #115ea3;
-  --fd-accent-subtle: #eff6fc;
+  --fd-accent-subtle: #f0f6fb;
   --fd-accent-on: #ffffff;
+  --fd-agent: #744da9;
+  --fd-agent-subtle: #f5f0fb;
 
   /* Semantic */
   --fd-warning: #b45309;
-  --fd-warning-subtle: #fffbeb;
+  --fd-warning-subtle: #fff8ee;
   --fd-critical: #c4314b;
-  --fd-critical-subtle: #fdf3f4;
+  --fd-critical-subtle: #fff5f6;
   --fd-success: #107c10;
-  --fd-success-subtle: #ecfdf5;
+  --fd-success-subtle: #f1faf4;
   --fd-info: #0f6cbd;
-  --fd-info-subtle: #eff6fc;
+  --fd-info-subtle: #f2f7fb;
 
   /* Shape — deliberately small. Only status badges go fully round. */
-  --fd-radius: 3px;
-  --fd-radius-sm: 2px;
+  --fd-radius: 4px;
+  --fd-radius-sm: 3px;
+  --fd-radius-lg: 6px;
   --fd-radius-pill: 999px;
 
   /* Elevation — flat by design. Kept as a token so nothing hardcodes a shadow. */
   --fd-shadow: none;
-  --fd-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --fd-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.14);
 
   /* Density */
   --fd-row-height: 36px;
@@ -65,7 +53,7 @@
 
   /* Type scale */
   --fd-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --fd-text-title: 21px;
+  --fd-text-title: 22px;
   --fd-text-heading: 15px;
   --fd-text-body: 13px;
   --fd-text-small: 12px;
@@ -77,6 +65,7 @@
   --fd-space-3: 12px;
   --fd-space-4: 16px;
   --fd-space-5: 24px;
+  --fd-space-6: 32px;
 
   /* Shell */
   --fd-rail-width: 240px;
@@ -87,8 +76,12 @@
    * Pointing them at the tokens above means one palette, not three.
    */
   --fabric-surface: var(--fd-bg-panel);
+  --fabric-bg: var(--fd-bg-page);
   --fabric-surface-muted: var(--fd-bg-subtle);
   --fabric-surface-raised: var(--fd-bg-panel);
+  --fabric-text: var(--fd-text);
+  --fabric-muted: var(--fd-text-muted);
+  --fabric-subtle: var(--fd-text-disabled);
   --fabric-border: var(--fd-border);
   --fabric-border-strong: var(--fd-border-strong);
   --fabric-accent: var(--fd-accent);
@@ -110,5 +103,5 @@
 
   --radius-sm: var(--fd-radius-sm);
   --radius-md: var(--fd-radius);
-  --radius-lg: var(--fd-radius);
+  --radius-lg: var(--fd-radius-lg);
 }

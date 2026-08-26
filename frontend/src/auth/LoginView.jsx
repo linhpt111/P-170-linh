@@ -37,7 +37,7 @@ export function LoginView({ onLogin }) {
         <div className="login-copy">
           <p className="fabric-kicker">Secure access</p>
           <h1>Sign in to continue</h1>
-          <p>Use a role-based demo account. The Data Analyst workspace is available now; User and Admin workspaces are coming later.</p>
+          <p>Role-based access for enterprise data operations.</p>
         </div>
 
         <form className="login-form" onSubmit={submit}>

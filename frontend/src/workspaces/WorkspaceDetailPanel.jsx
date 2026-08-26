@@ -1,18 +1,25 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  ArrowUpDown,
   Database,
   Download,
+  ExternalLink,
+  Eye,
   FileSpreadsheet,
   FileText,
   FlaskConical,
   Folder,
+  FolderOpen,
   FolderPlus,
+  ListFilter,
+  Search,
+  ShieldCheck,
   ShieldAlert,
   Trash2,
   X,
 } from "lucide-react";
-import { Badge, EmptyState, LoadingState, StatStrip } from "../shared/ui.jsx";
+import { Badge, EmptyState, LoadingState } from "../shared/ui.jsx";
 
 const KIND_META = {
   profile_report: { label: "Profiling report", icon: FileText },
@@ -38,20 +45,46 @@ export function WorkspaceDetailPanel({
 }) {
   const [creating, setCreating] = useState(false);
   const [folderName, setFolderName] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("newest");
   const folders = detail?.folders || [];
   const activeFolderId = selectedFolderId || folders[0]?.id || null;
+  const activeFolder = folders.find((folder) => folder.id === activeFolderId) || folders[0] || null;
 
-  const items = useMemo(() => {
+  const folderItems = useMemo(() => {
     const reports = (detail?.reports || [])
       .filter((report) => !activeFolderId || report.folder_id === activeFolderId)
       .map((report) => ({ ...report, kind: "profile_report", key: `r-${report.run_id}` }));
     const artifacts = (detail?.artifacts || [])
       .filter((artifact) => !activeFolderId || artifact.folder_id === activeFolderId)
       .map((artifact) => ({ ...artifact, key: `a-${artifact.id}` }));
-    return [...reports, ...artifacts].sort((left, right) =>
-      String(right.created_at).localeCompare(String(left.created_at)),
-    );
+    return [...reports, ...artifacts];
   }, [detail, activeFolderId]);
+
+  const visibleItems = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    return folderItems
+      .filter((item) => kindFilter === "all" || item.kind === kindFilter)
+      .filter((item) => {
+        if (!normalizedQuery) return true;
+        const kindLabel = KIND_META[item.kind]?.label || item.kind;
+        return [item.name, item.source_name, item.source_type, kindLabel]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(normalizedQuery));
+      })
+      .sort((left, right) => {
+        if (sortOrder === "oldest") return String(left.created_at).localeCompare(String(right.created_at));
+        if (sortOrder === "name") {
+          const leftName = left.source_name || left.name || "";
+          const rightName = right.source_name || right.name || "";
+          return leftName.localeCompare(rightName);
+        }
+        return String(right.created_at).localeCompare(String(left.created_at));
+      });
+  }, [folderItems, kindFilter, searchQuery, sortOrder]);
+
+  const hasActiveFilters = Boolean(searchQuery.trim() || kindFilter !== "all");
 
   async function submitFolder(event) {
     event.preventDefault();
@@ -63,20 +96,25 @@ export function WorkspaceDetailPanel({
 
   return (
     <section className="workspace-detail">
-      <StatStrip
-        items={[
-          { label: "reports", value: detail?.report_count ?? 0 },
-          { label: "sources", value: detail?.source_count ?? 0 },
-          { label: "warnings", value: detail?.warning_count ?? 0, tone: detail?.warning_count ? "warning" : "" },
-          { label: "critical", value: detail?.critical_count ?? 0, tone: detail?.critical_count ? "critical" : "" },
-          { label: "pending reviews", value: detail?.hitl_pending_count ?? 0, tone: detail?.hitl_pending_count ? "warning" : "" },
-        ]}
-      />
+      <header className="workspace-library-header">
+        <div className="workspace-library-title">
+          <span className="ui-eyebrow">Workspace library</span>
+          <h1>Workspace items</h1>
+          <p>Browse profiling reports, exports, and statistical analysis saved in this workspace.</p>
+        </div>
+        <div className="workspace-library-metrics" aria-label="Workspace item summary">
+          <SummaryMetric icon={FileText} label="Reports" value={detail?.report_count ?? 0} tone="info" />
+          <SummaryMetric icon={Database} label="Sources" value={detail?.source_count ?? 0} />
+          <SummaryMetric icon={AlertTriangle} label="Warnings" value={detail?.warning_count ?? 0} tone={detail?.warning_count ? "warning" : ""} />
+          <SummaryMetric icon={ShieldAlert} label="Critical" value={detail?.critical_count ?? 0} tone={detail?.critical_count ? "critical" : ""} />
+          <SummaryMetric icon={ShieldCheck} label="Pending" value={detail?.hitl_pending_count ?? 0} tone={detail?.hitl_pending_count ? "warning" : ""} />
+        </div>
+      </header>
 
       <div className="workspace-folder-layout">
         <nav className="workspace-folder-rail" aria-label="Workspace folders">
           <div className="workspace-folder-rail-head">
-            <span>Folders</span>
+            <span>Folders <small>{folders.length}</small></span>
             <button type="button" onClick={() => setCreating((value) => !value)} aria-label="New folder" title="New folder">
               {creating ? <X size={14} /> : <FolderPlus size={14} />}
             </button>
@@ -116,9 +154,52 @@ export function WorkspaceDetailPanel({
         </nav>
 
         <div className="workspace-folder-content">
-          {loading && !items.length ? (
+          <div className="workspace-library-toolbar">
+            <div className="workspace-active-folder">
+              <span className="workspace-active-folder-icon"><FolderOpen size={17} /></span>
+              <div>
+                <strong title={activeFolder?.name || "Workspace items"}>{activeFolder?.name || "Workspace items"}</strong>
+                <small>{folderItems.length} {folderItems.length === 1 ? "item" : "items"}</small>
+              </div>
+            </div>
+            <div className="workspace-item-controls">
+              <div className="workspace-item-search">
+                <Search size={15} />
+                <input
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search items"
+                  aria-label="Search workspace items"
+                />
+                {searchQuery ? (
+                  <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear item search" title="Clear search">
+                    <X size={14} />
+                  </button>
+                ) : null}
+              </div>
+              <label className="workspace-control-select" title="Filter item type">
+                <ListFilter size={15} />
+                <select value={kindFilter} onChange={(event) => setKindFilter(event.target.value)} aria-label="Filter workspace item type">
+                  <option value="all">All types</option>
+                  <option value="profile_report">Data profiles</option>
+                  <option value="pdf_report">PDF exports</option>
+                  <option value="statistical_test">Statistical tests</option>
+                </select>
+              </label>
+              <label className="workspace-control-select" title="Sort workspace items">
+                <ArrowUpDown size={15} />
+                <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} aria-label="Sort workspace items">
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="name">Name</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {loading && !folderItems.length ? (
             <LoadingState label="Loading workspace contents..." size="compact" />
-          ) : items.length ? (
+          ) : visibleItems.length ? (
             <div className="table-wrap">
               <table className="fabric-report-table workspace-report-table">
                 <thead>
@@ -133,7 +214,7 @@ export function WorkspaceDetailPanel({
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) =>
+                  {visibleItems.map((item) =>
                     item.kind === "profile_report" ? (
                       <ReportRow
                         key={item.key}
@@ -156,8 +237,20 @@ export function WorkspaceDetailPanel({
                 </tbody>
               </table>
             </div>
+          ) : folderItems.length && hasActiveFilters ? (
+            <EmptyState
+              icon={Search}
+              title="No matching items"
+              description="Try another search term or clear the current type filter."
+              action={(
+                <button className="secondary-button compact-action" type="button" onClick={() => { setSearchQuery(""); setKindFilter("all"); }}>
+                  Clear filters
+                </button>
+              )}
+            />
           ) : (
             <EmptyState
+              icon={FolderOpen}
               title="This folder is empty"
               description="Profile a source into this workspace, export a report to PDF, or save a statistical test run and it will be filed here."
               action={(
@@ -175,17 +268,32 @@ export function WorkspaceDetailPanel({
   );
 }
 
+function SummaryMetric({ icon: Icon, label, value, tone = "" }) {
+  return (
+    <span className={`workspace-library-metric ${tone}`}>
+      <Icon size={15} />
+      <span><b>{formatNumber(value)}</b><small>{label}</small></span>
+    </span>
+  );
+}
+
 function ReportRow({ report, folders, onOpenReport, onMoveReportToFolder, onExportPdf }) {
   const SourceIcon = pickSourceIcon(report.source_type, report.source_name);
   return (
     <tr>
       <td className="truncate" title={report.source_name}>
-        <span className="workspace-report-source"><SourceIcon size={14} /> {report.source_name}</span>
+        <span className="workspace-report-source">
+          <span className="workspace-item-icon profile"><SourceIcon size={15} /></span>
+          <span className="workspace-item-copy">
+            <strong>{report.source_name}</strong>
+            <small>{report.source_type || "Profiled source"}</small>
+          </span>
+        </span>
       </td>
       <td className="truncate">
         <Badge tone="info" pill={false} title={report.source_type}>Data profile</Badge>
       </td>
-      <td className="nowrap-cell num-cell">{formatNumber(report.row_count)} × {formatNumber(report.column_count)}</td>
+      <td className="nowrap-cell num-cell">{formatNumber(report.row_count)} x {formatNumber(report.column_count)}</td>
       <td className="nowrap-cell num-cell">
         {report.warning_count ? (
           <span className="warn-cell"><AlertTriangle size={12} /> {report.warning_count}</span>
@@ -209,8 +317,14 @@ function ReportRow({ report, folders, onOpenReport, onMoveReportToFolder, onExpo
       </td>
       <td>
         <span className="hitl-table-actions">
-          <button className="secondary-button compact-action" type="button" onClick={() => onOpenReport?.(report.run_id)}>
-            Open
+          <button
+            className="secondary-button compact-action icon-action"
+            type="button"
+            onClick={() => onOpenReport?.(report.run_id)}
+            title={`Open ${report.source_name}`}
+            aria-label={`Open ${report.source_name}`}
+          >
+            <ExternalLink size={13} />
           </button>
           <button
             className="secondary-button compact-action icon-action"
@@ -233,7 +347,13 @@ function ArtifactRow({ artifact, onOpenArtifact, onDownloadArtifact, onDeleteArt
   return (
     <tr className="workspace-artifact-row">
       <td className="truncate" title={artifact.source_name ? `${artifact.name} - from ${artifact.source_name}` : artifact.name}>
-        <span className="workspace-report-source"><Icon size={14} /> {artifact.name}</span>
+        <span className="workspace-report-source">
+          <span className={`workspace-item-icon ${artifact.kind}`}><Icon size={15} /></span>
+          <span className="workspace-item-copy">
+            <strong>{artifact.name}</strong>
+            <small>{artifact.source_name ? `From ${artifact.source_name}` : "Saved workspace artifact"}</small>
+          </span>
+        </span>
       </td>
       <td className="truncate">
         <Badge tone={artifact.kind === "pdf_report" ? "critical" : "info"} pill={false}>{meta.label}</Badge>
@@ -257,15 +377,22 @@ function ArtifactRow({ artifact, onOpenArtifact, onDownloadArtifact, onDeleteArt
               <Download size={13} />
             </button>
           ) : (
-            <button className="secondary-button compact-action" type="button" onClick={() => onOpenArtifact?.(artifact)}>
-              View
+            <button
+              className="secondary-button compact-action icon-action"
+              type="button"
+              onClick={() => onOpenArtifact?.(artifact)}
+              title={`View ${artifact.name}`}
+              aria-label={`View ${artifact.name}`}
+            >
+              <Eye size={13} />
             </button>
           )}
           <button
-            className="secondary-button compact-action"
+            className="secondary-button compact-action icon-action"
             type="button"
             onClick={() => onDeleteArtifact?.(artifact)}
             aria-label={`Delete ${artifact.name}`}
+            title={`Delete ${artifact.name}`}
           >
             <Trash2 size={13} />
           </button>

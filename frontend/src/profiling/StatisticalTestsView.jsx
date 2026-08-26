@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Database, FileText, FlaskConical, Save, Search, UploadCloud } from "lucide-react";
 import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Metric, PanelTitle } from "../shared/components.jsx";
+import { PageHeader } from "../shared/ui.jsx";
 import { DatabaseForm, DatabaseTables } from "../data-sources/DataSourcesView.jsx";
 import { sourceCards, statisticalTests } from "../utils/options.js";
 import { formatNumber } from "../utils/formatters.js";
@@ -58,12 +59,11 @@ export function StatisticalTestsView({
 
   return (
     <section className="statistical-tests-page">
-      <div className="section-header">
-        <div>
-          <h2>Statistical tests</h2>
-          <p>Run analyst tests and review p-values with chart-ready output.</p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Analyze"
+        title="Statistical tests"
+        description="Configure an analysis source, map columns, and review statistical evidence in one consistent flow."
+      />
       <div className="test-grid">
         {statisticalTests.map((test) => (
           <button className={`test-card ${selectedTest === test.id ? "selected" : ""}`} key={test.id} onClick={() => setSelectedTest(test.id)}>

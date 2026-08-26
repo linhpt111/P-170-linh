@@ -4,10 +4,6 @@ import { Bell, CircleHelp, LogOut, Search, UserRound } from "lucide-react";
 export function Topbar({ session, onLogout }) {
   return (
     <header className="topbar">
-      <div className="topbar-product">
-        <strong>Fabric Data</strong>
-        <span>Data intelligence</span>
-      </div>
       <label className="topbar-search">
         <Search size={15} />
         <input type="search" placeholder="Search items and workspaces" aria-label="Search items and workspaces" />

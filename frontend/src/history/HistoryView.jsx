@@ -1,5 +1,6 @@
 import React from "react";
 import { BarChart3, Clock3, Database, MessageSquareText } from "lucide-react";
+import { EmptyState, KpiCard, KpiRow, PageHeader, Panel } from "../shared/ui.jsx";
 
 export function HistoryView({
   history = [],
@@ -19,25 +20,21 @@ export function HistoryView({
 
   return (
     <section className="history-page">
-      <header className="view-header">
-        <span className="fabric-kicker">Audit history</span>
-        <h2>History</h2>
-        <p>Review saved reports, profiling runs, and Agent conversations.</p>
-      </header>
+      <PageHeader
+        eyebrow="Audit history"
+        title="History"
+        description="Review saved reports, profiling runs, and Agent conversations within this workspace."
+      />
 
-      <div className="history-summary-grid">
-        <HistoryMetric icon={BarChart3} label="Saved reports" value={profileReports.length} />
-        <HistoryMetric icon={Database} label="Session jobs" value={history.length} />
-        <HistoryMetric icon={MessageSquareText} label="Conversations" value={conversations.length} />
-        <HistoryMetric icon={Clock3} label="Chat runs" value={chatRuns.length} />
-      </div>
+      <KpiRow className="history-summary-grid">
+        <KpiCard icon={BarChart3} label="Saved reports" value={profileReports.length} tone="info" />
+        <KpiCard icon={Database} label="Session jobs" value={history.length} />
+        <KpiCard icon={MessageSquareText} label="Conversations" value={conversations.length} />
+        <KpiCard icon={Clock3} label="Chat runs" value={chatRuns.length} />
+      </KpiRow>
 
       <div className="history-grid">
-        <section className="panel history-list-panel">
-          <div className="panel-title">
-            <h3>Profiling reports</h3>
-            <span className="muted">{profileReports.length} report</span>
-          </div>
+        <Panel className="history-list-panel" title="Profiling reports" aside={`${profileReports.length} reports`} bodyClassName="flush">
           {profileReports.length ? (
             <div className="history-list">
               {profileReports.map((report) => (
@@ -60,15 +57,11 @@ export function HistoryView({
               ))}
             </div>
           ) : (
-            <EmptyHistory title="No saved reports yet" description="After a full profiling run, the report will be saved in the metadata database." />
+            <EmptyState size="flush" icon={BarChart3} title="No saved reports" description="Reports appear here after a profiling run is saved." />
           )}
-        </section>
+        </Panel>
 
-        <section className="panel history-list-panel">
-          <div className="panel-title">
-            <h3>Chat history</h3>
-            <span className="muted">{conversations.length} conversation</span>
-          </div>
+        <Panel className="history-list-panel" title="Chat history" aside={`${conversations.length} conversations`} bodyClassName="flush">
           {conversations.length ? (
             <div className="history-list">
               {conversations.map((conversation) => (
@@ -89,33 +82,11 @@ export function HistoryView({
               ))}
             </div>
           ) : (
-            <EmptyHistory title="No conversations yet" description="Questions sent to the Agent will be saved for audit and review." />
+            <EmptyState size="flush" icon={MessageSquareText} title="No conversations" description="Agent conversations appear here for audit and review." />
           )}
-        </section>
+        </Panel>
       </div>
     </section>
-  );
-}
-
-function HistoryMetric({ icon: Icon, label, value }) {
-  return (
-    <article className="history-metric">
-      <span><Icon size={18} /></span>
-      <div>
-        <strong>{value}</strong>
-        <small>{label}</small>
-      </div>
-    </article>
-  );
-}
-
-function EmptyHistory({ title, description }) {
-  return (
-    <div className="history-empty">
-      <Clock3 size={24} />
-      <strong>{title}</strong>
-      <span>{description}</span>
-    </div>
   );
 }
 
