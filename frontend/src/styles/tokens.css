@@ -1,65 +1,139 @@
-/* Fabric/Fluent design tokens shared by the complete frontend. */
+/* Design tokens for the whole frontend.
+ *
+ * Every value here is taken from the `:root` block of the Claude Design
+ * artboard (Fabric Data Platform.dc.html). That block is the visual source of
+ * truth: the artboard links the "Modernist" design system but then overrides
+ * it completely and uses none of its classes, so Modernist's own look — red
+ * accent, zero radius, 2px rules — describes that system, not this design.
+ * Only Archivo carries over.
+ *
+ * Names are kept from the previous Fluent scale so the stylesheets that
+ * already read them follow along; only the values move. Where the artboard
+ * carries a step the old scale lacked, a new token is added rather than
+ * overloading an existing one.
+ */
 
 :root {
-  /* Surfaces */
-  --fd-bg-page: #f7f7f7;
+  /* ---- Ink -------------------------------------------------------------
+   * Three steps of near-black, then two of warm grey for secondary text.
+   * `--fd-text-disabled` has no counterpart in the artboard; it continues one
+   * step past the lightest muted so disabled controls stay distinguishable.
+   */
+  --fd-text: #1c1b19;
+  --fd-text-2: #3a3733;
+  --fd-text-3: #4c4844;
+  --fd-text-muted: #6b665f;
+  /* The artboard's own value here is #7d766e, which lands at 4.18:1 on the page
+   * ground — under AA for the 11.5px labels it is used for. Darkened by one
+   * step at the same hue and saturation to reach 4.57:1; the difference is not
+   * visible side by side. Revert this line for pixel-exact fidelity. */
+  --fd-text-subtle: #767068;
+  /* No counterpart in the artboard. Disabled text is exempt from AA, so this
+   * stays light enough to read as unavailable. */
+  --fd-text-disabled: #9b968e;
+
+  /* ---- Surfaces --------------------------------------------------------
+   * A warm ground with white panels. `--fd-bg-hover` is the artboard's row
+   * hover; `--fd-bg-selected` its stronger selection fill.
+   */
+  --fd-bg-page: #f8f7f5;
   --fd-bg-panel: #ffffff;
-  --fd-bg-subtle: #fafafa;
-  --fd-bg-hover: #f5f5f5;
-  --fd-bg-active: #f0f6fb;
-  --fd-bg-zebra: #fcfcfc;
+  --fd-bg-subtle: #faf9f7;
+  --fd-bg-hover: #f2f0ec;
+  --fd-bg-selected: #eae6e0;
+  --fd-bg-active: #f3f6f9;
+  --fd-bg-zebra: var(--fd-bg-subtle);
 
-  /* Lines */
-  --fd-border: #e8e8e8;
-  --fd-border-strong: #d1d1d1;
+  /* Dark panel — the agent surface and run console print on ink, not white. */
+  --fd-ink-panel: #242220;
+  --fd-ink-panel-text: #e8e5e3;
 
-  /* Text */
-  --fd-text: #242424;
-  --fd-text-muted: #616161;
-  --fd-text-disabled: #929292;
+  /* ---- Lines -----------------------------------------------------------
+   * Four weights, not two. The design separates sections with rules instead
+   * of boxing them, so which rule is used carries real meaning:
+   *   --fd-border   table row rules, the lightest division
+   *   --fd-rule     section rules under a heading
+   *   --fd-hair     shell edges (rail, header)
+   *   --fd-border-strong  input and control outlines
+   */
+  --fd-border: #f1efec;
+  --fd-rule: #ebe8e3;
+  --fd-hair: #efece8;
+  --fd-border-strong: #e7e3de;
 
-  /* Accent */
-  --fd-accent: #0f6cbd;
-  --fd-accent-hover: #115ea3;
-  --fd-accent-subtle: #f0f6fb;
+  /* ---- Accent ----------------------------------------------------------
+   * A muted slate blue, used sparingly: links, the primary action, status
+   * dots. Never as a field.
+   */
+  --fd-accent: #2f5b85;
+  --fd-accent-hover: #26496b;
+  --fd-accent-pressed: #1f3e5c;
+  --fd-accent-muted: #9db2c6;
+  --fd-accent-border: #dde6ee;
+  --fd-accent-subtle: #f3f6f9;
   --fd-accent-on: #ffffff;
-  --fd-agent: #744da9;
-  --fd-agent-subtle: #f5f0fb;
 
-  /* Semantic */
-  --fd-warning: #b45309;
-  --fd-warning-subtle: #fff8ee;
-  --fd-critical: #c4314b;
-  --fd-critical-subtle: #fff5f6;
-  --fd-success: #107c10;
-  --fd-success-subtle: #f1faf4;
-  --fd-info: #0f6cbd;
-  --fd-info-subtle: #f2f7fb;
+  /* The artboard has no separate agent hue — the assistant reads in the
+   * accent and on the ink panel. Kept as names so nothing hardcodes purple. */
+  --fd-agent: var(--fd-accent);
+  --fd-agent-subtle: var(--fd-accent-subtle);
 
-  /* Shape — deliberately small. Only status badges go fully round. */
-  --fd-radius: 4px;
-  --fd-radius-sm: 3px;
-  --fd-radius-lg: 6px;
+  /* ---- Semantic --------------------------------------------------------
+   * Desaturated to sit on the warm ground without shouting.
+   */
+  --fd-critical: #96564f;
+  --fd-critical-subtle: #fbf7f6;
+  --fd-warning: #7d6636;
+  --fd-warning-subtle: #faf8f2;
+  --fd-success: #4d7359;
+  --fd-success-subtle: #f5f8f6;
+  --fd-info: var(--fd-accent);
+  --fd-info-subtle: var(--fd-accent-subtle);
+
+  /* ---- Shape -----------------------------------------------------------
+   * The artboard carries two radii: 12px on containers, 8px on controls.
+   * The three existing steps are mapped onto that pair, plus 4px for the
+   * checkbox the artboard singles out.
+   */
+  --fd-radius-xs: 4px;
+  --fd-radius-sm: 6px;
+  --fd-radius: 8px;
+  --fd-radius-lg: 12px;
   --fd-radius-pill: 999px;
 
-  /* Elevation — flat by design. Kept as a token so nothing hardcodes a shadow. */
-  --fd-shadow: none;
-  --fd-shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.14);
+  /* ---- Elevation -------------------------------------------------------
+   * Barely there. Panels earn separation from their rules, not their shadow.
+   */
+  --fd-shadow: 0 1px 2px rgba(28, 27, 25, 0.03);
+  --fd-shadow-overlay: 0 8px 24px rgba(28, 27, 25, 0.14);
+  /* The scrim behind a modal — the one translucent colour in the system. */
+  --fd-scrim: rgba(28, 27, 25, 0.32);
 
-  /* Density */
-  --fd-row-height: 36px;
+  /* ---- Density ---------------------------------------------------------- */
+  --fd-row-height: 46px;
   --fd-control-height: 32px;
   --fd-control-height-sm: 28px;
 
-  /* Type scale */
-  --fd-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --fd-text-title: 22px;
+  /* ---- Type ------------------------------------------------------------
+   * Archivo throughout. The artboard's working scale is 11.5 / 12.5 / 13 /
+   * 15, with 27px page titles and 29px display figures for the overview KPIs.
+   */
+  --fd-font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fd-text-metric: 29px;
+  --fd-text-title: 27px;
   --fd-text-heading: 15px;
+  --fd-text-base: 13.5px;
   --fd-text-body: 13px;
-  --fd-text-small: 12px;
-  --fd-text-label: 11px;
+  --fd-text-small: 12.5px;
+  --fd-text-label: 11.5px;
+  --fd-line-height: 1.6;
 
-  /* Spacing */
+  /* Tracking tightens as type grows — the artboard sets it per size. */
+  --fd-tracking-title: -0.022em;
+  --fd-tracking-metric: -0.026em;
+  --fd-tracking-heading: -0.012em;
+
+  /* ---- Spacing ---------------------------------------------------------- */
   --fd-space-1: 4px;
   --fd-space-2: 8px;
   --fd-space-3: 12px;
@@ -67,27 +141,55 @@
   --fd-space-5: 24px;
   --fd-space-6: 32px;
 
-  /* Shell */
-  --fd-rail-width: 240px;
-  --fd-agent-width: 360px;
+  /* ---- Shell ------------------------------------------------------------ */
+  --fd-rail-width: 252px;
+  --fd-rail-width-collapsed: 68px;
+  --fd-header-height: 56px;
+  --fd-agent-width: min(392px, 42vw);
 
-  /* ---- Legacy aliases -------------------------------------------------
-   * The existing stylesheets reference --fabric-* and --stitch-* names.
-   * Pointing them at the tokens above means one palette, not three.
+  /* Horizontal page padding. dashboard.css read this without a fallback, so
+   * until now its padding declaration was dropped outright. Narrow-width
+   * steps land with the rest of the shell geometry. */
+  --page-pad-x: 40px;
+
+  /* ---- Focus ------------------------------------------------------------
+   * Was referenced by the login form but never defined, which made that
+   * outline declaration invalid and dropped the ring entirely.
    */
-  --fabric-surface: var(--fd-bg-panel);
+  --fd-focus: var(--fd-accent);
+
+  /* ---- Legacy aliases ---------------------------------------------------
+   * The older stylesheets still speak --fabric-*, --stitch-* and --radius-*.
+   * Every name they reference resolves here, so there is one palette rather
+   * than three. base.css used to define a second, bluer set of these; that
+   * copy is gone, and the names it owned alone are picked up below.
+   */
   --fabric-bg: var(--fd-bg-page);
+  --fabric-surface: var(--fd-bg-panel);
   --fabric-surface-muted: var(--fd-bg-subtle);
   --fabric-surface-raised: var(--fd-bg-panel);
   --fabric-text: var(--fd-text);
   --fabric-muted: var(--fd-text-muted);
-  --fabric-subtle: var(--fd-text-disabled);
+  --fabric-subtle: var(--fd-text-subtle);
+  --fabric-navy: var(--fd-text);
+  --fabric-navy-soft: var(--fd-text-2);
   --fabric-border: var(--fd-border);
   --fabric-border-strong: var(--fd-border-strong);
   --fabric-accent: var(--fd-accent);
+  --fabric-accent-hover: var(--fd-accent-hover);
+  --fabric-accent-soft: var(--fd-accent-subtle);
+  --fabric-blue: var(--fd-accent);
+  --fabric-blue-hover: var(--fd-accent-hover);
   --fabric-secondary: var(--fd-accent-hover);
+  --fabric-secondary-soft: var(--fd-accent-subtle);
+  --fabric-success: var(--fd-success);
+  --fabric-success-soft: var(--fd-success-subtle);
   --fabric-warning: var(--fd-warning);
+  --fabric-warning-soft: var(--fd-warning-subtle);
   --fabric-error: var(--fd-critical);
+  --fabric-error-soft: var(--fd-critical-subtle);
+  --fabric-info: var(--fd-info);
+  --fabric-info-soft: var(--fd-info-subtle);
   --fabric-shadow: var(--fd-shadow);
   --fabric-shadow-strong: var(--fd-shadow-overlay);
 

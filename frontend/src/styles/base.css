@@ -1,40 +1,24 @@
+/* Base layer — the document defaults the artboard sets before any component
+ * styling. Everything reads from tokens.css, which is imported first.
+ *
+ * This file used to carry a second copy of the --fabric-* palette in blue and
+ * slate. Those names now resolve once, in tokens.css; keeping a rival set here
+ * meant a token change only moved half the interface.
+ */
+
 :root {
-  font-family: "Segoe UI", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --fabric-bg: #f8fafc;
-  --fabric-surface: #ffffff;
-  --fabric-surface-muted: #f8fafc;
-  --fabric-surface-raised: #ffffff;
-  --fabric-border: #e2e8f0;
-  --fabric-border-strong: #cbd5e1;
-  --fabric-text: #0f172a;
-  --fabric-muted: #64748b;
-  --fabric-subtle: #94a3b8;
-  --fabric-navy: #0f172a;
-  --fabric-navy-soft: #1e293b;
-  --fabric-accent: #2563eb;
-  --fabric-accent-hover: #1d4ed8;
-  --fabric-accent-soft: #eff6ff;
-  --fabric-secondary: #0f766e;
-  --fabric-secondary-soft: #ecfdfb;
-  --fabric-blue: #2563eb;
-  --fabric-blue-hover: #1d4ed8;
-  --fabric-success: #16a34a;
-  --fabric-success-soft: #ecfdf3;
-  --fabric-warning: #d97706;
-  --fabric-warning-soft: #fffbeb;
-  --fabric-error: #dc2626;
-  --fabric-error-soft: #fef2f2;
-  --fabric-info: #2563eb;
-  --fabric-info-soft: #edf4ff;
-  --fabric-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 8px rgba(15, 23, 42, 0.04);
-  --fabric-shadow-strong: 0 14px 36px rgba(15, 23, 42, 0.14);
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  color: var(--fabric-text);
-  background: var(--fabric-bg);
+  font-family: var(--fd-font);
+  font-size: var(--fd-text-base);
+  line-height: var(--fd-line-height);
+  color: var(--fd-text);
+  background: var(--fd-bg-page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  /* Archivo's alternate single-storey shapes, as the artboard specifies. */
+  font-feature-settings: "ss01", "cv01";
+  /* Figures line up in every table and metric in the design. */
+  font-variant-numeric: tabular-nums;
 }
 
 * {
@@ -44,17 +28,48 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--fabric-bg);
+  background: var(--fd-bg-page);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5 {
+  margin: 0;
+  font-family: var(--fd-font);
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: var(--fd-tracking-heading);
+}
+
+a {
+  color: var(--fd-accent);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--fd-accent-hover);
+  text-decoration: underline;
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
+  color: inherit;
+  border-radius: var(--fd-radius);
+}
+
+input[type="checkbox"] {
+  border-radius: var(--fd-radius-xs);
 }
 
 button {
   cursor: pointer;
+  white-space: nowrap;
 }
 
 button:disabled {
@@ -62,8 +77,29 @@ button:disabled {
   opacity: 0.55;
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--fd-text-subtle);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+/* Keyboard focus is themed and never the browser default. Pointer focus stays
+ * quiet — only :focus-visible draws the ring. */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: 2px;
+}
+
 ::selection {
-  background: rgba(37, 99, 235, 0.18);
+  background: var(--fd-bg-selected);
 }
 
 ::-webkit-scrollbar {
@@ -72,10 +108,8 @@ button:disabled {
 }
 
 ::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: #9aa8bb;
-  background-clip: padding-box;
+  border-radius: var(--fd-radius-pill);
+  background: var(--fd-border-strong);
 }
 
 ::-webkit-scrollbar-track {
