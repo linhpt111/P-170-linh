@@ -67,10 +67,10 @@
   min-width: 0;
   min-height: 112px;
   padding: 16px;
-  background: #ffffff;
+  background: var(--fd-bg-panel);
   border: 1px solid var(--fabric-border);
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: var(--fd-shadow);
 }
 
 .dashboard-kpi-icon {
@@ -124,7 +124,7 @@
   gap: 11px;
   padding: 12px 14px;
   color: var(--fabric-muted);
-  background: #f8fafc;
+  background: var(--fd-bg-subtle);
   border: 1px solid var(--fabric-border);
   border-radius: 7px;
 }
@@ -158,10 +158,10 @@
 .dashboard-panel {
   min-width: 0;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--fd-bg-panel);
   border: 1px solid var(--fabric-border);
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: var(--fd-shadow);
 }
 
 .dashboard-panel-header {
@@ -211,7 +211,7 @@
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-bottom: 1px solid #edf1f6;
+  border-bottom: 1px solid var(--fd-border);
 }
 
 .dashboard-table th {
@@ -219,7 +219,7 @@
   font-size: 11px;
   font-weight: 750;
   text-transform: uppercase;
-  background: #f8fafc;
+  background: var(--fd-bg-subtle);
 }
 
 .dashboard-table th:first-child { width: 38%; }
@@ -228,7 +228,7 @@
 .dashboard-table th:last-child { width: 32%; }
 
 .dashboard-table td {
-  color: #334155;
+  color: var(--fd-text-2);
   font-size: 13px;
 }
 
@@ -250,7 +250,7 @@
   align-items: center;
   min-width: 0;
   padding: 11px 14px;
-  border-bottom: 1px solid #edf1f6;
+  border-bottom: 1px solid var(--fd-border);
 }
 
 .agent-activity-row:last-child,
@@ -303,14 +303,14 @@
   font-size: 11px;
   font-weight: 700;
   text-transform: capitalize;
-  background: #f1f5f9;
+  background: var(--fd-bg-hover);
   border-radius: 999px;
 }
 
 .run-status.completed,
 .run-status.success {
-  color: #15803d;
-  background: #f0fdf4;
+  color: var(--fd-success);
+  background: var(--fd-success-subtle);
 }
 
 .run-status.failed,
@@ -375,7 +375,7 @@
   align-items: center;
   min-width: 0;
   padding: 12px 16px;
-  border-bottom: 1px solid #edf1f6;
+  border-bottom: 1px solid var(--fd-border);
 }
 
 .dashboard-review-list svg {
@@ -401,7 +401,7 @@
   padding: 9px 10px;
   color: var(--fabric-muted);
   font-size: 12px;
-  background: #f8fafc;
+  background: var(--fd-bg-subtle);
   border: 1px solid var(--fabric-border);
   border-radius: 6px;
 }
@@ -434,7 +434,7 @@ body,
   }
 
   .agent-activity-row:nth-child(odd) {
-    border-right: 1px solid #edf1f6;
+    border-right: 1px solid var(--fd-border);
   }
 }
 

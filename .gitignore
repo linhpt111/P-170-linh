@@ -58,9 +58,11 @@ out/
 *.pyc
 *.pyo
 
-# AI logs — tracked structure, ignored content
-.ai-log/*.jsonl
-.ai-log/archive/
+# AI logs — tracked structure, ignored content.
+# A pattern with a slash is anchored to this directory, so the plain form missed
+# the .ai-log folders that exist deeper in the tree.
+**/.ai-log/*.jsonl
+**/.ai-log/archive/
 
 # Codex CLI cache
 .tmp-openai-docs-cache/

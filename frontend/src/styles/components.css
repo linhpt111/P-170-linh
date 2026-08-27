@@ -13,7 +13,7 @@
 
 .primary-button {
   background: var(--fabric-accent);
-  color: #ffffff;
+  color: var(--fd-accent-on);
 }
 
 .secondary-button {
@@ -27,7 +27,7 @@
 }
 
 .secondary-button:hover {
-  background: #f3f2f1;
+  background: var(--fd-bg-hover);
 }
 
 .section-header {
@@ -100,8 +100,8 @@ main > section > .source-grid {
 
 .source-card.selected,
 .test-card.selected {
-  border-color: #0078d4;
-  box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.15);
+  border-color: var(--fd-accent);
+  box-shadow: 0 0 0 2px var(--fd-accent-border);
 }
 
 .source-icon,
@@ -113,22 +113,22 @@ main > section > .source-grid {
 }
 
 .source-icon {
-  background: #eef6fc;
-  color: #0078d4;
+  background: var(--fd-accent-subtle);
+  color: var(--fd-accent);
 }
 
 .card-status,
 .status-pill {
   margin-top: auto;
-  background: #eaf7ef;
-  color: #16805b;
+  background: var(--fd-success-subtle);
+  color: var(--fd-success);
   font-size: 12px;
   font-weight: 700;
 }
 
 .muted-status {
-  background: #f2f4f7;
-  color: #667085;
+  background: var(--fd-bg-hover);
+  color: var(--fd-text-muted);
 }
 
 .two-column {
@@ -163,12 +163,12 @@ main > section > .source-grid {
   border: 1px solid var(--fabric-border);
   border-radius: 6px;
   padding: 12px;
-  background: #f8fafc;
+  background: var(--fd-bg-subtle);
 }
 
 .observability-grid span {
   display: block;
-  color: #64748b;
+  color: var(--fd-text-muted);
   font-size: 12px;
   font-weight: 700;
 }
@@ -177,7 +177,7 @@ main > section > .source-grid {
   display: block;
   margin-top: 6px;
   overflow: hidden;
-  color: #0f172a;
+  color: var(--fd-text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

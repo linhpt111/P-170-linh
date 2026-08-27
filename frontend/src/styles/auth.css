@@ -3,9 +3,7 @@
   display: grid;
   place-items: center;
   padding: 32px;
-  background:
-    radial-gradient(circle at 20% 12%, rgba(37, 99, 235, 0.12), transparent 30%),
-    linear-gradient(135deg, #f8fafc 0%, #eef6ff 48%, #f8fafc 100%);
+  background: var(--fd-bg-page);
 }
 
 .login-card {
@@ -14,10 +12,10 @@
   grid-template-columns: 1fr 360px;
   gap: 28px;
   padding: 28px;
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid var(--fd-border);
   border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
+  background: var(--fd-bg-panel);
+  box-shadow: var(--fd-shadow-overlay);
 }
 
 .login-brand,
@@ -29,7 +27,7 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  color: #0f172a;
+  color: var(--fd-text);
 }
 
 .login-brand > span {
@@ -38,8 +36,8 @@
   display: grid;
   place-items: center;
   border-radius: 10px;
-  color: #ffffff;
-  background: #2563eb;
+  color: var(--fd-accent-on);
+  background: var(--fd-accent);
 }
 
 .login-brand strong,
@@ -50,7 +48,7 @@
 .login-brand small,
 .login-copy p,
 .demo-account-panel small {
-  color: #64748b;
+  color: var(--fd-text-muted);
 }
 
 .login-copy {
@@ -74,31 +72,31 @@
   display: grid;
   gap: 14px;
   padding: 20px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--fd-hair);
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--fd-bg-subtle);
 }
 
 .login-form label {
   display: grid;
   gap: 6px;
-  color: #334155;
+  color: var(--fd-text-2);
   font-weight: 700;
 }
 
 .login-form input {
   min-height: 42px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--fd-border-strong);
   border-radius: 6px;
   padding: 0 12px;
-  color: #0f172a;
-  background: #ffffff;
+  color: var(--fd-text);
+  background: var(--fd-bg-panel);
   font: inherit;
 }
 
 .login-form input:focus {
-  outline: 2px solid rgba(37, 99, 235, 0.18);
-  border-color: #2563eb;
+  outline: 2px solid var(--fd-focus);
+  border-color: var(--fd-accent);
 }
 
 .demo-account-panel {
@@ -111,7 +109,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  color: #0f172a;
+  color: var(--fd-text);
 }
 
 .demo-account-panel button {
@@ -120,18 +118,18 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 54px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--fd-hair);
   border-radius: 8px;
   padding: 10px 12px;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--fd-bg-panel);
+  color: var(--fd-text);
   text-align: left;
   cursor: pointer;
 }
 
 .demo-account-panel button:hover {
-  border-color: #93c5fd;
-  background: #eff6ff;
+  border-color: var(--fd-accent-border);
+  background: var(--fd-accent-subtle);
 }
 
 .demo-account-panel span,
@@ -143,8 +141,8 @@
 .demo-account-panel code {
   padding: 4px 7px;
   border-radius: 6px;
-  color: #2563eb;
-  background: #eff6ff;
+  color: var(--fd-accent);
+  background: var(--fd-accent-subtle);
   font-size: 12px;
 }
 
@@ -153,16 +151,16 @@
   display: grid;
   place-items: center;
   padding: 32px;
-  background: #f8fafc;
+  background: var(--fd-bg-subtle);
 }
 
 .role-soon-card {
   width: min(520px, 100%);
   padding: 28px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--fd-hair);
   border-radius: 10px;
-  background: #ffffff;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+  background: var(--fd-bg-panel);
+  box-shadow: var(--fd-shadow-overlay);
 }
 
 .role-soon-card h1 {
@@ -171,7 +169,7 @@
 
 .role-soon-card p {
   margin-bottom: 20px;
-  color: #475569;
+  color: var(--fd-text-2);
 }
 
 .topbar-actions,
@@ -184,9 +182,9 @@
 .topbar-user {
   min-height: 42px;
   padding: 6px 8px 6px 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--fd-hair);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--fd-bg-panel);
 }
 
 .topbar-user-icon {
@@ -195,8 +193,8 @@
   display: grid;
   place-items: center;
   border-radius: 7px;
-  color: #2563eb;
-  background: #eff6ff;
+  color: var(--fd-accent);
+  background: var(--fd-accent-subtle);
 }
 
 .topbar-user strong,
@@ -211,7 +209,7 @@
 
 .topbar-user small {
   margin-top: 3px;
-  color: #64748b;
+  color: var(--fd-text-muted);
   font-size: 11px;
   text-transform: uppercase;
 }

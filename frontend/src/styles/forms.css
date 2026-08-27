@@ -8,7 +8,7 @@
 label {
   display: grid;
   gap: 5px;
-  color: #323130;
+  color: var(--fd-text);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
@@ -20,7 +20,7 @@ textarea {
   width: 100%;
   min-width: 0;
   min-height: 36px;
-  border: 1px solid #8a8886;
+  border: 1px solid var(--fd-text-subtle);
   border-radius: 2px;
   padding: 7px 10px;
   color: var(--fabric-text);
@@ -36,7 +36,7 @@ textarea {
 input:hover:not(:disabled),
 select:hover:not(:disabled),
 textarea:hover:not(:disabled) {
-  border-color: #323130;
+  border-color: var(--fd-text);
 }
 
 input:focus,
@@ -50,15 +50,15 @@ textarea:focus {
 input:disabled,
 select:disabled,
 textarea:disabled {
-  color: #8a8886;
-  background: #f3f2f1;
-  border-color: #d2d0ce;
+  color: var(--fd-text-subtle);
+  background: var(--fd-bg-hover);
+  border-color: var(--fd-border-strong);
   cursor: not-allowed;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #8a8886;
+  color: var(--fd-text-subtle);
 }
 
 input[type="checkbox"],
@@ -109,13 +109,13 @@ textarea {
 }
 
 .source-submode-tabs button:hover {
-  border-color: #8a8886;
-  background: #faf9f8;
+  border-color: var(--fd-text-subtle);
+  background: var(--fd-bg-subtle);
 }
 
 .source-submode-tabs button.selected {
   border-color: var(--fabric-accent);
-  background: #e8f3f1;
+  background: var(--fd-bg-hover);
   color: var(--fabric-accent);
   box-shadow: inset 0 -2px 0 var(--fabric-accent);
 }
@@ -132,7 +132,7 @@ textarea {
 
 .helper-text {
   margin: 0;
-  color: #605e5c;
+  color: var(--fd-text-muted);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -146,17 +146,17 @@ textarea {
 }
 
 .inline-status.status-success {
-  background: #e8f3f1;
+  background: var(--fd-success-subtle);
   color: var(--fabric-accent);
 }
 
 .inline-status.status-error {
-  background: #fde7e9;
-  color: #a4262c;
+  background: var(--fd-critical-subtle);
+  color: var(--fd-critical);
 }
 
 .inline-status.status-info {
-  background: #eef6fc;
+  background: var(--fd-accent-subtle);
   color: var(--fabric-blue);
 }
 
@@ -169,22 +169,22 @@ textarea {
 
 .step {
   padding: 10px;
-  border: 1px solid #d9e1ec;
+  border: 1px solid var(--fd-hair);
   border-radius: 8px;
-  background: #ffffff;
-  color: #605e5c;
+  background: var(--fd-bg-panel);
+  color: var(--fd-text-muted);
   font-weight: 700;
   text-align: center;
 }
 
 .step.complete {
-  color: #16805b;
-  background: #ecfdf3;
+  color: var(--fd-success);
+  background: var(--fd-success-subtle);
 }
 
 .step.active {
-  color: #1649b8;
-  border-color: #0078d4;
+  color: var(--fd-accent-hover);
+  border-color: var(--fd-accent);
 }
 
 .toolbar {
@@ -265,10 +265,10 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 5px 8px;
-  border: 1px solid #d9e1ec;
+  border: 1px solid var(--fd-hair);
   border-radius: 999px;
-  background: #ffffff;
-  color: #323130;
+  background: var(--fd-bg-panel);
+  color: var(--fd-text);
   font-size: 12px;
 }
 
@@ -284,10 +284,10 @@ textarea {
 }
 
 .chip-check {
-  border: 1px solid #d9e1ec;
+  border: 1px solid var(--fd-hair);
   border-radius: 999px;
   padding: 8px 10px;
-  background: #ffffff;
+  background: var(--fd-bg-panel);
 }
 
 .chip-check input,
