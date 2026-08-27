@@ -1,35 +1,48 @@
 /* Styles for the shared UI primitives in shared/ui.jsx.
  *
- * Everything here reads tokens.css. No hardcoded colours, radii or shadows, so
- * the whole product restyles from one file. Loaded after the structural sheets
- * and before flat.css.
+ * This is the single home for how a primitive looks; fabric-refactor.css used
+ * to carry a second, later-loading copy of every .ui-* rule, so editing this
+ * file did nothing. Those duplicates are gone.
+ *
+ * Every measurement comes from the Claude Design artboard. The governing idea
+ * there is that sections are separated by rules, not boxed into cards: a
+ * heading row, a 1px line, then the content. Only the states in a genuinely
+ * detached context — an empty state, a modal — get a surface of their own.
+ *
+ * Everything reads tokens.css. No hardcoded colours, radii or shadows.
  */
 
 /* ---- Page scaffolding -------------------------------------------------- */
 
 .ui-page-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--fd-space-4);
-  align-items: end;
-  padding-bottom: var(--fd-space-3);
-  border-bottom: 1px solid var(--fd-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-5);
+  align-items: flex-end;
+  padding-bottom: var(--fd-space-4);
 }
 
 .ui-page-header-copy {
-  min-width: 0;
+  flex: 1;
+  min-width: 280px;
 }
 
-.ui-page-header h2 {
-  margin: 0;
+/* PageHeader renders an <h1>. The old selector here said h2 and matched
+ * nothing, which is part of why this sheet had stopped having any effect. */
+.ui-page-header h1 {
+  margin: 0 0 var(--fd-space-2);
   font-size: var(--fd-text-title);
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--fd-tracking-title);
 }
 
 .ui-page-header p {
-  max-width: 76ch;
-  margin: 4px 0 0;
+  max-width: 64ch;
+  margin: 0;
   color: var(--fd-text-muted);
+  font-size: var(--fd-text-body);
+  text-wrap: pretty;
 }
 
 .ui-page-header-actions {
@@ -42,41 +55,59 @@
 .ui-eyebrow {
   display: block;
   margin-bottom: 2px;
-  color: var(--fd-accent);
+  color: var(--fd-text-subtle);
   font-size: var(--fd-text-label);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
+
+/* ---- Panel -------------------------------------------------------------
+ * Not a card. A heading row, then the rule, then the content — the pattern
+ * the design uses for every section on every screen.
+ */
 
 .ui-panel {
   min-width: 0;
-  border: 1px solid var(--fd-border);
-  border-radius: var(--fd-radius);
-  background: var(--fd-bg-panel);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .ui-panel-head {
   display: flex;
   flex-wrap: wrap;
   gap: var(--fd-space-3);
-  align-items: center;
-  padding: 11px var(--fd-space-4);
-  border-bottom: 1px solid var(--fd-border);
+  align-items: baseline;
+  padding: 0 0 10px;
+  border: 0;
 }
 
-.ui-panel-head h3 {
-  margin: 0;
+.ui-panel-heading {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fd-space-3);
+  align-items: baseline;
   margin-right: auto;
-  font-size: var(--fd-text-heading);
 }
 
+/* Panel renders an <h2>. */
+.ui-panel-head h2 {
+  margin: 0;
+  font-size: var(--fd-text-heading);
+  font-weight: 600;
+  letter-spacing: var(--fd-tracking-heading);
+}
+
+.ui-panel-heading p,
 .ui-panel-head > span {
+  margin: 0;
   overflow: hidden;
-  color: var(--fd-text-muted);
+  color: var(--fd-text-subtle);
+  font-size: var(--fd-text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fd-text-small);
 }
 
 .ui-panel-actions {
@@ -85,11 +116,13 @@
   align-items: center;
 }
 
+/* The rule belongs to the body, so a panel with no heading still draws it. */
 .ui-panel-body {
-  padding: var(--fd-space-4);
+  padding-top: var(--fd-space-3);
+  border-top: 1px solid var(--fd-rule);
 }
 
-/* A body that holds only a table or a list needs no padding of its own. */
+/* A body holding only a table or list sits flush against the rule. */
 .ui-panel-body.flush {
   padding: 0;
 }
@@ -101,14 +134,15 @@
   flex-wrap: wrap;
   gap: 18px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--fd-border);
-  color: var(--fd-text-muted);
-  font-size: var(--fd-text-body);
+  border-bottom: 1px solid var(--fd-rule);
+  color: var(--fd-text-subtle);
+  font-size: var(--fd-text-small);
 }
 
 .ui-stat-strip b {
   color: var(--fd-text);
-  font-size: 15px;
+  font-size: var(--fd-text-heading);
+  font-weight: 600;
 }
 
 .ui-stat-strip .warning b {
@@ -119,107 +153,115 @@
   color: var(--fd-critical);
 }
 
+/* The overview figures: a rule above, then bare numbers in open columns. No
+ * card, no cell divider, no icon — the size of the figure carries it. */
 .ui-kpi-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: var(--fd-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--fd-hair);
+  border-bottom: 0;
 }
 
 .ui-kpi {
   min-width: 0;
-  display: flex;
-  justify-content: space-between;
-  gap: var(--fd-space-3);
-  align-items: center;
-  padding: 12px 14px;
-  border: 1px solid var(--fd-border);
-  border-left: 3px solid var(--fd-border-strong);
-  border-radius: var(--fd-radius);
-  background: var(--fd-bg-panel);
-  color: var(--fd-text-disabled);
+  display: block;
+  padding: 20px 30px 22px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .ui-kpi span {
   display: block;
-  color: var(--fd-text-muted);
+  color: var(--fd-text-subtle);
   font-size: var(--fd-text-label);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .ui-kpi strong {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-  margin-top: 5px;
+  display: block;
+  margin: 6px 0 3px;
   color: var(--fd-text);
-  font-size: 24px;
-  line-height: 1;
+  font-size: var(--fd-text-metric);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: var(--fd-tracking-metric);
 }
 
 .ui-kpi strong small {
-  color: var(--fd-text-muted);
-  font-size: var(--fd-text-small);
+  margin-left: 4px;
+  color: var(--fd-text-subtle);
+  font-size: var(--fd-text-label);
   font-weight: 400;
+  letter-spacing: 0;
 }
 
-.ui-kpi.good { border-left-color: var(--fd-success); }
-.ui-kpi.info { border-left-color: var(--fd-info); }
-.ui-kpi.warn { border-left-color: var(--fd-warning); }
-.ui-kpi.warn strong,
-.ui-kpi.warn > svg { color: var(--fd-warning); }
-.ui-kpi.bad { border-left-color: var(--fd-critical); }
-.ui-kpi.bad strong,
-.ui-kpi.bad > svg { color: var(--fd-critical); }
+/* The design carries no icon here. The prop stays accepted so no call site
+ * breaks; Phase 4 clears the now-unused icon arguments. */
+.ui-kpi > svg {
+  display: none;
+}
+
+/* Tone colours the figure itself rather than adding an edge. */
+.ui-kpi.good strong { color: var(--fd-success); }
+.ui-kpi.warn strong { color: var(--fd-warning); }
+.ui-kpi.bad strong { color: var(--fd-critical); }
 
 /* ---- Navigation -------------------------------------------------------- */
 
 .ui-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  border-bottom: 1px solid var(--fd-border);
+  gap: 22px;
+  border-bottom: 1px solid var(--fd-hair);
 }
 
 .ui-tabs button {
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border: none;
+  height: 34px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
-  background: none;
+  background: transparent;
   color: var(--fd-text-muted);
   font: inherit;
-  font-size: var(--fd-text-body);
+  font-size: var(--fd-text-small);
+  font-weight: 400;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .ui-tabs button:hover {
-  background: var(--fd-bg-hover);
+  background: transparent;
   color: var(--fd-text);
 }
 
 .ui-tabs button.active {
   border-bottom-color: var(--fd-accent);
-  color: var(--fd-accent);
+  color: var(--fd-text);
   font-weight: 600;
 }
 
 .ui-tabs b {
-  padding: 1px 6px;
-  border-radius: var(--fd-radius-pill);
-  background: var(--fd-bg-subtle);
-  color: var(--fd-text-muted);
-  font-size: 11px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fd-text-subtle);
+  font-size: 10.5px;
+  font-weight: 400;
 }
 
 .ui-tabs button.active b {
-  background: var(--fd-accent-subtle);
-  color: var(--fd-accent);
+  background: transparent;
+  color: var(--fd-text-subtle);
 }
 
 .ui-side-nav {
@@ -232,16 +274,16 @@
   min-width: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: var(--fd-space-2);
   align-items: center;
-  padding: 7px 9px;
-  border: none;
+  padding: 8px 10px;
+  border: 0;
   border-left: 2px solid transparent;
   border-radius: 0;
   background: none;
-  color: var(--fd-text);
+  color: var(--fd-text-muted);
   font: inherit;
-  font-size: var(--fd-text-body);
+  font-size: var(--fd-text-small);
   text-align: left;
   cursor: pointer;
 }
@@ -253,18 +295,20 @@
 }
 
 .ui-side-nav button b {
-  color: var(--fd-text-muted);
+  color: var(--fd-text-subtle);
   font-size: var(--fd-text-label);
+  font-weight: 400;
 }
 
 .ui-side-nav button:hover {
   background: var(--fd-bg-hover);
+  color: var(--fd-text);
 }
 
 .ui-side-nav button.active {
   border-left-color: var(--fd-accent);
-  background: var(--fd-accent-subtle);
-  color: var(--fd-accent);
+  background: transparent;
+  color: var(--fd-text);
   font-weight: 600;
 }
 
@@ -272,15 +316,16 @@
 
 .ui-badge {
   display: inline-flex;
-  gap: 4px;
+  gap: 5px;
   align-items: center;
   min-height: 20px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border: 1px solid transparent;
-  background: var(--fd-bg-subtle);
+  border-radius: var(--fd-radius-sm);
+  background: var(--fd-bg-hover);
   color: var(--fd-text-muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--fd-text-label);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -295,9 +340,9 @@
 
 .ui-count {
   display: inline-flex;
-  gap: 4px;
+  gap: 5px;
   align-items: center;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .ui-count.warning { color: var(--fd-warning); }
@@ -305,62 +350,83 @@
 .ui-count.info { color: var(--fd-info); }
 
 .ui-muted {
-  color: var(--fd-text-disabled);
+  color: var(--fd-text-subtle);
 }
 
-/* ---- Feedback ---------------------------------------------------------- */
+/* ---- Feedback ----------------------------------------------------------
+ * The one place the design does use a surface. Copy is flush left with a
+ * single next action — never centred, never illustrated.
+ */
 
 .ui-empty {
   display: grid;
-  gap: 6px;
-  justify-items: center;
-  align-content: center;
-  padding: 34px 20px;
-  border: 1px solid var(--fd-border);
-  border-radius: var(--fd-radius);
+  gap: 5px;
+  justify-items: start;
+  align-content: start;
+  padding: 24px;
+  border: 1px solid var(--fd-hair);
+  border-radius: var(--fd-radius-lg);
   background: var(--fd-bg-panel);
+  box-shadow: var(--fd-shadow);
   color: var(--fd-text-muted);
-  text-align: center;
+  text-align: left;
+}
+
+.ui-empty > svg {
+  margin-bottom: 4px;
+  color: var(--fd-text-subtle);
 }
 
 .ui-empty strong {
   color: var(--fd-text);
-  font-size: 14px;
+  font-size: var(--fd-text-heading);
+  font-weight: 600;
 }
 
 .ui-empty span {
-  max-width: 52ch;
+  max-width: 40ch;
+  font-size: var(--fd-text-small);
+}
+
+.ui-empty > :last-child {
+  margin-top: var(--fd-space-2);
 }
 
 .ui-empty.compact {
-  padding: 16px;
+  padding: var(--fd-space-4);
 }
 
 .ui-empty.flush {
-  padding: 16px;
-  border: none;
+  padding: var(--fd-space-4);
+  border: 0;
   border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .ui-empty.large {
-  padding: 56px 24px;
+  padding: 40px 24px;
 }
 
+/* A callout: a 2px edge in the tone, a tinted ground, no full border. */
 .ui-inline-status {
-  padding: 8px 11px;
-  border: 1px solid var(--fd-border);
-  border-left: 3px solid var(--fd-info);
+  padding: 13px 15px;
+  border: 0;
+  border-left: 2px solid var(--fd-info);
   border-radius: var(--fd-radius);
   background: var(--fd-info-subtle);
   color: var(--fd-text);
   font-size: var(--fd-text-small);
 }
 
-.ui-inline-status.warning { border-left-color: var(--fd-warning); background: var(--fd-warning-subtle); }
-.ui-inline-status.critical { border-left-color: var(--fd-critical); background: var(--fd-critical-subtle); }
-.ui-inline-status.success { border-left-color: var(--fd-success); background: var(--fd-success-subtle); }
+.ui-inline-status.warning { border-left-color: var(--fd-warning); background: var(--fd-warning-subtle); color: var(--fd-warning); }
+.ui-inline-status.critical { border-left-color: var(--fd-critical); background: var(--fd-critical-subtle); color: var(--fd-critical); }
+.ui-inline-status.success { border-left-color: var(--fd-success); background: var(--fd-success-subtle); color: var(--fd-success); }
 
-/* ---- Tables ------------------------------------------------------------ */
+/* ---- Tables ------------------------------------------------------------
+ * No outer border and no header fill. Row rules and a generous row height do
+ * the work; the header is quiet enough to read as a label, not a band.
+ */
 
 .ui-table-wrap {
   min-width: 0;
@@ -374,33 +440,38 @@
 }
 
 .ui-table th {
-  padding: 8px 10px;
+  padding: 9px 16px;
   border-bottom: 1px solid var(--fd-border);
-  background: var(--fd-bg-subtle);
-  color: var(--fd-text-muted);
+  background: transparent;
+  color: var(--fd-text-subtle);
   font-size: var(--fd-text-label);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: 400;
+  letter-spacing: 0;
   text-align: left;
-  text-transform: uppercase;
+  text-transform: none;
   white-space: nowrap;
 }
 
 .ui-table td {
-  padding: 8px 10px;
+  height: var(--fd-row-height);
+  padding: 0 16px;
   border-bottom: 1px solid var(--fd-border);
   vertical-align: middle;
 }
 
 .ui-table tbody tr:last-child td {
-  border-bottom: none;
+  border-bottom: 0;
 }
 
 .ui-table tbody tr:hover {
-  background: var(--fd-bg-subtle);
+  background: var(--fd-bg-hover);
 }
 
+.ui-table th.ui-num,
+.ui-table td.ui-num,
 .ui-table .ui-num {
+  padding-right: 12px;
+  padding-left: 12px;
   text-align: right;
 }
 
@@ -421,17 +492,17 @@
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: 24px;
-  background: rgba(17, 24, 39, 0.36);
+  padding: var(--fd-space-5);
+  background: var(--fd-scrim);
 }
 
 .ui-modal {
   width: min(460px, 100%);
   display: grid;
-  gap: var(--fd-space-3);
-  padding: var(--fd-space-4);
-  border: 1px solid var(--fd-border);
-  border-radius: var(--fd-radius);
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--fd-hair);
+  border-radius: var(--fd-radius-lg);
   background: var(--fd-bg-panel);
   box-shadow: var(--fd-shadow-overlay);
 }
@@ -445,11 +516,15 @@
   justify-content: space-between;
   gap: var(--fd-space-3);
   align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--fd-border);
 }
 
 .ui-modal-head h3 {
   margin: 0;
-  font-size: var(--fd-text-heading);
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .ui-modal-head button {
@@ -467,14 +542,15 @@
 }
 
 .ui-modal-head button:hover {
-  border-color: var(--fd-border);
+  border-color: var(--fd-border-strong);
   background: var(--fd-bg-hover);
 }
 
 .ui-modal-subject {
   margin: 0;
+  padding: 10px 18px 0;
   overflow: hidden;
-  color: var(--fd-text-muted);
+  color: var(--fd-text-subtle);
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fd-text-small);
@@ -483,20 +559,21 @@
 .ui-modal-body {
   display: grid;
   gap: var(--fd-space-3);
+  padding: var(--fd-space-4) 18px 18px;
 }
 
 .ui-modal-body label {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   color: var(--fd-text-muted);
-  font-size: var(--fd-text-small);
-  font-weight: 600;
+  font-size: var(--fd-text-label);
+  font-weight: 500;
 }
 
 .ui-modal-body input,
 .ui-modal-body select {
   height: var(--fd-control-height);
-  padding: 4px 8px;
+  padding: 4px 10px;
   border: 1px solid var(--fd-border-strong);
   border-radius: var(--fd-radius);
   background: var(--fd-bg-panel);
@@ -509,12 +586,20 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--fd-space-2);
+  align-items: center;
+  min-height: 52px;
+  padding: 0 18px;
+  border-top: 1px solid var(--fd-border);
+  background: var(--fd-bg-subtle);
 }
 
 @media (max-width: 900px) {
   .ui-page-header {
-    grid-template-columns: 1fr;
-    align-items: start;
+    align-items: flex-start;
+  }
+
+  .ui-page-header-copy {
+    min-width: 0;
   }
 }
 
@@ -526,7 +611,7 @@
   bottom: 20px;
   z-index: 70;
   display: grid;
-  gap: 8px;
+  gap: var(--fd-space-2);
   justify-items: end;
 }
 
@@ -536,18 +621,18 @@
   gap: 9px;
   align-items: center;
   max-width: 420px;
-  padding: 10px 12px;
+  padding: 10px 13px;
   border-radius: var(--fd-radius);
-  background: #111827;
-  color: #ffffff;
+  background: var(--fd-ink-panel);
+  color: var(--fd-ink-panel-text);
   box-shadow: var(--fd-shadow-overlay);
   font-size: var(--fd-text-small);
 }
 
-.toast-stack .toast.warning { background: var(--fd-warning); }
+.toast-stack .toast.warning { background: var(--fd-warning); color: var(--fd-accent-on); }
 .toast-stack .toast.critical,
-.toast-stack .toast.error { background: var(--fd-critical); }
-.toast-stack .toast.success { background: var(--fd-success); }
+.toast-stack .toast.error { background: var(--fd-critical); color: var(--fd-accent-on); }
+.toast-stack .toast.success { background: var(--fd-success); color: var(--fd-accent-on); }
 
 .toast-stack .toast button {
   display: inline-flex;
@@ -568,16 +653,16 @@
 
 .ui-field {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   color: var(--fd-text-muted);
-  font-size: var(--fd-text-small);
-  font-weight: 600;
+  font-size: var(--fd-text-label);
+  font-weight: 500;
 }
 
 .ui-field input,
 .ui-field select {
   height: var(--fd-control-height);
-  padding: 4px 8px;
+  padding: 4px 10px;
   border: 1px solid var(--fd-border-strong);
   border-radius: var(--fd-radius);
   background: var(--fd-bg-panel);

@@ -100,7 +100,9 @@ export default function App() {
   const [profilingPlan, setProfilingPlan] = useState(initialSessionState.profilingPlan || null);
   const [userRules, setUserRules] = useState(initialSessionState.userRules || []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(initialSessionState.sidebarWidth || 280);
+  // 252px is the design's rail width (--fd-rail-width). A width the user has
+  // dragged to before still wins.
+  const [sidebarWidth, setSidebarWidth] = useState(initialSessionState.sidebarWidth || 252);
   const autoTestRequestId = useRef(0);
   const routeReadyRef = useRef(false);
   const restoringRouteRef = useRef(false);
