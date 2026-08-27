@@ -4,26 +4,6 @@
   padding: 22px 28px 32px;
 }
 
-.agent-workspace-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: start;
-}
-
-.agent-workspace-header h2 {
-  margin: 4px 0 8px;
-  color: var(--fd-text);
-  font-size: 28px;
-  line-height: 1.15;
-}
-
-.agent-workspace-header p {
-  max-width: 760px;
-  margin: 0;
-  color: var(--fd-text-muted);
-}
-
 .agent-workspace-grid {
   display: grid;
   grid-template-columns: minmax(300px, 0.38fr) minmax(0, 1fr);

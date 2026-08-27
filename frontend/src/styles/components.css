@@ -72,11 +72,6 @@ main > section > .source-grid {
   display: grid;
 }
 
-.source-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-bottom: 16px;
-}
-
 .source-card,
 .test-card,
 .panel,
@@ -104,81 +99,14 @@ main > section > .source-grid {
   box-shadow: 0 0 0 2px var(--fd-accent-border);
 }
 
-.source-icon,
-.card-status,
-.status-pill {
-  width: fit-content;
-  border-radius: 999px;
-  padding: 6px 8px;
-}
-
-.source-icon {
-  background: var(--fd-accent-subtle);
-  color: var(--fd-accent);
-}
-
-.card-status,
-.status-pill {
-  margin-top: auto;
-  background: var(--fd-success-subtle);
-  color: var(--fd-success);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.muted-status {
-  background: var(--fd-bg-hover);
-  color: var(--fd-text-muted);
-}
-
 .two-column {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr);
   gap: 16px;
 }
 
-.single-column {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-.wide-left {
-  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr);
-}
-
 .panel {
   padding: 14px;
   min-width: 0;
-}
-
-.observability-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.observability-grid div {
-  min-width: 0;
-  border: 1px solid var(--fabric-border);
-  border-radius: 6px;
-  padding: 12px;
-  background: var(--fd-bg-subtle);
-}
-
-.observability-grid span {
-  display: block;
-  color: var(--fd-text-muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.observability-grid strong {
-  display: block;
-  margin-top: 6px;
-  overflow: hidden;
-  color: var(--fd-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 

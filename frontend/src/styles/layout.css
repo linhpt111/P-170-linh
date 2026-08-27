@@ -293,25 +293,6 @@
   font-weight: 650;
 }
 
-.fabric-breadcrumb {
-  margin: 0 0 3px;
-  color: var(--fabric-muted);
-  font-size: 12px;
-}
-
-.topbar-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 26px;
-  padding: 4px 9px;
-  border: 1px solid var(--fd-success);
-  border-radius: 999px;
-  background: var(--fd-success-subtle);
-  color: var(--fabric-accent);
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .eyebrow {
   margin: 0 0 4px;
   color: var(--fd-accent);

@@ -160,13 +160,6 @@ textarea {
   color: var(--fabric-blue);
 }
 
-.wizard {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
 .step {
   padding: 10px;
   border: 1px solid var(--fd-hair);

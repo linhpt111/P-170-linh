@@ -271,24 +271,6 @@
   color: var(--fd-accent-on);
 }
 
-.hitl-card {
-  border: 1px solid var(--fd-hair);
-  border-radius: 8px;
-  padding: 12px;
-  background: var(--fd-bg-subtle);
-}
-
-.hitl-card strong {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-}
-
-.hitl-card p {
-  color: var(--fd-text-muted);
-  font-size: 13px;
-}
-
 .chat-form {
   gap: 8px;
 }
@@ -328,10 +310,10 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  border-radius: 8px;
-  padding: 12px 14px;
+  border-radius: var(--fd-radius);
+  padding: 10px 13px;
   background: var(--fd-ink-panel);
-  color: var(--fd-accent-on);
+  color: var(--fd-ink-panel-text);
   box-shadow: var(--fd-shadow-overlay);
   z-index: 20;
 }
@@ -342,18 +324,26 @@
 
 .toast span {
   min-width: 0;
-  color: var(--fd-accent-on);
-  font-size: 14px;
+  color: inherit;
+  font-size: var(--fd-text-small);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .toast.warning {
   background: var(--fd-warning);
+  color: var(--fd-accent-on);
 }
 
-.toast.critical {
+.toast.critical,
+.toast.error {
   background: var(--fd-critical);
+  color: var(--fd-accent-on);
+}
+
+.toast.success {
+  background: var(--fd-success);
+  color: var(--fd-accent-on);
 }
 
 .fatal-error {
