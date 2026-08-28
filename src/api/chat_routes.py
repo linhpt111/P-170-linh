@@ -37,7 +37,6 @@ async def chat(request: ChatRequest) -> ChatResponse:
             request.conversation_id,
             request.user_id,
             request.message,
-            workspace_id=request.workspace_id,
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -52,11 +51,6 @@ async def chat(request: ChatRequest) -> ChatResponse:
         if report_record is None:
             raise HTTPException(status_code=404, detail="Saved report not found.")
         report_context = _build_report_chat_context(report_record)
-    safe_prompt = mask_text(
-        f"{request.message}\n\nSaved report context:\n{report_context}"
-        if report_context
-        else request.message
-    )
     chat_store.add_message(
         conversation.id,
         "user",
@@ -169,6 +163,25 @@ def _build_report_chat_context(record: ProfileReportRecord) -> str:
         f"{finding.severity}: {finding.column or 'dataset'} - {finding.message}"
         for finding in report.findings[:40]
     ]
+    # Masking status travels with the context so the agent knows which columns it
+    # must not try to reconstruct. The values it can see are already masked.
+    pii_lines = [
+        f"{policy.column}: {policy.pii_type or 'sensitive'}, masking={policy.masking}, "
+        f"decided_by={policy.decided_by}"
+        for policy in report.pii_summary.policies[:30]
+    ]
+    validation_lines = [
+        f"{item.rule_type} on {item.column or 'source'}: {item.status} - {item.message}"
+        for item in report.validations[:30]
+    ]
+    test_lines = [
+        f"{test.test_type} on {', '.join(test.columns)}: p={test.p_value}, significant={test.significant}"
+        for test in report.hypothesis_tests[:20]
+    ]
+    cleaning_lines = [
+        f"[{item.severity}] {item.column or 'dataset'}: {item.issue} -> {item.action}"
+        for item in report.cleaning_recommendations[:20]
+    ]
     return "\n".join(
         [
             f"Report: {record.source_name}",
@@ -182,6 +195,15 @@ def _build_report_chat_context(record: ProfileReportRecord) -> str:
             "\n".join(column_lines) or "No column metrics.",
             "Findings:",
             "\n".join(finding_lines) or "No findings.",
+            "PII classification and masking (values shown are already masked):",
+            "\n".join(pii_lines) or "No sensitive columns.",
+            "Validation results:",
+            "\n".join(validation_lines) or "No validation rules configured.",
+            "Hypothesis tests:",
+            "\n".join(test_lines) or "No hypothesis tests.",
+            "Cleaning recommendations (proposals only, nothing was applied):",
+            "\n".join(cleaning_lines) or "No cleaning recommendations.",
+            f"HITL review status: {report.hitl_summary or 'none recorded'}",
         ]
     )
 
@@ -242,18 +264,17 @@ def _has_any(text: str, keywords: list[str]) -> bool:
 @router.post("/conversations", response_model=Conversation)
 async def create_conversation(request: ConversationCreateRequest) -> Conversation:
     """Create a server-side conversation before the first chat turn."""
-    return chat_store.create_conversation(request.user_id, request.title, workspace_id=request.workspace_id)
+    return chat_store.create_conversation(request.user_id, request.title)
 
 
 @router.get("/conversations", response_model=list[Conversation])
 async def list_conversations(
     user_id: str = Query(default="anonymous", min_length=1, max_length=128),
-    workspace_id: str | None = Query(default=None, min_length=1, max_length=64),
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> list[Conversation]:
     """List conversation summaries for one user, newest first."""
-    return chat_store.list_conversations(user_id, limit=limit, offset=offset, workspace_id=workspace_id)
+    return chat_store.list_conversations(user_id, limit=limit, offset=offset)
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[ChatMessage])

@@ -1,7 +1,9 @@
 """Persistent human-in-the-loop service for governance decisions.
 
 The store records candidates that the agent is not allowed to treat as trusted
-metadata until a human reviewer approves them.
+metadata until a human reviewer approves them. PII classifications get their own
+checkpoint type so a reviewer can overrule the detector — approving keeps the
+masking, rejecting clears the column for raw display.
 """
 
 from __future__ import annotations
@@ -10,36 +12,79 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from src.agents.persistence import AgentRepository, agent_repository
+from src.agents.pii import pii_type_label
 from src.models.schemas import HitlDecisionRequest, HitlRecord, ProfileFinding, ProfileResult
+
+PII_POLICY_TYPE = "pii_masking_policy"
 
 
 class HitlStore:
     def __init__(self, repository: AgentRepository | None = None) -> None:
         self.repository = repository or agent_repository
 
-    def create_from_profile(self, run_id: str, profile: ProfileResult) -> list[HitlRecord]:
+    def create_from_profile(
+        self,
+        run_id: str,
+        profile: ProfileResult,
+        user_id: str = "anonymous",
+    ) -> list[HitlRecord]:
         created: list[HitlRecord] = []
+        seen_columns: set[str] = set()
+
+        # One explicit checkpoint per sensitive column, carrying the masking decision.
+        for policy in profile.pii_summary.policies:
+            if not policy.is_pii:
+                continue
+            seen_columns.add(policy.column)
+            created.append(
+                self._save(
+                    HitlRecord(
+                        id=str(uuid4()),
+                        run_id=run_id,
+                        type=PII_POLICY_TYPE,
+                        severity="critical" if policy.masking == "none" else "warning",
+                        source=profile.source.name,
+                        table=policy.column,
+                        columns=[policy.column],
+                        evidence=(
+                            f"Classified as {pii_type_label(policy.pii_type)} "
+                            f"({policy.confidence:.0%} confidence, set by {policy.decided_by}). "
+                            f"Masking: {policy.masking}. {policy.reason}"
+                        ),
+                        proposed_action=(
+                            "Approve to keep this classification and masking, or reject to clear the "
+                            "column for unmasked display."
+                        ),
+                        status="pending",
+                    ),
+                    user_id,
+                )
+            )
+
         for finding in profile.findings:
             hitl_type = _classify_finding(finding)
             if not hitl_type:
                 continue
-            record = HitlRecord(
-                id=str(uuid4()),
-                run_id=run_id,
-                type=hitl_type,
-                severity=finding.severity,
-                source=profile.source.name,
-                table=finding.column or profile.source.name,
-                columns=[finding.column] if finding.column else [],
-                evidence=finding.message,
-                proposed_action=_proposed_action(hitl_type),
-                status="pending",
-                reviewer=None,
-                reviewed_at=None,
-                comment=None,
+            # The PII checkpoints above already cover these columns.
+            if hitl_type == "possible_pii_column" and finding.column in seen_columns:
+                continue
+            created.append(
+                self._save(
+                    HitlRecord(
+                        id=str(uuid4()),
+                        run_id=run_id,
+                        type=hitl_type,
+                        severity=finding.severity,
+                        source=profile.source.name,
+                        table=finding.column or profile.source.name,
+                        columns=[finding.column] if finding.column else [],
+                        evidence=finding.message,
+                        proposed_action=_proposed_action(hitl_type),
+                        status="pending",
+                    ),
+                    user_id,
+                )
             )
-            self.repository.save_hitl_record(record)
-            created.append(record)
         return created
 
     def list_records(
@@ -69,6 +114,10 @@ class HitlStore:
         saved = self.repository.save_hitl_record(record)
         self._update_run_metrics(record.run_id)
         return saved
+
+    def _save(self, record: HitlRecord, user_id: str) -> HitlRecord:
+        # user_id lives on the row, not the schema, so the API can scope the review queue.
+        return self.repository.save_hitl_record(record, user_id=user_id)
 
     def _update_run_metrics(self, run_id: str) -> None:
         run = self.repository.get_run(run_id)
@@ -100,6 +149,8 @@ def _classify_finding(finding: ProfileFinding) -> str | None:
         return "relationship_candidate"
     if "invalid range" in message:
         return "invalid_range_assumption"
+    if message.startswith("validation") and "failed" in message:
+        return "failed_validation_rule"
     return None
 
 
@@ -110,5 +161,7 @@ def _proposed_action(hitl_type: str) -> str:
         "duplicate_identifier": "Confirm whether duplicates are expected or indicate a data quality issue.",
         "relationship_candidate": "Approve only after validating the relationship with domain knowledge.",
         "invalid_range_assumption": "Confirm the accepted business range before enforcing a rule.",
+        "failed_validation_rule": "Confirm whether the rule is wrong or the data is wrong before acting.",
+        PII_POLICY_TYPE: "Approve the classification and masking, or reject to clear the column.",
     }
     return actions.get(hitl_type, "Review and approve or reject the agent proposal.")

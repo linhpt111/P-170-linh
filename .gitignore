@@ -42,6 +42,7 @@ logs/
 htmlcov/
 .coverage
 coverage.xml
+.test-tmp/
 
 # Docker
 docker-compose.override.yml
@@ -50,6 +51,12 @@ docker-compose.override.yml
 node_modules/
 .next/
 .next-dev/
+.next-playwright/
+playwright-report/
+test-results/
+.azure-build/
+backend-azure-logs*/
+backend-azure-logs*.zip
 out/
 .nuxt/
 *.tsbuildinfo

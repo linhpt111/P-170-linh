@@ -1,3 +1,12 @@
+/* The application shell.
+ *
+ * This file owns what is shared across screens — session, routing, workspaces,
+ * saved reports, chat and governance — and nothing else. The profiling flow owns
+ * its own state in ProfilingFlow, which is why the source, column, rule, test
+ * and masking state that used to live here is gone: it belongs to one flow, not
+ * to the shell.
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { LoginView } from "./auth/LoginView.jsx";
 import { getSession, logout } from "./auth/session.js";
@@ -7,43 +16,43 @@ import { HistoryView } from "./history/HistoryView.jsx";
 import { Sidebar } from "./layout/Sidebar.jsx";
 import { Topbar } from "./layout/Topbar.jsx";
 import { WorkspaceContextBar } from "./layout/WorkspaceContextBar.jsx";
+import { ProfilingFlow } from "./profiling/ProfilingFlow.jsx";
 import { StatisticalTestsView } from "./profiling/StatisticalTestsView.jsx";
 import { ReviewCenterView } from "./review/ReviewCenterView.jsx";
 import { ResultsView } from "./results/ResultsView.jsx";
 import { SettingsView } from "./settings/SettingsView.jsx";
 import { Toast } from "./shared/components.jsx";
-import { DataWorkspaceView } from "./workspace/DataWorkspaceView.jsx";
 import { useAsyncTask } from "./hooks/useAsyncTask.js";
 import { useToast } from "./hooks/useToast.js";
 import { createHistoryEntry } from "./store/appStore.js";
-import { DEFAULT_API_BASE, databaseConnectionFromForm, fileForm, requestJson } from "./services/api.js";
-import { sectionsToResult } from "./utils/formatters.js";
-import { sourceCards, statisticalTests } from "./utils/options.js";
+import { DEFAULT_API_BASE, fileForm, requestJson } from "./services/api.js";
+import { WorkspaceOverviewView } from "./workspaces/WorkspaceOverviewView.jsx";
 import { WorkspacesView } from "./workspaces/WorkspacesView.jsx";
 import { NewItemDialog } from "./workspaces/NewItemDialog.jsx";
 import { SaveToFolderDialog } from "./workspaces/SaveToFolderDialog.jsx";
 import { SavedTestDialog } from "./workspaces/SavedTestDialog.jsx";
 import { useWorkspaces } from "./workspaces/useWorkspaces.js";
 
-const VALID_VIEWS = new Set(["dashboard", "workspaces", "workspace", "reports", "agent", "review", "history", "tests", "settings"]);
-const WORKSPACE_VIEWS = new Set(["workspace", "reports", "agent", "review", "history", "tests", "settings"]);
-const VALID_WORKSPACE_STEPS = new Set(["source", "dataset", "config"]);
+const VALID_VIEWS = new Set([
+  "dashboard",
+  "workspaces",
+  "overview",
+  "workspace",
+  "reports",
+  "agent",
+  "review",
+  "history",
+  "tests",
+  "settings",
+]);
+/* Views that only make sense with a workspace open. Settings is not one of them:
+ * it is a single global page, not a copy per workspace. */
+const WORKSPACE_VIEWS = new Set(["overview", "workspace", "reports", "agent", "review", "history", "tests"]);
 const APP_STATE_SESSION_KEY = "profiling-agent.sessionState";
 const CHAT_WELCOME_MESSAGE = {
   id: "welcome",
   role: "agent",
-  text: "Ask me about the selected report.",
-};
-const DEFAULT_DB_VALUES = {
-  type: "",
-  host: "",
-  port: "",
-  database: "",
-  username: "",
-  password: "",
-  authType: "username_password",
-  driver: "",
-  connectorId: "",
+  text: "Ask me about a saved report, or describe the profiling you want and I will configure it.",
 };
 
 export default function App() {
@@ -52,40 +61,16 @@ export default function App() {
   const [session, setSession] = useState(() => getSession());
   const [newItemOpen, setNewItemOpen] = useState(false);
   const [apiBase, setApiBase] = useState(DEFAULT_API_BASE);
-  const [activeView, setActiveViewState] = useState(initialRoute.view !== "dashboard" ? initialRoute.view : initialSessionState.activeView || initialRoute.view);
-  const [workspaceStep, setWorkspaceStep] = useState(initialRoute.step !== "source" ? initialRoute.step : initialSessionState.workspaceStep || initialRoute.step);
-  const [selectedSource, setSelectedSource] = useState(initialSessionState.selectedSource || "csv");
-  const [files, setFiles] = useState([]);
+  const [activeView, setActiveViewState] = useState(
+    initialRoute.view !== "dashboard" ? initialRoute.view : initialSessionState.activeView || initialRoute.view,
+  );
+
   const [result, setResult] = useState(initialSessionState.result || null);
   const [resultSources, setResultSources] = useState(initialSessionState.resultSources || []);
   const [selectedProfileIndex, setSelectedProfileIndex] = useState(initialSessionState.selectedProfileIndex || 0);
-  const [sectionsResult, setSectionsResult] = useState(initialSessionState.sectionsResult || null);
-  const [schemaPreviews, setSchemaPreviews] = useState(initialSessionState.schemaPreviews || []);
-  const [selectedSchemaIndex, setSelectedSchemaIndex] = useState(initialSessionState.selectedSchemaIndex || 0);
-  const [previewLimit, setPreviewLimit] = useState(initialSessionState.previewLimit || 50);
-  const [selectedColumnsBySource, setSelectedColumnsBySource] = useState(initialSessionState.selectedColumnsBySource || {});
-  const [selectedSections, setSelectedSections] = useState(initialSessionState.selectedSections || ["schema", "columns", "correlations", "findings"]);
   const [history, setHistory] = useState(initialSessionState.history || []);
   const [profileReports, setProfileReports] = useState(initialSessionState.profileReports || []);
-  const [dbValues, setDbValues] = useState(DEFAULT_DB_VALUES);
-  const [dbStatus, setDbStatus] = useState("Connection not tested.");
-  const [tables, setTables] = useState([]);
-  const [selectedTable, setSelectedTable] = useState({ schema_name: "", table_name: "" });
-  const [selectedTables, setSelectedTables] = useState([]);
-  const [dbInputMode, setDbInputMode] = useState(initialSessionState.dbInputMode || "table");
-  const [dbQuery, setDbQuery] = useState(initialSessionState.dbQuery || "");
-  const [dbProfileProgress, setDbProfileProgress] = useState(null);
-  const [testSourceMode, setTestSourceMode] = useState("file");
-  const [testFile, setTestFile] = useState(null);
-  const [selectedTest, setSelectedTest] = useState("pearson-correlation");
-  const [testForm, setTestForm] = useState({
-    x_column: "unit_price",
-    y_column: "revenue",
-    value_column: "final_exam_score",
-    group_column: "gender",
-    alpha: "0.05",
-  });
-  const [testResult, setTestResult] = useState(null);
+
   const chatUserId = session?.id || "anonymous";
   const [conversationId, setConversationId] = useState(initialSessionState.conversationId || null);
   const [conversations, setConversations] = useState([]);
@@ -96,14 +81,11 @@ export default function App() {
   const [traceEvents, setTraceEvents] = useState(initialSessionState.traceEvents || []);
   const [userWorkspace, setUserWorkspace] = useState(initialSessionState.userWorkspace || null);
   const [knowledgeDocs, setKnowledgeDocs] = useState(initialSessionState.knowledgeDocs || []);
-  const [customRequirements, setCustomRequirements] = useState(initialSessionState.customRequirements || "");
-  const [profilingPlan, setProfilingPlan] = useState(initialSessionState.profilingPlan || null);
   const [userRules, setUserRules] = useState(initialSessionState.userRules || []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   // 252px is the design's rail width (--fd-rail-width). A width the user has
   // dragged to before still wins.
   const [sidebarWidth, setSidebarWidth] = useState(initialSessionState.sidebarWidth || 252);
-  const autoTestRequestId = useRef(0);
   const routeReadyRef = useRef(false);
   const restoringRouteRef = useRef(false);
 
@@ -122,7 +104,6 @@ export default function App() {
   const {
     workspaces,
     activeWorkspaceId,
-    setActiveWorkspaceId,
     openWorkspaceId,
     detail: workspaceDetail,
     detailLoading: workspaceDetailLoading,
@@ -148,19 +129,8 @@ export default function App() {
     deleteArtifact,
     saveTestResultToFolder,
   } = workspaceState;
-  const displayResult = resultSources[selectedProfileIndex] || (result?.source ? result : sectionsToResult(sectionsResult));
-  const columns = displayResult?.columns || [];
-  const findings = displayResult?.findings || [];
-  const correlations = displayResult?.relationships?.correlations || [];
-  const quality = displayResult?.quality_summary || {};
-  const profileExplorerPreviews = useMemo(
-    () => buildExplorerPreviews(resultSources.length ? resultSources : (displayResult?.source ? [displayResult] : []), schemaPreviews),
-    [displayResult, resultSources, schemaPreviews],
-  );
-  const explorerPreviews = profileExplorerPreviews.length ? profileExplorerPreviews : schemaPreviews;
-  const safeSelectedSchemaIndex = explorerPreviews[selectedSchemaIndex] ? selectedSchemaIndex : 0;
-  const schema = explorerPreviews[safeSelectedSchemaIndex]?.columns || sectionsResult?.sections?.schema || [];
-  const topCategoricalColumn = useMemo(() => columns.find((column) => column.top_values?.length), [columns]);
+
+  const displayResult = resultSources[selectedProfileIndex] || result;
   const activeWorkspace = useMemo(
     () => workspaces.find((workspace) => workspace.id === activeWorkspaceId) || null,
     [activeWorkspaceId, workspaces],
@@ -169,44 +139,16 @@ export default function App() {
     () => profileReports.filter((report) => report.workspace_id === activeWorkspaceId),
     [activeWorkspaceId, profileReports],
   );
-  const selectedConnector = useMemo(
-    () => sourceCards.find((source) => source.id === selectedSource),
-    [selectedSource],
-  );
+  const lastRunId = displayResult?.agent_run?.run_id || profileReports[0]?.run_id || null;
 
-  useEffect(() => {
-    clearLegacyStoredDbValues();
-  }, []);
-
-  useEffect(() => {
-    setTables([]);
-    setSelectedTables([]);
-    setSelectedTable({ schema_name: "", table_name: "" });
-  }, [
-    dbValues.type,
-    dbValues.host,
-    dbValues.port,
-    dbValues.database,
-    dbValues.username,
-    dbValues.password,
-    dbValues.driver,
-    dbValues.authType,
-  ]);
+  /* ---- persistence and routing ----------------------------------------- */
 
   useEffect(() => {
     saveStoredSessionState({
       activeView,
-      workspaceStep,
-      selectedSource,
       result,
       resultSources,
       selectedProfileIndex,
-      sectionsResult,
-      schemaPreviews,
-      selectedSchemaIndex,
-      previewLimit,
-      selectedColumnsBySource,
-      selectedSections,
       history,
       profileReports,
       hitlRecords,
@@ -214,29 +156,17 @@ export default function App() {
       traceEvents,
       userWorkspace,
       knowledgeDocs: knowledgeDocs.map(({ extracted_text, ...doc }) => doc),
-      customRequirements,
-      profilingPlan,
       userRules,
       activeWorkspaceId,
       openWorkspaceId,
-      dbInputMode,
-      dbQuery,
       conversationId,
       sidebarWidth,
     });
   }, [
     activeView,
-    workspaceStep,
-    selectedSource,
     result,
     resultSources,
     selectedProfileIndex,
-    sectionsResult,
-    schemaPreviews,
-    selectedSchemaIndex,
-    previewLimit,
-    selectedColumnsBySource,
-    selectedSections,
     history,
     profileReports,
     hitlRecords,
@@ -244,38 +174,50 @@ export default function App() {
     traceEvents,
     userWorkspace,
     knowledgeDocs,
-    customRequirements,
-    profilingPlan,
     userRules,
     activeWorkspaceId,
     openWorkspaceId,
-    dbInputMode,
-    dbQuery,
     conversationId,
     sidebarWidth,
   ]);
 
-  function startSidebarResize(event) {
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = sidebarWidth;
+  useEffect(() => {
+    const onPopState = () => {
+      const route = getRouteFromLocation();
+      restoringRouteRef.current = true;
+      setActiveViewState(route.view);
+      if (route.workspaceId) openWorkspace(route.workspaceId);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
-    function onMove(moveEvent) {
-      const nextWidth = Math.min(420, Math.max(72, startWidth + moveEvent.clientX - startX));
-      setSidebarWidth(nextWidth);
-      if (nextWidth > 96 && sidebarCollapsed) setSidebarCollapsed(false);
+  useEffect(() => {
+    const route = {
+      view: activeView,
+      workspaceId: activeView !== "dashboard" ? openWorkspaceId : null,
+    };
+    const nextUrl = routeToUrl(route);
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+    if (!routeReadyRef.current) {
+      window.history.replaceState(route, "", nextUrl);
+      routeReadyRef.current = true;
+      return;
     }
-
-    function onUp() {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.classList.remove("is-resizing-panel");
+    if (restoringRouteRef.current) {
+      restoringRouteRef.current = false;
+      return;
     }
+    if (nextUrl !== currentUrl) window.history.pushState(route, "", nextUrl);
+  }, [activeView, openWorkspaceId]);
 
-    document.body.classList.add("is-resizing-panel");
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-  }
+  useEffect(() => {
+    if (!session || !workspaces.length || !openWorkspaceId || workspaceDetail || workspaceDetailLoading) return;
+    openWorkspace(openWorkspaceId);
+  }, [openWorkspaceId, session, workspaceDetail, workspaceDetailLoading, workspaces.length]);
+
+  /* ---- data loading ------------------------------------------------------ */
 
   useEffect(() => {
     if (!session) return undefined;
@@ -288,9 +230,7 @@ export default function App() {
         if (cancelled) return;
         setConversations(items || []);
         const selectedId = items?.some((item) => item.id === conversationId) ? conversationId : items?.[0]?.id;
-        if (conversationId && selectedId !== conversationId) {
-          setConversationId(selectedId || null);
-        }
+        if (conversationId && selectedId !== conversationId) setConversationId(selectedId || null);
         if (!selectedId) return;
         const messages = await requestJson(
           `${apiBase}/conversations/${selectedId}/messages?user_id=${encodeURIComponent(chatUserId)}&limit=200`,
@@ -310,13 +250,6 @@ export default function App() {
 
   useEffect(() => {
     if (!session) return;
-    const runId = displayResult?.agent_run?.run_id;
-    if (!runId) return;
-    refreshAgentGovernance(runId);
-  }, [displayResult?.agent_run?.run_id, session]);
-
-  useEffect(() => {
-    if (!session) return;
     refreshAgentGovernance();
     loadProfileReports();
     loadWorkspaces();
@@ -326,44 +259,39 @@ export default function App() {
   }, [apiBase, chatUserId, session, loadWorkspaces]);
 
   useEffect(() => {
+    if (!session) return;
+    const runId = displayResult?.agent_run?.run_id;
+    if (!runId) return;
+    refreshAgentGovernance(runId);
+  }, [displayResult?.agent_run?.run_id, session]);
+
+  useEffect(() => {
     if (!session) return undefined;
-    if (!["dashboard", "reports", "agent"].includes(activeView)) return undefined;
+    if (!["dashboard", "reports", "agent", "overview", "review"].includes(activeView)) return undefined;
     const intervalId = window.setInterval(() => {
       refreshAgentGovernance(displayResult?.agent_run?.run_id);
     }, 5000);
     return () => window.clearInterval(intervalId);
   }, [activeView, apiBase, displayResult?.agent_run?.run_id, session]);
 
+  /* ---- navigation --------------------------------------------------------- */
+
   function setActiveView(nextView) {
     setActiveViewState((current) => {
       const value = typeof nextView === "function" ? nextView(current) : nextView;
-      if (WORKSPACE_VIEWS.has(value) && !openWorkspaceId && activeWorkspaceId) {
-        openWorkspace(activeWorkspaceId);
-      }
+      if (WORKSPACE_VIEWS.has(value) && !openWorkspaceId && activeWorkspaceId) openWorkspace(activeWorkspaceId);
       return VALID_VIEWS.has(value) ? value : current;
     });
   }
 
-  function openProfilingSource(sourceId = "csv") {
-    if (!openWorkspaceId && activeWorkspaceId) openWorkspace(activeWorkspaceId);
-    setSelectedSource(sourceId);
-    setWorkspaceStep("source");
-    setActiveView("workspace");
-  }
-
   function openWorkspaceFromNav(workspaceId) {
     openWorkspace(workspaceId);
-    setActiveView("workspaces");
+    setActiveView("overview");
   }
 
   function openAllWorkspaces() {
     closeWorkspace();
     setActiveView("workspaces");
-  }
-
-  function navigateWorkspaceView(nextView) {
-    if (nextView === "workspaces") openWorkspace(activeWorkspaceId);
-    setActiveView(nextView);
   }
 
   function openWorkspaceView(nextView, workspaceId = activeWorkspaceId) {
@@ -373,145 +301,92 @@ export default function App() {
 
   function selectNewItem(itemType) {
     setNewItemOpen(false);
-    if (itemType === "test") {
-      setActiveView("tests");
-      return;
-    }
-    openProfilingSource("csv");
+    setActiveView(itemType === "test" ? "tests" : "workspace");
   }
 
-  useEffect(() => {
-    const onPopState = () => {
-      const route = getRouteFromLocation();
-      restoringRouteRef.current = true;
-      setActiveViewState(route.view);
-      setWorkspaceStep(route.step);
-      if (route.workspaceId) openWorkspace(route.workspaceId);
-    };
+  function startSidebarResize(event) {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = sidebarWidth;
 
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  useEffect(() => {
-    const route = {
-      view: activeView,
-      step: activeView === "workspace" ? workspaceStep : "source",
-      workspaceId: activeView !== "dashboard" ? openWorkspaceId : null,
-    };
-
-    const nextUrl = routeToUrl(route);
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-
-    if (!routeReadyRef.current) {
-      window.history.replaceState(route, "", nextUrl);
-      routeReadyRef.current = true;
-      return;
+    function onMove(moveEvent) {
+      const nextWidth = Math.min(420, Math.max(72, startWidth + moveEvent.clientX - startX));
+      setSidebarWidth(nextWidth);
+      if (nextWidth > 96 && sidebarCollapsed) setSidebarCollapsed(false);
+    }
+    function onUp() {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      document.body.classList.remove("is-resizing-panel");
     }
 
-    if (restoringRouteRef.current) {
-      restoringRouteRef.current = false;
-      return;
-    }
+    document.body.classList.add("is-resizing-panel");
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  }
 
-    if (nextUrl !== currentUrl) {
-      window.history.pushState(route, "", nextUrl);
-    }
-  }, [activeView, openWorkspaceId, workspaceStep]);
-
-  useEffect(() => {
-    if (!session || !workspaces.length || !openWorkspaceId || workspaceDetail || workspaceDetailLoading) return;
-    openWorkspace(openWorkspaceId);
-  }, [openWorkspaceId, session, workspaceDetail, workspaceDetailLoading, workspaces.length]);
-
-  useEffect(() => {
-    if (activeView !== "workspace") return undefined;
-    if (selectedConnector?.category === "Databases" && !selectedConnector.backendType) {
-      setDbStatus("Connector adapter is not implemented yet.");
-      return undefined;
-    }
-    if (!isDatabaseConfigReady(dbValues)) {
-      setDbStatus("Fill required connection fields to test automatically.");
-      return undefined;
-    }
-
-    const requestId = autoTestRequestId.current + 1;
-    autoTestRequestId.current = requestId;
-    setDbStatus("Testing connection...");
-
-    const timer = window.setTimeout(async () => {
-      try {
-        const connection = databaseConnectionFromForm(dbValues);
-        const data = await requestJson(`${apiBase}/profile/database/test`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(connection),
-        });
-        if (autoTestRequestId.current === requestId) {
-          setDbStatus(`Connection OK: ${data.database_type} / ${data.database}`);
-        }
-      } catch (error) {
-        if (autoTestRequestId.current === requestId) {
-          setDbStatus(`Connection failed: ${error.message}`);
-        }
-      }
-    }, 900);
-
-    return () => window.clearTimeout(timer);
-  }, [activeView, apiBase, dbValues, selectedConnector]);
+  /* ---- reports ------------------------------------------------------------ */
 
   function setProfileResult(data, addToHistory = true) {
     setResult(data);
     setResultSources(data ? [data] : []);
     setSelectedProfileIndex(0);
-    setSectionsResult(null);
-    if (addToHistory && data) {
-      setHistory((current) => [createHistoryEntry(data), ...current]);
-    }
+    if (addToHistory && data) setHistory((current) => [createHistoryEntry(data), ...current]);
     loadProfileReports();
     loadWorkspaces();
   }
 
-  function setProfileResults(sources) {
-    const normalizedSources = sources || [];
-    const first = normalizedSources[0] || null;
-    setResult(first);
-    setResultSources(normalizedSources);
+  function handleProfileComplete(collection) {
+    const sources = collection?.sources || [];
+    if (!sources.length) return;
+    setResult(sources[0]);
+    setResultSources(sources);
     setSelectedProfileIndex(0);
-    setSectionsResult(null);
-    setHistory((current) => normalizedSources.map(createHistoryEntry).concat(current));
+    setHistory((current) => sources.map(createHistoryEntry).concat(current));
     loadProfileReports();
     loadWorkspaces();
-  }
-
-  async function checkApi() {
-    await runTask("Checking backend", async () => {
-      const healthUrl = apiBase.replace("/api/v1", "/health");
-      const health = await requestJson(healthUrl);
-      showToast(`Backend ${health.status} (${health.env})`, "success");
-    });
+    refreshAgentGovernance(sources[0]?.agent_run?.run_id);
+    setActiveView("reports");
   }
 
   async function loadProfileReports() {
     try {
-      const reports = await requestJson(`${apiBase}/profile/reports?user_id=${encodeURIComponent(chatUserId)}&limit=100`);
+      const reports = await requestJson(
+        `${apiBase}/profile/reports?user_id=${encodeURIComponent(chatUserId)}&limit=100`,
+      );
       setProfileReports(reports || []);
     } catch {
       // Report history is best-effort while the backend is starting.
     }
   }
 
+  async function openStoredReport(runId, nextView = "reports") {
+    if (!runId) return;
+    await runTask("Loading saved report", async () => {
+      const summary = profileReports.find((report) => report.run_id === runId);
+      if (summary?.workspace_id) openWorkspace(summary.workspace_id);
+      const data = await requestJson(
+        `${apiBase}/profile/reports/${runId}?user_id=${encodeURIComponent(chatUserId)}`,
+      );
+      if (data?.report) {
+        setProfileResult(data.report, false);
+        setActiveView(nextView);
+      }
+    }, false);
+  }
+
+  /* ---- identity, documents, rules ----------------------------------------- */
+
   async function loadUserWorkspace() {
     try {
-      const workspace = await requestJson(`${apiBase}/users/${encodeURIComponent(chatUserId)}/workspace`);
-      setUserWorkspace(workspace);
+      setUserWorkspace(await requestJson(`${apiBase}/users/${encodeURIComponent(chatUserId)}/workspace`));
     } catch {
       // User workspace is best-effort for MVP identity.
     }
   }
 
   async function updateUserWorkspace(nextValues) {
-    await runTask("Saving workspace", async () => {
+    await runTask("Saving profile", async () => {
       const workspace = await requestJson(`${apiBase}/users/${encodeURIComponent(chatUserId)}/workspace`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -522,14 +397,13 @@ export default function App() {
         }),
       });
       setUserWorkspace(workspace);
-      showToast("Workspace saved", "success");
+      showToast("Profile saved", "success");
     }, false);
   }
 
   async function loadKnowledgeDocs() {
     try {
-      const docs = await requestJson(`${apiBase}/knowledge/documents?user_id=${encodeURIComponent(chatUserId)}`);
-      setKnowledgeDocs(docs || []);
+      setKnowledgeDocs((await requestJson(`${apiBase}/knowledge/documents?user_id=${encodeURIComponent(chatUserId)}`)) || []);
     } catch {
       // Knowledge documents are optional.
     }
@@ -543,8 +417,7 @@ export default function App() {
       for (const file of selectedFiles) {
         const form = fileForm(file, "file");
         form.append("user_id", chatUserId);
-        const doc = await requestJson(`${apiBase}/knowledge/documents`, { method: "POST", body: form });
-        uploaded.push(doc);
+        uploaded.push(await requestJson(`${apiBase}/knowledge/documents`, { method: "POST", body: form }));
       }
       setKnowledgeDocs((current) => [...uploaded, ...current]);
       showToast(`Uploaded ${uploaded.length} requirement document(s)`, "success");
@@ -554,547 +427,13 @@ export default function App() {
 
   async function loadUserRules() {
     try {
-      const rules = await requestJson(`${apiBase}/users/${encodeURIComponent(chatUserId)}/rules`);
-      setUserRules(rules || []);
+      setUserRules((await requestJson(`${apiBase}/users/${encodeURIComponent(chatUserId)}/rules`)) || []);
     } catch {
       // Rules are optional metadata.
     }
   }
 
-  async function generateProfilingPlan() {
-    const activePreview = explorerPreviews[safeSelectedSchemaIndex];
-    const activeColumns = activePreview?.columns?.length
-      ? activePreview.columns.map((column) => column.name).filter(Boolean)
-      : schema.map((column) => column.name).filter(Boolean);
-    await runTask("Generating profiling plan", async () => {
-      const plan = await requestJson(`${apiBase}/profiling/plans`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: chatUserId,
-          source_name: activePreview?.name || displayResult?.source?.name || null,
-          columns: activeColumns,
-          selected_sections: selectedSections,
-          custom_requirements: customRequirements,
-          document_ids: knowledgeDocs.map((doc) => doc.id),
-        }),
-      });
-      setProfilingPlan(plan);
-      if (plan.selected_sections?.length) {
-        setSelectedSections(plan.selected_sections);
-      }
-      showToast("Profiling plan generated", "success");
-    }, false);
-  }
-
-  async function confirmProfilingPlan(answers = {}) {
-    if (!profilingPlan?.id) {
-      showToast("Generate a profiling plan first.", "warning");
-      return;
-    }
-    await runTask("Confirming profiling plan", async () => {
-      const confirmed = await requestJson(`${apiBase}/profiling/plans/${profilingPlan.id}/confirm`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: chatUserId,
-          confirmed_items: profilingPlan.items?.map((item) => item.id) || [],
-          answers,
-        }),
-      });
-      setProfilingPlan(confirmed);
-      await loadUserRules();
-      showToast("Profiling plan confirmed", "success");
-    }, false);
-  }
-
-  async function openStoredReport(runId, nextView = "reports") {
-    if (!runId) return;
-    await runTask("Loading saved report", async () => {
-      const summary = profileReports.find((report) => report.run_id === runId);
-      if (summary?.workspace_id) openWorkspace(summary.workspace_id);
-      const data = await requestJson(`${apiBase}/profile/reports/${runId}?user_id=${encodeURIComponent(chatUserId)}`);
-      if (data?.report) {
-        setProfileResult(data.report, false);
-        setActiveView(nextView);
-      }
-    }, false);
-  }
-
-  async function runFullProfile() {
-    if (!files.length) {
-      showToast("Select at least one CSV or Excel file first.", "warning");
-      return;
-    }
-    await runTask("Running profiling", async () => {
-      const selectedFiles = Array.from(files);
-      if (selectedFiles.length > 1) {
-        const form = fileForm(selectedFiles, "files");
-        form.append("user_id", chatUserId);
-        form.append("workspace_id", activeWorkspaceId);
-        const data = await requestJson(`${apiBase}/profile/files`, { method: "POST", body: form });
-        setProfileResults((data.sources || []).map((source) => applySelectedColumnsToProfile(source, selectedColumnsBySource)));
-        showToast(`Profiled ${data.collection_summary.source_count} sources`, "success");
-      } else if (selectedFiles[0].name.toLowerCase().endsWith(".xlsx")) {
-        const form = fileForm(selectedFiles[0], "file");
-        form.append("user_id", chatUserId);
-        form.append("workspace_id", activeWorkspaceId);
-        const data = await requestJson(`${apiBase}/profile/excel`, { method: "POST", body: form });
-        setProfileResults((data.sources || []).map((source) => applySelectedColumnsToProfile(source, selectedColumnsBySource)));
-        showToast(`Profiled ${data.collection_summary.source_count} sheets`, "success");
-      } else {
-        const form = fileForm(selectedFiles[0], "file");
-        form.append("user_id", chatUserId);
-        form.append("workspace_id", activeWorkspaceId);
-        const data = await requestJson(`${apiBase}/profile/file`, { method: "POST", body: form });
-        setProfileResult(applySelectedColumnsToProfile(data, selectedColumnsBySource));
-        showToast("Full profile completed", "success");
-      }
-      setActiveView("reports");
-    });
-  }
-
-  async function runSectionsProfile() {
-    if (!files.length) {
-      showToast("Select one CSV file before running sections.", "warning");
-      return;
-    }
-    await runTask("Running selected sections", async () => {
-      const form = fileForm(Array.from(files)[0], "file");
-      form.append("sections", JSON.stringify(selectedSections));
-      form.append("user_id", chatUserId);
-      form.append("workspace_id", activeWorkspaceId);
-      const data = await requestJson(`${apiBase}/profile/file/sections`, { method: "POST", body: form });
-      setSectionsResult(data);
-      setResult(null);
-      setResultSources([]);
-      loadProfileReports();
-      loadWorkspaces();
-      setActiveView("reports");
-      showToast(`Loaded sections: ${Object.keys(data.sections).join(", ")}`, "success");
-    });
-  }
-
-  async function previewSchema(fileOverride = null, limitOverride = null, preserveProfile = false) {
-    const selectedFiles = Array.from(fileOverride || files || []);
-    const effectivePreviewLimit = Number(limitOverride || previewLimit || 50);
-    if (!selectedFiles.length) {
-      showToast("Select one CSV file first.", "warning");
-      return;
-    }
-    const staleFile = selectedFiles.find((file) => !isUploadableFile(file));
-    if (staleFile) {
-      showToast(`Please re-select ${staleFile.name || "the file"} before previewing. Browser file handles were refreshed.`, "warning");
-      setFiles([]);
-      return;
-    }
-    await runTask("Previewing schema", async () => {
-      const previews = [];
-      for (const file of selectedFiles) {
-        try {
-          if (file.name.toLowerCase().endsWith(".xlsx")) {
-            const form = fileForm(file, "file");
-            form.append("user_id", chatUserId);
-            form.append("workspace_id", activeWorkspaceId);
-            const data = await requestJson(`${apiBase}/profile/excel`, { method: "POST", body: form });
-            (data.sources || []).forEach((source) => {
-              previews.push({
-                name: source.source?.name || source.source_name || file.name,
-                type: source.source?.type || "excel_sheet",
-                columns: source.columns || [],
-              });
-            });
-          } else {
-            const form = fileForm(file, "file");
-            form.append("user_id", chatUserId);
-            const data = await requestJson(`${apiBase}/profile/file/schema`, { method: "POST", body: form });
-            const previewForm = fileForm(file, "file");
-            previewForm.append("limit", String(effectivePreviewLimit));
-            previewForm.append("user_id", chatUserId);
-            const previewData = await requestJson(`${apiBase}/profile/file/preview`, { method: "POST", body: previewForm });
-            previews.push({
-              name: data.source_name || file.name,
-              type: data.source_type || "file",
-              rowCount: data.row_count,
-              columnCount: data.column_count,
-              columns: data.columns || [],
-              rows: previewData.rows || [],
-            });
-          }
-        } catch (error) {
-          throw new Error(`${file.name}: ${error.message || "Could not preview schema."}`);
-        }
-      }
-      setSchemaPreviews(previews);
-      setSelectedSchemaIndex(0);
-      setSectionsResult(previews[0] ? {
-        source_name: previews[0].name,
-        source_type: previews[0].type,
-        requested_sections: ["schema"],
-        sections: { schema: previews[0].columns },
-        errors: [],
-      } : null);
-      if (!preserveProfile) {
-        setResult(null);
-        setResultSources([]);
-      }
-      setActiveView("workspace");
-      setWorkspaceStep("dataset");
-      if (!preserveProfile) showToast(`Loaded schema preview for ${previews.length} source(s)`, "success");
-    });
-  }
-
-  async function refreshSelectedPreviewRows(limit) {
-    const selectedPreview = explorerPreviews[safeSelectedSchemaIndex];
-    if (!selectedPreview) return;
-    const matchedFile = Array.from(files || []).find((file) => file.name === selectedPreview.name);
-    if (!matchedFile || !matchedFile.name.toLowerCase().endsWith(".csv")) return;
-
-    await runTask("Refreshing preview rows", async () => {
-      const previewForm = fileForm(matchedFile, "file");
-      previewForm.append("limit", String(limit));
-      previewForm.append("user_id", chatUserId);
-      const previewData = await requestJson(`${apiBase}/profile/file/preview`, { method: "POST", body: previewForm });
-      setSchemaPreviews((current) => current.map((preview) => (
-        preview.name === selectedPreview.name
-          ? { ...preview, rows: previewData.rows || [] }
-          : preview
-      )));
-    }, false);
-  }
-
-  async function testConnection() {
-    await runTask("Testing connection", async () => {
-      const connection = databaseConnectionFromForm(dbValues);
-      const data = await requestJson(`${apiBase}/profile/database/test`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(connection),
-      });
-      setDbStatus(`${data.status}: ${data.database_type} / ${data.database}`);
-      showToast("Connection OK", "success");
-    });
-  }
-
-  async function listDbTables() {
-    if (selectedConnector?.category === "Databases" && !selectedConnector.backendType) {
-      showToast("This connector needs a backend adapter before listing tables.", "warning");
-      return;
-    }
-    setTables([]);
-    setSelectedTables([]);
-    setSelectedTable({ schema_name: "", table_name: "" });
-    await runTask("Listing tables", async () => {
-      const connection = databaseConnectionFromForm(dbValues);
-      const data = await fetchDbTables(connection);
-      setTables(data.tables || []);
-      setSelectedTables([]);
-      setSelectedTable({ schema_name: "", table_name: "" });
-      showToast(`Found ${data.tables.length} tables`, "success");
-    });
-  }
-
-  async function fetchDbTables(connection) {
-    return requestJson(`${apiBase}/profile/database/tables`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(connection),
-    });
-  }
-
-  async function loadDbTablePreviews(tableSelections) {
-    const connection = databaseConnectionFromForm(dbValues);
-    const previews = [];
-    for (const table of tableSelections) {
-      const schemaData = await requestJson(`${apiBase}/profile/database/schema`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ connection, ...table }),
-      });
-      const previewData = await requestJson(`${apiBase}/profile/database/preview`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ connection, ...table, limit: previewLimit }),
-      });
-      previews.push({
-        name: `${table.schema_name}.${table.table_name}`,
-        type: schemaData.source_type || dbValues.type,
-        rowCount: schemaData.row_count,
-        columnCount: schemaData.column_count,
-        columns: schemaData.columns || [],
-        rows: previewData.rows || [],
-      });
-    }
-    setSchemaPreviews(previews);
-    setSelectedSchemaIndex(0);
-    setResult(null);
-    setResultSources([]);
-    setSectionsResult(previews[0] ? {
-      source_name: previews[0].name,
-      source_type: previews[0].type,
-      requested_sections: ["schema"],
-      sections: { schema: previews[0].columns },
-      errors: [],
-    } : null);
-    setActiveView("workspace");
-    setWorkspaceStep("dataset");
-    return previews;
-  }
-
-  async function previewSelectedDbTables(tableOverride = null) {
-    if (selectedConnector?.category === "Databases" && !selectedConnector.backendType) {
-      showToast("This connector needs a backend adapter before previewing tables.", "warning");
-      return;
-    }
-    const tableSelections = tableOverride || (selectedTables.length ? selectedTables : (selectedTable.table_name ? [selectedTable] : []));
-    if (!tableSelections.length) {
-      showToast("Select at least one database table first.", "warning");
-      return;
-    }
-    await runTask("Previewing database table", async () => {
-      const previews = await loadDbTablePreviews(tableSelections);
-      showToast(`Loaded preview for ${previews.length} table(s)`, "success");
-    });
-  }
-
-  async function autoConfigureDbFromDocs() {
-    if (selectedConnector?.category === "Databases" && !selectedConnector.backendType) {
-      showToast("This connector needs a backend adapter before Agent configuration.", "warning");
-      return;
-    }
-    if (!customRequirements.trim() && !knowledgeDocs.length) {
-      showToast("Add requirements or upload policy docs before asking Agent to choose database objects.", "warning");
-      return;
-    }
-    await runTask("Agent configuring database source", async () => {
-      const connection = databaseConnectionFromForm(dbValues);
-      let availableTables = tables;
-      if (!availableTables.length) {
-        const data = await fetchDbTables(connection);
-        availableTables = data.tables || [];
-        setTables(availableTables);
-      }
-      if (!availableTables.length) {
-        throw new Error("No database tables were found for Agent configuration.");
-      }
-      const recommendation = await requestJson(`${apiBase}/profiling/database-plan`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user_id: chatUserId,
-          tables: availableTables.map(toDatabasePlanTable),
-          custom_requirements: customRequirements,
-          document_ids: knowledgeDocs.map((doc) => doc.id),
-          max_tables: 3,
-        }),
-      });
-      const recommendedTables = (recommendation.recommended_tables || []).map((table) => ({
-        schema_name: table.schema_name,
-        table_name: table.table_name,
-      }));
-      if (!recommendedTables.length) {
-        showToast(recommendation.questions?.[0] || "Agent could not match any table from the uploaded docs.", "warning");
-        return;
-      }
-      setDbInputMode("table");
-      setSelectedTables(recommendedTables);
-      setSelectedTable(recommendedTables[0]);
-      const previews = await loadDbTablePreviews(recommendedTables);
-      showToast(`Agent selected and previewed ${previews.length} table(s)`, "success");
-    });
-  }
-
-  async function profileSelectedDbTable() {
-    if (selectedConnector?.category === "Databases" && !selectedConnector.backendType) {
-      showToast("This connector needs a backend adapter before profiling.", "warning");
-      return;
-    }
-    const tableSelections = selectedTables.length ? selectedTables : (selectedTable.table_name ? [selectedTable] : []);
-    if (!tableSelections.length) {
-      showToast("Select at least one database table first.", "warning");
-      return;
-    }
-    await runTask("Profiling database table", async () => {
-      const connection = databaseConnectionFromForm(dbValues);
-      const profiledSources = [];
-      const completedTables = [];
-      try {
-        setDbProfileProgress({ current: 0, total: tableSelections.length, tableName: tableKey(tableSelections[0]), completed: completedTables });
-        for (const [index, table] of tableSelections.entries()) {
-          setDbProfileProgress({ current: index, total: tableSelections.length, tableName: tableKey(table), completed: [...completedTables] });
-          const data = await requestJson(`${apiBase}/profile/database/table?user_id=${encodeURIComponent(chatUserId)}&workspace_id=${encodeURIComponent(activeWorkspaceId)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ connection, ...table }),
-          });
-          completedTables.push({
-            name: tableKey(table),
-            rows: data.dataset_summary?.row_count ?? data.row_count,
-            columns: data.dataset_summary?.column_count ?? data.column_count ?? data.columns?.length,
-          });
-          profiledSources.push(applySelectedSectionsToProfile(data, selectedSections));
-          setDbProfileProgress({ current: index + 1, total: tableSelections.length, tableName: tableKey(table), completed: [...completedTables] });
-        }
-      } finally {
-        setDbProfileProgress(null);
-      }
-      setProfileResults(profiledSources);
-      setActiveView("reports");
-      showToast(`Profiled ${profiledSources.length} database table(s)`, "success");
-    });
-  }
-
-  async function previewDbQuery() {
-    if (!dbQuery.trim()) {
-      showToast("Write a SELECT query before previewing.", "warning");
-      return;
-    }
-    await runTask("Previewing query", async () => {
-      const data = await requestJson(`${apiBase}/profile/database/query/preview`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          connection: databaseConnectionFromForm(dbValues),
-          query: dbQuery,
-          limit: 50,
-        }),
-      });
-      setSchemaPreviews([{
-        name: "SQL query",
-        type: data.source_type || "database_query",
-        rowCount: data.row_count,
-        columnCount: data.column_count,
-        columns: data.columns || [],
-        rows: data.rows || [],
-      }]);
-      setSelectedSchemaIndex(0);
-      setSectionsResult({
-        source_name: "SQL query",
-        source_type: data.source_type || "database_query",
-        requested_sections: ["schema"],
-        sections: { schema: data.columns || [] },
-        errors: [],
-      });
-      setResult(null);
-      setResultSources([]);
-      setActiveView("workspace");
-      setWorkspaceStep("dataset");
-      showToast(`Loaded query preview with ${data.row_count} rows`, "success");
-    });
-  }
-
-  async function profileDbQuery() {
-    if (!dbQuery.trim()) {
-      showToast("Write a SELECT query before profiling.", "warning");
-      return;
-    }
-    await runTask("Profiling query", async () => {
-      const data = await requestJson(`${apiBase}/profile/database/query?user_id=${encodeURIComponent(chatUserId)}&workspace_id=${encodeURIComponent(activeWorkspaceId)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          connection: databaseConnectionFromForm(dbValues),
-          query: dbQuery,
-          limit: 50,
-        }),
-      });
-      setProfileResult(data);
-      setActiveView("reports");
-      showToast("Query profiling completed", "success");
-    });
-  }
-
-  async function runStatisticalTest() {
-    const selected = statisticalTests.find((item) => item.id === selectedTest);
-    if (testSourceMode === "database") {
-      if (!selectedTable.table_name) {
-        showToast("Select a database table before running the statistical test.", "warning");
-        return;
-      }
-      await runTask("Running database statistical test", async () => {
-        const data = await requestJson(`${apiBase}/analysis/statistical-test/database`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            connection: databaseConnectionFromForm(dbValues),
-            ...selectedTable,
-            test_type: selectedTest.replaceAll("-", "_"),
-            x_column: testForm.x_column,
-            y_column: testForm.y_column,
-            value_column: testForm.value_column,
-            group_column: testForm.group_column,
-            alpha: Number(testForm.alpha || 0.05),
-          }),
-        });
-        setTestResult(data);
-        showToast(`${selected.title} completed`, "success");
-      });
-      return;
-    }
-
-    if (!testFile) {
-      showToast("Select a CSV file for the statistical test.", "warning");
-      return;
-    }
-    await runTask("Running statistical test", async () => {
-      const form = fileForm(testFile, "file");
-      selected.fields.forEach((field) => form.append(field, testForm[field]));
-      form.append("alpha", testForm.alpha || "0.05");
-      const data = await requestJson(`${apiBase}/analysis/${selectedTest}/file`, { method: "POST", body: form });
-      setTestResult(data);
-      showToast(`${selected.title} completed`, "success");
-    });
-  }
-
-  async function loadStatisticalTestColumns() {
-    if (testSourceMode === "database") {
-      if (!selectedTable.table_name) {
-        showToast("Select a database table before loading columns.", "warning");
-        return;
-      }
-      await runTask("Loading table columns", async () => {
-        const data = await requestJson(`${apiBase}/profile/database/schema`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            connection: databaseConnectionFromForm(dbValues),
-            ...selectedTable,
-          }),
-        });
-        setSchemaPreviews([{
-          name: `${selectedTable.schema_name}.${selectedTable.table_name}`,
-          type: "database_table",
-          rowCount: data.row_count,
-          columnCount: data.column_count,
-          columns: data.columns || [],
-          rows: [],
-        }]);
-        setSelectedSchemaIndex(0);
-        showToast(`Loaded ${data.column_count} columns`, "success");
-      }, false);
-      return;
-    }
-
-    if (!testFile) {
-      showToast("Select a CSV file before loading columns.", "warning");
-      return;
-    }
-    await runTask("Loading file columns", async () => {
-      const form = fileForm(testFile, "file");
-      form.append("user_id", chatUserId);
-      const data = await requestJson(`${apiBase}/profile/file/schema`, { method: "POST", body: form });
-      setSchemaPreviews([{
-        name: data.source_name || testFile.name,
-        type: data.source_type || "file",
-        rowCount: data.row_count,
-        columnCount: data.column_count,
-        columns: data.columns || [],
-        rows: [],
-      }]);
-      setSelectedSchemaIndex(0);
-      showToast(`Loaded ${data.column_count} columns`, "success");
-    }, false);
-  }
+  /* ---- agent chat and governance ------------------------------------------ */
 
   async function askAgent(messageText, options = {}) {
     const message = String(messageText || "").trim();
@@ -1102,18 +441,21 @@ export default function App() {
     const finalMessage = options.context ? `${message}\n\nContext:\n${options.context}` : message;
     setChatInput("");
     setChatMessages((current) => [...current, { id: `pending-${Date.now()}`, role: "user", text: message }]);
+
     await runTask("Asking agent", async () => {
       const runId = options.runId || displayResult?.agent_run?.run_id || null;
-      const postChat = (nextConversationId) => requestJson(`${apiBase}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: finalMessage,
-          conversation_id: nextConversationId,
-          user_id: chatUserId,
-          run_id: runId,
-        }),
-      });
+      const postChat = (nextConversationId) =>
+        requestJson(`${apiBase}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: finalMessage,
+            conversation_id: nextConversationId,
+            user_id: chatUserId,
+            run_id: runId,
+          }),
+        });
+
       let data;
       try {
         data = await postChat(conversationId);
@@ -1124,30 +466,20 @@ export default function App() {
         } else {
           setChatMessages((current) => [
             ...current,
-            {
-              id: `agent-error-${Date.now()}`,
-              role: "agent",
-              text: error.message || "Agent request failed.",
-            },
+            { id: `agent-error-${Date.now()}`, role: "agent", text: error.message || "Agent request failed." },
           ]);
           throw error;
         }
       }
+
       setConversationId(data.conversation_id);
       setChatMessages((current) => [
         ...current,
-        {
-          id: data.run_id || `agent-${Date.now()}`,
-          role: "agent",
-          text: data.response || "No response.",
-          runId: data.run_id,
-        },
+        { id: data.run_id || `agent-${Date.now()}`, role: "agent", text: data.response || "No response.", runId: data.run_id },
       ]);
       try {
         const [messages, items] = await Promise.all([
-          requestJson(
-            `${apiBase}/conversations/${data.conversation_id}/messages?user_id=${encodeURIComponent(chatUserId)}&limit=200`,
-          ),
+          requestJson(`${apiBase}/conversations/${data.conversation_id}/messages?user_id=${encodeURIComponent(chatUserId)}&limit=200`),
           requestJson(`${apiBase}/conversations?user_id=${encodeURIComponent(chatUserId)}&limit=50`),
         ]);
         setChatMessages(messages?.length ? messages.map(toClientChatMessage) : [CHAT_WELCOME_MESSAGE]);
@@ -1193,22 +525,21 @@ export default function App() {
     }
   }
 
-  async function decideHitl(recordId, decision) {
-    await runTask(`${decision === "approve" ? "Approving" : "Rejecting"} HITL item`, async () => {
+  async function decideHitl(recordId, decision, comment) {
+    await runTask(`${decision === "approve" ? "Approving" : "Rejecting"} review item`, async () => {
       await requestJson(`${apiBase}/hitl/${recordId}/${decision}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviewer: chatUserId, comment: "Reviewed in Agent Panel" }),
+        body: JSON.stringify({ reviewer: chatUserId, comment: comment || "Reviewed in the workspace" }),
       });
       await refreshAgentGovernance();
-      showToast(`HITL item ${decision === "approve" ? "approved" : "rejected"}`, "success");
+      showToast(`Review item ${decision === "approve" ? "approved" : "rejected"}`, "success");
     }, false);
   }
 
-  if (!session) {
-    return <LoginView onLogin={setSession} />;
-  }
+  /* ---- render -------------------------------------------------------------- */
 
+  if (!session) return <LoginView onLogin={setSession} />;
   if (session.role !== "da") {
     return <RoleComingSoon session={session} onLogout={() => { logout(); setSession(null); }} />;
   }
@@ -1216,9 +547,7 @@ export default function App() {
   return (
     <div
       className={`app-shell agent-collapsed ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
-      style={{
-        "--sidebar-width": `${sidebarWidth}px`,
-      }}
+      style={{ "--sidebar-width": `${sidebarWidth}px` }}
     >
       <Sidebar
         activeView={activeView}
@@ -1234,22 +563,20 @@ export default function App() {
         onOpenAllWorkspaces={openAllWorkspaces}
       />
       <main className="main-panel">
-        <Topbar
-          session={session}
-          onLogout={() => {
-            logout();
-            setSession(null);
-          }}
-        />
-        {openWorkspaceId && activeView !== "dashboard" ? (
+        <Topbar session={session} onLogout={() => { logout(); setSession(null); }} />
+
+        {/* The folders view is a workspace view too, so it keeps the nav. Only the
+            global screens — the dashboard, all-workspaces, and settings — drop it. */}
+        {openWorkspaceId && !["dashboard", "settings"].includes(activeView) ? (
           <WorkspaceContextBar
             workspace={activeWorkspace}
             activeView={activeView}
-            onNavigate={navigateWorkspaceView}
+            onNavigate={(view) => openWorkspaceView(view)}
             onBack={openAllWorkspaces}
             onNewItem={() => setNewItemOpen(true)}
           />
         ) : null}
+
         {activeView === "dashboard" && (
           <DashboardView
             result={displayResult}
@@ -1261,6 +588,7 @@ export default function App() {
             onOpenWorkspace={() => openWorkspaceView("workspace")}
           />
         )}
+
         {activeView === "workspaces" && (
           <WorkspacesView
             workspaces={workspaces}
@@ -1285,71 +613,42 @@ export default function App() {
             onDeleteArtifact={deleteArtifact}
           />
         )}
-        {activeView === "workspace" && (
-          <DataWorkspaceView
-            workspaceStep={workspaceStep}
-            setWorkspaceStep={setWorkspaceStep}
-            selectedSource={selectedSource}
-            setSelectedSource={setSelectedSource}
-            files={files}
-            setFiles={setFiles}
-            dbValues={dbValues}
-            setDbValues={setDbValues}
-            dbStatus={dbStatus}
-            tables={tables}
-            selectedTable={selectedTable}
-            setSelectedTable={setSelectedTable}
-            selectedTables={selectedTables}
-            setSelectedTables={setSelectedTables}
-            dbInputMode={dbInputMode}
-            setDbInputMode={setDbInputMode}
-            dbQuery={dbQuery}
-            setDbQuery={setDbQuery}
-            dbProfileProgress={dbProfileProgress}
-            previewSchema={previewSchema}
-            runFullProfile={runFullProfile}
-            testConnection={testConnection}
-            listDbTables={listDbTables}
-            autoConfigureDbFromDocs={autoConfigureDbFromDocs}
-            previewSelectedDbTables={previewSelectedDbTables}
-            profileSelectedDbTable={profileSelectedDbTable}
-            previewDbQuery={previewDbQuery}
-            profileDbQuery={profileDbQuery}
-            schema={schema}
-            schemaPreviews={explorerPreviews}
-            selectedSchemaIndex={safeSelectedSchemaIndex}
-            setSelectedSchemaIndex={setSelectedSchemaIndex}
-            previewLimit={previewLimit}
-            setPreviewLimit={setPreviewLimit}
-            refreshSelectedPreviewRows={refreshSelectedPreviewRows}
-            selectedColumnsBySource={selectedColumnsBySource}
-            setSelectedColumnsBySource={setSelectedColumnsBySource}
-            selectedSections={selectedSections}
-            setSelectedSections={setSelectedSections}
-            customRequirements={customRequirements}
-            setCustomRequirements={setCustomRequirements}
-            knowledgeDocs={knowledgeDocs}
-            uploadKnowledgeDocs={uploadKnowledgeDocs}
-            profilingPlan={profilingPlan}
-            generateProfilingPlan={generateProfilingPlan}
-            confirmProfilingPlan={confirmProfilingPlan}
-            userRules={userRules}
-            columns={columns}
-            runSectionsProfile={runSectionsProfile}
-            loading={loading}
+
+        {activeView === "overview" && (
+          <WorkspaceOverviewView
+            workspace={activeWorkspace}
+            detail={workspaceDetail}
+            reports={activeWorkspaceReports}
+            hitlRecords={hitlRecords}
+            agentRuns={agentRuns}
+            onNavigate={(view) => openWorkspaceView(view)}
+            onOpenReport={(runId) => openStoredReport(runId, "reports")}
+            onNewProfiling={() => openWorkspaceView("workspace")}
           />
         )}
+
+        {activeView === "workspace" && (
+          <ProfilingFlow
+            apiBase={apiBase}
+            userId={chatUserId}
+            workspaceId={activeWorkspaceId}
+            runTask={runTask}
+            showToast={showToast}
+            loading={loading}
+            onProfileComplete={handleProfileComplete}
+            knowledgeDocs={knowledgeDocs}
+            uploadKnowledgeDocs={uploadKnowledgeDocs}
+            lastRunId={lastRunId}
+          />
+        )}
+
         {activeView === "reports" && (
           <ResultsView
             result={displayResult}
             resultSources={resultSources}
             selectedProfileIndex={selectedProfileIndex}
             setSelectedProfileIndex={setSelectedProfileIndex}
-            columns={columns}
-            findings={findings}
-            correlations={correlations}
-            quality={quality}
-            topCategoricalColumn={topCategoricalColumn}
+            quality={displayResult?.quality_summary || {}}
             traceEvents={traceEvents}
             hitlRecords={hitlRecords}
             decideHitl={decideHitl}
@@ -1360,6 +659,7 @@ export default function App() {
             onNewItem={() => setNewItemOpen(true)}
           />
         )}
+
         {activeView === "agent" && (
           <AgentWorkspaceView
             currentReport={displayResult}
@@ -1380,13 +680,11 @@ export default function App() {
             uploadKnowledgeDocs={uploadKnowledgeDocs}
           />
         )}
+
         {activeView === "review" && (
-          <ReviewCenterView
-            hitlRecords={hitlRecords}
-            agentRuns={agentRuns}
-            decideHitl={decideHitl}
-          />
+          <ReviewCenterView hitlRecords={hitlRecords} agentRuns={agentRuns} decideHitl={decideHitl} />
         )}
+
         {activeView === "history" && (
           <HistoryView
             history={history}
@@ -1398,36 +696,18 @@ export default function App() {
             setActiveView={setActiveView}
           />
         )}
+
         {activeView === "tests" && (
           <StatisticalTestsView
-            testSourceMode={testSourceMode}
-            setTestSourceMode={setTestSourceMode}
-            selectedTest={selectedTest}
-            setSelectedTest={setSelectedTest}
-            testForm={testForm}
-            setTestForm={setTestForm}
-            testFile={testFile}
-            setTestFile={setTestFile}
-            selectedSource={selectedSource}
-            setSelectedSource={setSelectedSource}
-            dbValues={dbValues}
-            setDbValues={setDbValues}
-            tables={tables}
-            selectedTable={selectedTable}
-            setSelectedTable={setSelectedTable}
-            selectedTables={selectedTables}
-            setSelectedTables={setSelectedTables}
-            dbStatus={dbStatus}
-            listDbTables={listDbTables}
-            schema={schema}
-            schemaPreviews={explorerPreviews}
-            selectedSchemaIndex={safeSelectedSchemaIndex}
-            loadColumns={loadStatisticalTestColumns}
-            testResult={testResult}
-            runStatisticalTest={runStatisticalTest}
-            onSaveResult={() => setSavingReport({ kind: "statistical_test", result: testResult })}
+            apiBase={apiBase}
+            userId={chatUserId}
+            runTask={runTask}
+            showToast={showToast}
+            onSaveResult={(testResult) => setSavingReport({ kind: "statistical_test", result: testResult })}
+            onOpenProfiling={() => openWorkspaceView("workspace")}
           />
         )}
+
         {activeView === "settings" && (
           <SettingsView
             apiBase={apiBase}
@@ -1435,9 +715,11 @@ export default function App() {
             userWorkspace={userWorkspace}
             updateUserWorkspace={updateUserWorkspace}
             userRules={userRules}
+            knowledgeDocs={knowledgeDocs}
           />
         )}
       </main>
+
       {toast && <Toast toast={toast} />}
       {newItemOpen ? (
         <NewItemDialog
@@ -1454,28 +736,19 @@ export default function App() {
           initialWorkspaceId={activeWorkspaceId}
           loadFolders={loadFolders}
           onClose={() => setSavingReport(null)}
-          onSave={({ workspaceId, folderId }) => saveTestResultToFolder({
-            workspaceId,
-            folderId,
-            name: `${savingReport.result?.test_type || "Statistical test"} - ${savingReport.result?.source_name || "result"}`,
-            result: savingReport.result,
-          })}
+          onSave={({ workspaceId, folderId }) =>
+            saveTestResultToFolder({
+              workspaceId,
+              folderId,
+              name: `${savingReport.result?.test_type || "Statistical test"} - ${savingReport.result?.source_name || "result"}`,
+              result: savingReport.result,
+            })
+          }
         />
       ) : null}
       {viewedArtifact ? <SavedTestDialog artifact={viewedArtifact} onClose={() => setViewedArtifact(null)} /> : null}
     </div>
   );
-}
-
-function isDatabaseConfigReady(values) {
-  const required = [values.type, values.host, values.port];
-  if (values.authType === "username_password") {
-    required.push(values.username, values.password);
-  }
-  if (values.type === "sql_server") {
-    required.push(values.driver);
-  }
-  return required.every((value) => String(value || "").trim());
 }
 
 function RoleComingSoon({ session, onLogout }) {
@@ -1495,141 +768,20 @@ function RoleComingSoon({ session, onLogout }) {
   );
 }
 
-function buildExplorerPreviews(profileSources, existingPreviews) {
-  const profiles = (profileSources || []).filter((source) => source?.source || source?.columns);
-  if (!profiles.length) return [];
-
-  const profileByName = new Map(profiles.map((source) => [
-    source.source?.name || source.source_name || "Profiled dataset",
-    source,
-  ]));
-  const merged = (existingPreviews || []).map((preview) => {
-    const profile = profileByName.get(preview.name)
-      || profiles.find((source) => {
-        const sourceName = source.source?.name || source.source_name || "";
-        return sourceName.startsWith(`${preview.name}:`) || preview.name.startsWith(`${sourceName}:`);
-      });
-    if (!profile) return preview;
-    const profileColumns = profile.columns?.length ? profile.columns : preview.columns;
-    const columns = (profileColumns || []).map((column) => ({
-      name: column.name,
-      data_type: column.data_type,
-    }));
-    return {
-      ...preview,
-      type: profile.source?.type || profile.source_type || preview.type,
-      rowCount: profile.dataset_summary?.row_count ?? profile.row_count ?? preview.rowCount,
-      columnCount: profile.dataset_summary?.column_count ?? profile.column_count ?? columns.length,
-      columns,
-      profiled: true,
-    };
-  });
-
-  profiles.forEach((source) => {
-    const name = source.source?.name || source.source_name || "Profiled dataset";
-    const alreadyIncluded = merged.some((preview) => preview.name === name);
-    if (alreadyIncluded) return;
-    const columns = (source.columns || []).map((column) => ({
-      name: column.name,
-      data_type: column.data_type,
-    }));
-    merged.push({
-      name,
-      type: source.source?.type || source.source_type || "profile_result",
-      rowCount: source.dataset_summary?.row_count ?? source.row_count,
-      columnCount: source.dataset_summary?.column_count ?? source.column_count ?? columns.length,
-      columns,
-      rows: [],
-      profiled: true,
-    });
-  });
-
-  return merged;
-}
-
-function applySelectedColumnsToProfile(profile, selectedColumnsBySource) {
-  const sourceName = profile?.source?.name || profile?.source_name;
-  const selectedColumns = selectedColumnsBySource[sourceName];
-  if (!sourceName || !selectedColumns) return profile;
-
-  const allowed = new Set(selectedColumns);
-  const columns = (profile.columns || []).filter((column) => allowed.has(column.name));
-  const findings = (profile.findings || []).filter((finding) => (
-    !finding.column || allowed.has(finding.column)
-  ));
-  const relationships = profile.relationships || {};
-  const correlations = (relationships.correlations || []).filter((correlation) => (
-    allowed.has(correlation.left_column) && allowed.has(correlation.right_column)
-  ));
-
-  return {
-    ...profile,
-    dataset_summary: {
-      ...profile.dataset_summary,
-      column_count: columns.length,
-    },
-    columns,
-    relationships: {
-      ...relationships,
-      correlations,
-    },
-    findings,
-    quality_summary: summarizeFindings(findings),
-  };
-}
-
-function summarizeFindings(findings) {
-  return findings.reduce((summary, finding) => {
-    const key = `${finding.severity || "info"}_count`;
-    return { ...summary, [key]: (summary[key] || 0) + 1 };
-  }, { critical_count: 0, warning_count: 0, info_count: 0 });
-}
-
-function applySelectedSectionsToProfile(profile, selectedSections) {
-  const selected = new Set(selectedSections || []);
-  const keepColumns = selected.has("columns") || selected.has("schema");
-  const keepFindings = selected.has("findings");
-  const keepCorrelations = selected.has("correlations");
-  const keepQuality = selected.has("quality_summary");
-
-  return {
-    ...profile,
-    columns: keepColumns ? profile.columns : [],
-    findings: keepFindings ? profile.findings : [],
-    relationships: {
-      ...(profile.relationships || {}),
-      correlations: keepCorrelations ? (profile.relationships?.correlations || []) : [],
-    },
-    quality_summary: keepQuality ? profile.quality_summary : summarizeFindings(keepFindings ? (profile.findings || []) : []),
-  };
-}
-
 function getRouteFromLocation() {
-  if (typeof window === "undefined") {
-    return { view: "dashboard", step: "source", workspaceId: null };
-  }
-
+  if (typeof window === "undefined") return { view: "dashboard", workspaceId: null };
   const params = new URLSearchParams(window.location.search);
   const view = params.get("view") || "dashboard";
-  const step = params.get("step") || "source";
-  const workspaceId = params.get("workspace") || null;
-
   return {
     view: VALID_VIEWS.has(view) ? view : "dashboard",
-    step: VALID_WORKSPACE_STEPS.has(step) ? step : "source",
-    workspaceId,
+    workspaceId: params.get("workspace") || null,
   };
 }
 
 function routeToUrl(route) {
   const params = new URLSearchParams();
-  if (route.view !== "dashboard") {
-    params.set("view", route.view);
-  }
-  if (route.workspaceId) {
-    params.set("workspace", route.workspaceId);
-  }
-
+  if (route.view !== "dashboard") params.set("view", route.view);
+  if (route.workspaceId) params.set("workspace", route.workspaceId);
   const query = params.toString();
   return `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
 }
@@ -1653,15 +805,6 @@ function saveStoredSessionState(state) {
   }
 }
 
-function clearLegacyStoredDbValues() {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem("profiling-agent.dbValues");
-  } catch {
-    // Ignore cleanup failures; credentials still are not written by this version.
-  }
-}
-
 function toClientChatMessage(message) {
   return {
     id: message.id,
@@ -1674,29 +817,8 @@ function toClientChatMessage(message) {
 
 function isStaleConversationError(error) {
   const message = String(error?.message || "").toLowerCase();
-  return message.includes("conversation") && (
-    message.includes("not found")
-    || message.includes("does not belong")
-    || message.includes("403")
+  return (
+    message.includes("conversation") &&
+    (message.includes("not found") || message.includes("does not belong") || message.includes("403"))
   );
-}
-
-function isUploadableFile(file) {
-  return Boolean(
-    file
-    && typeof file.name === "string"
-    && typeof file.size === "number"
-    && typeof file.arrayBuffer === "function"
-  );
-}
-
-function tableKey(table) {
-  return `${table.schema_name || table.schema || ""}.${table.table_name || table.table || ""}`;
-}
-
-function toDatabasePlanTable(table) {
-  return {
-    schema: table.schema_name || table.schema || "",
-    table: table.table_name || table.table || "",
-  };
 }

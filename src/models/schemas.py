@@ -585,6 +585,275 @@ class QualitySummary(BaseModel):
     info_count: int = Field(default=0, ge=0, description="Number of info findings")
 
 
+class PiiMaskingPolicy(BaseModel):
+    """How one column's values must be treated everywhere the platform shows them."""
+
+    column: str = Field(..., min_length=1, max_length=256, description="Column name")
+    is_pii: bool = Field(default=True, description="Whether the column is treated as sensitive")
+    pii_type: str | None = Field(default=None, description="PII category such as email or phone")
+    confidence: float = Field(default=0, ge=0, le=1, description="Detection confidence")
+    masking: str = Field(
+        default="partial",
+        pattern="^(none|partial|full|redact|hash|tokenize)$",
+        description="Masking behaviour applied to displayed and processed values",
+    )
+    decided_by: str = Field(
+        default="auto",
+        pattern="^(auto|user|agent)$",
+        description="Who set this policy",
+    )
+    reason: str = Field(default="", max_length=500, description="Why the column was classified this way")
+
+
+class PiiColumnAssessment(BaseModel):
+    """A detected column plus the masking the platform recommends for it."""
+
+    column: str
+    data_type: str = ""
+    is_pii: bool = False
+    pii_type: str | None = None
+    confidence: float = Field(default=0, ge=0, le=1)
+    detections: list[PiiDetection] = Field(default_factory=list)
+    recommended_masking: str = Field(default="none")
+    sample_values: list[object | None] = Field(default_factory=list, description="Already-masked example values")
+    reason: str = ""
+
+
+class PiiDetectionResult(BaseModel):
+    source_name: str
+    source_type: str = "file"
+    columns: list[PiiColumnAssessment] = Field(default_factory=list)
+    pii_column_count: int = Field(default=0, ge=0)
+
+
+class PiiMaskPreviewRequest(BaseModel):
+    policies: list[PiiMaskingPolicy] = Field(default_factory=list)
+    rows: list[dict[str, object | None]] = Field(default_factory=list, max_length=200)
+
+
+class PiiMaskPreviewSample(BaseModel):
+    column: str
+    original: str
+    masked: str
+    masking: str
+
+
+class PiiMaskPreviewResult(BaseModel):
+    rows: list[dict[str, object | None]] = Field(default_factory=list)
+    samples: list[PiiMaskPreviewSample] = Field(default_factory=list)
+    masked_columns: list[str] = Field(default_factory=list)
+
+
+class PiiSummary(BaseModel):
+    """Report-facing roll-up of what was detected and what was hidden."""
+
+    detected_columns: list[str] = Field(default_factory=list)
+    masked_columns: list[str] = Field(default_factory=list)
+    unmasked_pii_columns: list[str] = Field(default_factory=list)
+    masked_value_count: int = Field(default=0, ge=0)
+    policies: list[PiiMaskingPolicy] = Field(default_factory=list)
+    masking_enabled: bool = Field(default=True)
+
+
+class DataQualityRule(BaseModel):
+    """One declarative check evaluated against the profiled source."""
+
+    id: str = Field(default="", max_length=64)
+    rule_type: str = Field(
+        ...,
+        pattern=(
+            "^(not_null|unique|accepted_values|range|regex|max_null_ratio"
+            "|min_row_count|no_duplicate_rows|type_consistency|freshness|max_length)$"
+        ),
+        description="Rule family",
+    )
+    column: str | None = Field(default=None, max_length=256)
+    params: dict[str, object] = Field(default_factory=dict, description="Rule parameters")
+    severity: str = Field(default="warning", pattern="^(info|warning|critical)$")
+    description: str = Field(default="", max_length=500)
+    enabled: bool = True
+
+
+class ValidationResult(BaseModel):
+    rule_id: str = ""
+    rule_type: str
+    column: str | None = None
+    status: str = Field(..., pattern="^(passed|failed|skipped|error)$")
+    severity: str = Field(default="warning")
+    expected: str = ""
+    observed: str = ""
+    message: str = ""
+
+
+class ValidationSummary(BaseModel):
+    total: int = Field(default=0, ge=0)
+    passed: int = Field(default=0, ge=0)
+    failed: int = Field(default=0, ge=0)
+    skipped: int = Field(default=0, ge=0)
+    errored: int = Field(default=0, ge=0)
+
+
+class CleaningRecommendation(BaseModel):
+    """A suggested fix. The platform never applies these to the source by itself."""
+
+    id: str = ""
+    column: str | None = None
+    issue: str
+    action: str
+    rationale: str = ""
+    severity: str = Field(default="warning")
+    sql_hint: str = ""
+    applied: bool = Field(default=False, description="Always false: cleaning stays a recommendation")
+
+
+class AgentInsight(BaseModel):
+    title: str
+    detail: str
+    category: str = Field(default="observation")
+    columns: list[str] = Field(default_factory=list)
+
+
+class ProfilingOptions(BaseModel):
+    """Advanced knobs that change how metrics are computed."""
+
+    sampling_enabled: bool = False
+    sample_size: int = Field(default=10000, ge=100, le=5_000_000)
+    null_warning_threshold: float = Field(default=0.1, ge=0, le=1)
+    outlier_method: str = Field(default="iqr", pattern="^(iqr|none)$")
+    correlation_enabled: bool = True
+    top_values_limit: int = Field(default=5, ge=1, le=50)
+    pattern_detection: bool = True
+
+
+class ProfilingRunConfig(BaseModel):
+    """The one configuration object both upload and database profiling consume."""
+
+    columns: list[str] = Field(default_factory=list, description="Columns to profile; empty means all")
+    metrics: list[str] = Field(default_factory=list, description="Column metrics; empty means the planner default")
+    sections: list[str] = Field(
+        default_factory=lambda: ["schema", "columns", "correlations", "findings"],
+        description="Report sections to keep",
+    )
+    rules: list[DataQualityRule] = Field(default_factory=list)
+    tests: list["StatisticalTestSpec"] = Field(default_factory=list)
+    pii_policies: list[PiiMaskingPolicy] = Field(default_factory=list)
+    pii_detection_enabled: bool = True
+    pii_masking_enabled: bool = True
+    options: ProfilingOptions = Field(default_factory=ProfilingOptions)
+
+
+class ProfilingScopeTarget(BaseModel):
+    """One file, sheet, table, or query inside a run."""
+
+    kind: str = Field(..., pattern="^(file|excel_sheet|table|query)$")
+    name: str = Field(..., max_length=512)
+    schema_name: str | None = None
+    table_name: str | None = None
+    query: str | None = None
+    config: ProfilingRunConfig | None = None
+
+
+class DatabaseRunRequest(BaseModel):
+    """Profile one or more database targets in a single call."""
+
+    connection: "DatabaseConnectionConfig | None" = None
+    connection_id: str | None = Field(default=None, description="Saved connection to reuse")
+    password: str | None = Field(default=None, description="Secret when the saved connection stores none")
+    targets: list[ProfilingScopeTarget] = Field(default_factory=list)
+    config: ProfilingRunConfig = Field(default_factory=ProfilingRunConfig)
+    user_id: str = Field(default="anonymous", max_length=128)
+    workspace_id: str = Field(default="ws-unclassified", max_length=64)
+
+
+class SavedConnectionCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=128)
+    connector_id: str = Field(default="", max_length=64, description="UI connector card id")
+    connection: "DatabaseConnectionConfig"
+    save_password: bool = Field(default=False, description="Store the secret encrypted at rest")
+    user_id: str = Field(default="anonymous", max_length=128)
+
+
+class SavedConnection(BaseModel):
+    id: str
+    user_id: str
+    name: str
+    connector_id: str = ""
+    type: str
+    host: str
+    port: int
+    database: str = ""
+    username: str | None = None
+    auth_type: str = "username_password"
+    driver: str | None = None
+    ssl_mode: str | None = None
+    aws_region: str | None = None
+    has_secret: bool = Field(default=False, description="Whether a password is stored for reuse")
+    last_tested_at: str | None = None
+    last_test_status: str | None = None
+    created_at: str
+    updated_at: str
+
+
+class SavedConnectionUseRequest(BaseModel):
+    password: str | None = Field(default=None, description="Supply when the secret was not stored")
+    access_token: str | None = None
+
+
+class TestColumnEligibility(BaseModel):
+    """Which columns a statistical test may legally be run on."""
+
+    role: str = Field(..., description="x_column, y_column, value_column, or group_column")
+    label: str = ""
+    requirement: str = ""
+    columns: list[str] = Field(default_factory=list)
+
+
+class TestEligibility(BaseModel):
+    test_type: str
+    title: str = ""
+    runnable: bool = False
+    reason: str = ""
+    roles: list[TestColumnEligibility] = Field(default_factory=list)
+
+
+class TestEligibilityResult(BaseModel):
+    source_name: str = ""
+    tests: list[TestEligibility] = Field(default_factory=list)
+
+
+class TestEligibilityRequest(BaseModel):
+    source_name: str = ""
+    columns: list["ProfileSchemaColumn"] = Field(default_factory=list)
+    distinct_counts: dict[str, int] = Field(default_factory=dict)
+
+
+class ProfilingConfigRequest(BaseModel):
+    """Ask the agent to write or edit a profiling configuration."""
+
+    instruction: str = Field(default="", max_length=5000, description="What the analyst asked for")
+    user_id: str = Field(default="anonymous", max_length=128)
+    source_name: str = Field(default="", max_length=512)
+    columns: list["ProfileSchemaColumn"] = Field(default_factory=list, description="Available columns")
+    distinct_counts: dict[str, int] = Field(default_factory=dict, description="Cardinality per column")
+    current_config: "ProfilingRunConfig | None" = Field(default=None, description="Config being edited")
+    document_ids: list[str] = Field(default_factory=list, description="Requirement documents to read")
+    pii_columns: list["PiiColumnAssessment"] = Field(
+        default_factory=list,
+        description="Detector output, so the agent can keep or change a classification",
+    )
+
+
+class ProfilingConfigDraft(BaseModel):
+    """A configuration the analyst reviews before anything runs."""
+
+    config: "ProfilingRunConfig"
+    summary: str = Field(default="", description="What this configuration does, in one paragraph")
+    changes: list[str] = Field(default_factory=list, description="What changed against the previous config")
+    questions: list[str] = Field(default_factory=list, description="What the agent still needs to know")
+    evidence: list[str] = Field(default_factory=list, description="Requirements or columns this was derived from")
+    used_llm: bool = Field(default=False, description="False when the deterministic fallback produced it")
+
+
 class ProfileResult(BaseModel):
     profile_metadata: ProfileMetadata = Field(..., description="How profiling metrics were computed")
     source: ProfileSource = Field(..., description="Profiled data source")
@@ -596,6 +865,14 @@ class ProfileResult(BaseModel):
     agent_run: AgentRunSummary | None = Field(default=None, description="Agent observability run summary")
     agent_status: AgentWorkflowStatus | None = Field(default=None, description="Agent workflow status")
     governance: dict[str, object] = Field(default_factory=dict, description="PII, HITL, and trace governance summary")
+    pii_summary: PiiSummary = Field(default_factory=PiiSummary, description="PII detection and masking status")
+    validations: list[ValidationResult] = Field(default_factory=list, description="Data quality and validation rule results")
+    validation_summary: ValidationSummary = Field(default_factory=ValidationSummary, description="Validation pass/fail counts")
+    hypothesis_tests: list["StatisticalTestResult"] = Field(default_factory=list, description="Hypothesis tests run with this profile")
+    cleaning_recommendations: list[CleaningRecommendation] = Field(default_factory=list, description="Suggested, never-applied data cleaning actions")
+    agent_insights: list[AgentInsight] = Field(default_factory=list, description="Agent explanations of the findings")
+    hitl_summary: dict[str, int] = Field(default_factory=dict, description="HITL review status counts")
+    run_config: ProfilingRunConfig | None = Field(default=None, description="Configuration this run executed")
 
 
 class ProfileReportSummary(BaseModel):
@@ -672,3 +949,16 @@ class StatisticalTestBatchResult(BaseModel):
     source_name: str = Field(..., description="Uploaded file name or source name")
     results: list[StatisticalTestResult] = Field(default_factory=list, description="Successful tests")
     errors: list[dict[str, str]] = Field(default_factory=list, description="Failed test messages")
+
+
+# Forward references above point at StatisticalTestSpec / StatisticalTestResult, which are
+# declared at the bottom of this module. Rebuild them once the names exist.
+ProfilingRunConfig.model_rebuild()
+ProfilingConfigRequest.model_rebuild()
+ProfilingConfigDraft.model_rebuild()
+ProfileResult.model_rebuild()
+ProfileReportRecord.model_rebuild()
+DatabaseRunRequest.model_rebuild()
+SavedConnectionCreateRequest.model_rebuild()
+TestEligibilityRequest.model_rebuild()
+StatisticalTestSaveRequest.model_rebuild()

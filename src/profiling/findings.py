@@ -13,6 +13,7 @@ def build_findings(
     columns: list[ColumnProfile],
     row_count: int,
     correlations: list[CorrelationProfile] | None = None,
+    null_warning_threshold: float = 0.1,
 ) -> list[ProfileFinding]:
     findings: list[ProfileFinding] = []
     if row_count == 0:
@@ -33,7 +34,7 @@ def build_findings(
                     message=f"Column '{column.name}' is completely null.",
                 )
             )
-        elif column.null_ratio >= 0.1:
+        elif column.null_ratio >= null_warning_threshold:
             findings.append(
                 ProfileFinding(
                     severity="warning",

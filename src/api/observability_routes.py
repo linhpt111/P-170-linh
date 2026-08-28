@@ -35,13 +35,12 @@ async def list_agent_tools() -> list[AgentToolDefinition]:
 
 @router.get("/agent/runs", response_model=list[AgentRun])
 async def list_agent_runs(
-    workspace_id: str | None = Query(default=None, min_length=1, max_length=64),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     user_id: str | None = Query(default=None, min_length=1, max_length=128),
 ) -> list[AgentRun]:
     """List recent agent runs for the observability dashboard."""
-    return trace_store.list_runs(limit=limit, offset=offset, user_id=user_id, workspace_id=workspace_id)
+    return trace_store.list_runs(limit=limit, offset=offset, user_id=user_id)
 
 
 @router.get("/agent/runs/{run_id}", response_model=AgentRun)
@@ -77,12 +76,17 @@ async def list_hitl_records(
     status: str | None = None,
     run_id: str | None = None,
     user_id: str | None = Query(default=None, min_length=1, max_length=128),
-    workspace_id: str | None = Query(default=None, min_length=1, max_length=64),
     limit: int = Query(default=200, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> list[HitlRecord]:
     """List HITL governance records."""
-    return hitl_store.list_records(status=status, run_id=run_id, user_id=user_id, workspace_id=workspace_id, limit=limit, offset=offset)
+    return hitl_store.list_records(
+        status=status,
+        run_id=run_id,
+        user_id=user_id,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/profile/reports", response_model=list[ProfileReportSummary])

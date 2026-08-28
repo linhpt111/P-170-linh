@@ -192,13 +192,18 @@ export function InlineStatus({ tone = "info", children }) {
 /* ---- Tables ------------------------------------------------------------ */
 
 /* Wraps a table so wide content scrolls inside its own container and never makes
- * the page scroll sideways. */
-export function DataTable({ columns = [], children, minWidth, className = "", caption }) {
+ * the page scroll sideways.
+ *
+ * `columns` covers the plain case. `head` takes the whole header row when the
+ * cells need to be interactive - sortable headers, for one - so a screen never
+ * has to hand-roll a second table just to get one. */
+export function DataTable({ columns = [], head, children, minWidth, className = "", caption }) {
   return (
     <div className="ui-table-wrap">
       <table className={`ui-table ${className}`} style={minWidth ? { minWidth } : undefined}>
         {caption ? <caption className="ui-visually-hidden">{caption}</caption> : null}
-        {columns.length ? (
+        {head ? <thead><tr>{head}</tr></thead> : null}
+        {!head && columns.length ? (
           <thead>
             <tr>
               {columns.map((column) => {

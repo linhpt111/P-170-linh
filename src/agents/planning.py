@@ -8,12 +8,12 @@ the internals later without changing API contracts.
 
 from __future__ import annotations
 
+import unicodedata
+import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 from zipfile import ZipFile
-import xml.etree.ElementTree as ET
-import unicodedata
 
 from src.agents.persistence import AgentRepository, agent_repository
 from src.agents.pii import mask_text
@@ -280,8 +280,9 @@ planning_store = PlanningStore()
 
 def _try_extract_pdf(content: bytes) -> str:
     try:
-        from pypdf import PdfReader  # type: ignore
         from io import BytesIO
+
+        from pypdf import PdfReader  # type: ignore
 
         reader = PdfReader(BytesIO(content))
         return "\n".join(page.extract_text() or "" for page in reader.pages)

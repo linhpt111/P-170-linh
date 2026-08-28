@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 
 from src.agents.db.rows import DEFAULT_WORKSPACE_ID
 from src.agents.workflow import ProfilingAgentWorkflow
+from src.analysis import test_eligibility
 from src.analysis.statistical_tests import StatisticalTestService
 from src.models.schemas import (
     DatabaseConnectionConfig,
@@ -24,6 +25,7 @@ from src.models.schemas import (
     DatabaseTableInfo,
     DatabaseTablesResult,
     FilePreviewResult,
+    PiiDetectionResult,
     ProfileCollectionResult,
     ProfileCollectionSummary,
     ProfileColumnsResult,
@@ -35,10 +37,13 @@ from src.models.schemas import (
     ProfileSchemaColumn,
     ProfileSchemaResult,
     ProfileSectionsResult,
+    ProfilingRunConfig,
     StatisticalTestBatchResult,
     StatisticalTestResult,
     StatisticalTestSpec,
+    TestEligibilityResult,
 )
+from src.profiling import pii_policy
 from src.profiling.executors.database import DatabaseProfileExecutor
 from src.profiling.executors.duckdb import DuckDBProfileExecutor
 from src.profiling.planner import ProfilingPlanner
@@ -58,25 +63,121 @@ class ProfilingService:
         source_name: str,
         user_id: str = "anonymous",
         workspace_id: str = DEFAULT_WORKSPACE_ID,
+        config: ProfilingRunConfig | None = None,
     ) -> ProfileResult:
+        config = config or ProfilingRunConfig()
         executor = DuckDBProfileExecutor()
         schema = executor.get_schema(file_path)
-        plan = self.planner.build_plan(schema)
-        raw_result = executor.profile_file(file_path, source_name, plan)
+        plan = self.planner.build_plan(schema, config)
+        raw_result = executor.profile_file(file_path, source_name, plan, config.rules)
+        profile = self.normalizer.normalize(raw_result, config.options.null_warning_threshold)
+        tests = self._run_configured_tests(file_path, source_name, config)
         return self.agent_workflow.complete_profile(
-            self.normalizer.normalize(raw_result),
+            profile,
             user_id=user_id,
             workspace_id=workspace_id,
+            config=config,
+            rule_violations=raw_result.get("rule_violations"),
+            hypothesis_tests=tests,
         )
+
+    def _run_configured_tests(
+        self,
+        file_path: Path,
+        source_name: str,
+        config: ProfilingRunConfig,
+    ) -> list[StatisticalTestResult]:
+        """Hypothesis tests configured with the run, executed against the same file."""
+        if not config.tests:
+            return []
+        results, _errors = StatisticalTestService().run_csv_tests(file_path, source_name, config.tests)
+        return results
+
+    def detect_csv_pii(self, file_path: Path, source_name: str, sample_rows: int = 200) -> PiiDetectionResult:
+        """Classify columns before any profiling run, so masking can be chosen up front."""
+        executor = DuckDBProfileExecutor()
+        inspection = executor.inspect_file(file_path)
+        rows = executor.preview_file(file_path, sample_rows)
+        assessments = pii_policy.assess_preview_columns(inspection["schema"], rows)
+        return PiiDetectionResult(
+            source_name=source_name,
+            source_type="file",
+            columns=assessments,
+            pii_column_count=sum(1 for item in assessments if item.is_pii),
+        )
+
+    def detect_database_pii(
+        self,
+        config: DatabaseConnectionConfig,
+        table_name: str,
+        schema_name: str | None = None,
+        sample_rows: int = 100,
+    ) -> PiiDetectionResult:
+        executor = DatabaseProfileExecutor(config)
+        schema = executor.get_schema(table_name, schema_name)
+        rows = executor.preview_table(table_name, schema_name, sample_rows)
+        assessments = pii_policy.assess_preview_columns(schema, rows)
+        source_name = f"{schema_name}.{table_name}" if schema_name else table_name
+        return PiiDetectionResult(
+            source_name=source_name,
+            source_type=config.type,
+            columns=assessments,
+            pii_column_count=sum(1 for item in assessments if item.is_pii),
+        )
+
+    def csv_test_eligibility(self, file_path: Path, source_name: str) -> TestEligibilityResult:
+        """Column choices a test may legally offer, derived from types and cardinality."""
+        executor = DuckDBProfileExecutor()
+        inspection = executor.inspect_file(file_path)
+        distinct_counts = executor.distinct_counts(
+            file_path, [column["name"] for column in inspection["schema"]]
+        )
+        return test_eligibility.evaluate(
+            inspection["schema"],
+            distinct_counts,
+            source_name,
+            inspection["row_count"],
+        )
+
+    def database_test_eligibility(
+        self,
+        config: DatabaseConnectionConfig,
+        table_name: str,
+        schema_name: str | None = None,
+    ) -> TestEligibilityResult:
+        executor = DatabaseProfileExecutor(config)
+        schema = executor.get_schema(table_name, schema_name)
+        distinct_counts: dict[str, int] = {}
+        with executor.engine.connect() as connection:
+            row_count = connection.execute(
+                executor.text(executor.query_builder.row_count_query(table_name, schema_name))
+            ).fetchone()[0]
+            for column in schema:
+                try:
+                    value = connection.execute(
+                        executor.text(
+                            executor.query_builder.distinct_count_query(
+                                table_name, column["name"], schema_name
+                            )
+                        )
+                    ).fetchone()[0]
+                except Exception:
+                    continue
+                distinct_counts[column["name"]] = int(value or 0)
+        source_name = f"{schema_name}.{table_name}" if schema_name else table_name
+        return test_eligibility.evaluate(schema, distinct_counts, source_name, row_count)
 
     def profile_csv_files(
         self,
         files: list[tuple[Path, str]],
         user_id: str = "anonymous",
         workspace_id: str = DEFAULT_WORKSPACE_ID,
+        config: ProfilingRunConfig | None = None,
     ) -> ProfileCollectionResult:
         profiles = [
-            self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
+            self.profile_csv_file(
+                file_path, source_name, user_id=user_id, workspace_id=workspace_id, config=config
+            )
             for file_path, source_name in files
         ]
         return self._build_collection_result("multi_csv", "uploaded_csv_files", profiles)
@@ -88,6 +189,7 @@ class ProfilingService:
         temp_dir: Path,
         user_id: str = "anonymous",
         workspace_id: str = DEFAULT_WORKSPACE_ID,
+        config: ProfilingRunConfig | None = None,
     ) -> ProfileCollectionResult:
         try:
             from openpyxl import load_workbook
@@ -103,7 +205,9 @@ class ProfilingService:
         workbook.close()
 
         profiles = [
-            self.profile_csv_file(file_path, source_name, user_id=user_id, workspace_id=workspace_id)
+            self.profile_csv_file(
+                file_path, source_name, user_id=user_id, workspace_id=workspace_id, config=config
+            )
             for file_path, source_name in csv_files
         ]
         return self._build_collection_result("excel_workbook", workbook_name, profiles)
@@ -349,7 +453,7 @@ class ProfilingService:
 
     def preview_database_query(self, request: DatabaseQueryRequest) -> DatabaseQueryPreviewResult:
         executor = DatabaseProfileExecutor(request.connection)
-        query = _read_only_query(request.query)
+        query = _read_only_query(request.query, request.connection.type)
         preview_query = _limited_query(query, request.connection.type, request.limit)
         with executor.engine.connect() as connection:
             result = connection.execute(executor.text(preview_query))
@@ -364,9 +468,38 @@ class ProfilingService:
             rows=rows,
         )
 
-    def profile_database_query(self, request: DatabaseQueryRequest, user_id: str = "anonymous", workspace_id: str = DEFAULT_WORKSPACE_ID) -> ProfileResult:
-        executor = DatabaseProfileExecutor(request.connection)
-        query = _read_only_query(request.query)
+    def profile_database_query(
+        self,
+        request: DatabaseQueryRequest,
+        user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
+        run_config: ProfilingRunConfig | None = None,
+    ) -> ProfileResult:
+        return self.profile_database_query_with_config(
+            request.connection,
+            request.query,
+            user_id=user_id,
+            workspace_id=workspace_id,
+            run_config=run_config,
+            source_name="database_query",
+        )
+
+    def profile_database_query_with_config(
+        self,
+        config: DatabaseConnectionConfig,
+        query_text: str,
+        user_id: str = "anonymous",
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
+        run_config: ProfilingRunConfig | None = None,
+        source_name: str = "database_query",
+    ) -> ProfileResult:
+        """Materialise a read-only query, then profile it with the shared pipeline.
+
+        A query has no table to push metrics down to, so the result set is staged
+        locally and handed to DuckDB. Table targets still profile in place.
+        """
+        executor = DatabaseProfileExecutor(config)
+        query = _read_only_query(query_text, config.type)
         with executor.engine.connect() as connection:
             result = connection.execute(executor.text(query))
             rows = [dict(row) for row in result.mappings().fetchall()]
@@ -378,9 +511,24 @@ class ProfilingService:
                 writer = csv.DictWriter(file, fieldnames=columns)
                 writer.writeheader()
                 writer.writerows(rows)
-            result = self.profile_csv_file(csv_path, "database_query", user_id=user_id, workspace_id=workspace_id)
-            result.source.type = request.connection.type
-            return result
+            profile = self.profile_csv_file(
+                csv_path,
+                source_name,
+                user_id=user_id,
+                workspace_id=workspace_id,
+                config=run_config,
+            )
+            profile.source.type = config.type
+            return profile
+
+    def build_collection_result(
+        self,
+        collection_type: str,
+        collection_name: str,
+        profiles: list[ProfileResult],
+    ) -> ProfileCollectionResult:
+        """Public entry point for routes that assemble their own list of profiles."""
+        return self._build_collection_result(collection_type, collection_name, profiles)
 
     def profile_database_table(
         self,
@@ -389,16 +537,54 @@ class ProfilingService:
         schema_name: str | None = None,
         user_id: str = "anonymous",
         workspace_id: str = DEFAULT_WORKSPACE_ID,
+        run_config: ProfilingRunConfig | None = None,
     ) -> ProfileResult:
+        run_config = run_config or ProfilingRunConfig()
         executor = DatabaseProfileExecutor(config)
         schema = executor.get_schema(table_name, schema_name)
-        plan = self.planner.build_plan(schema)
-        raw_result = executor.profile_table(table_name, schema_name, plan)
+        plan = self.planner.build_plan(schema, run_config)
+        raw_result = executor.profile_table(table_name, schema_name, plan, run_config.rules)
+        profile = self.normalizer.normalize(raw_result, run_config.options.null_warning_threshold)
+        tests = self._run_database_tests(config, table_name, schema_name, run_config)
         return self.agent_workflow.complete_profile(
-            self.normalizer.normalize(raw_result),
+            profile,
             user_id=user_id,
             workspace_id=workspace_id,
+            config=run_config,
+            rule_violations=raw_result.get("rule_violations"),
+            hypothesis_tests=tests,
         )
+
+    def _run_database_tests(
+        self,
+        config: DatabaseConnectionConfig,
+        table_name: str,
+        schema_name: str | None,
+        run_config: ProfilingRunConfig,
+    ) -> list[StatisticalTestResult]:
+        """Each configured test pulls only the columns it needs, never the whole table."""
+        results: list[StatisticalTestResult] = []
+        for spec in run_config.tests:
+            try:
+                results.append(
+                    self.run_database_statistical_test(
+                        DatabaseStatisticalTestRequest(
+                            connection=config,
+                            schema_name=schema_name,
+                            table_name=table_name,
+                            test_type=spec.test_type.replace("-", "_"),
+                            x_column=spec.x_column,
+                            y_column=spec.y_column,
+                            value_column=spec.value_column,
+                            group_column=spec.group_column,
+                            alpha=spec.alpha,
+                        )
+                    )
+                )
+            except Exception:
+                # A test that cannot run must not fail the whole profiling run.
+                continue
+        return results
 
     def profile_database_sections(
         self,
@@ -506,15 +692,38 @@ def _safe_filename(value: str) -> str:
     return safe.strip("_") or "sheet"
 
 
-def _read_only_query(query: str) -> str:
-    cleaned = query.strip().rstrip(";")
-    normalized = cleaned.lower()
-    if not (normalized.startswith("select ") or normalized.startswith("with ")):
+def _read_only_query(query: str, database_type: str) -> str:
+    """Parse exactly one SQL read query instead of relying on keyword matching."""
+    try:
+        import sqlglot
+    except ImportError as exc:  # pragma: no cover - packaged production dependency
+        raise RuntimeError("SQL query validation requires sqlglot.") from exc
+
+    cleaned = query.strip()
+    if cleaned.endswith(";"):
+        cleaned = cleaned[:-1].rstrip()
+    if not cleaned or ";" in cleaned:
+        raise ValueError("Provide exactly one read-only SELECT query.")
+
+    dialect = "tsql" if database_type == "sql_server" else "postgres"
+    try:
+        statements = sqlglot.parse(cleaned, read=dialect)
+    except Exception as exc:
+        raise ValueError("The SQL query could not be parsed.") from exc
+    if len(statements) != 1:
+        raise ValueError("Provide exactly one read-only SELECT query.")
+
+    statement = statements[0]
+    if statement.key not in {"select", "union", "intersect", "except"}:
         raise ValueError("Only read-only SELECT queries are supported.")
-    blocked_tokens = [" insert ", " update ", " delete ", " drop ", " alter ", " create ", " truncate ", " merge "]
-    padded = f" {normalized} "
-    if any(token in padded for token in blocked_tokens):
-        raise ValueError("Query contains a statement that is not allowed for profiling preview.")
+
+    prohibited = {
+        "alter", "analyze", "attach", "call", "command", "copy", "create", "delete",
+        "detach", "drop", "execute", "grant", "insert", "into", "merge", "pragma",
+        "revoke", "set", "transaction", "truncate", "update", "use", "vacuum",
+    }
+    if any(node.key in prohibited for node in statement.walk()):
+        raise ValueError("Query contains an operation that is not allowed for profiling.")
     return cleaned
 
 

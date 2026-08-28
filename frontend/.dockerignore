@@ -1,0 +1,12 @@
+node_modules
+dist
+test-results
+playwright-report
+.next-playwright
+.next
+.next-dev
+.ai-log
+e2e
+scripts
+tsconfig.tsbuildinfo
+*.local-backup-*.json

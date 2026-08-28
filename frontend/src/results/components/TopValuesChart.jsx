@@ -2,8 +2,16 @@ import React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { compactLabel } from "../utils/chartData.js";
 
+/* Colours come from tokens.css the same way every other surface does. This
+ * chart used to paint its bars a teal (#0F766E) that appears nowhere else in
+ * the product, left over from an earlier palette. */
+const GRID = "var(--fd-border)";
+const BAR = "var(--fd-accent)";
+const CURSOR = "var(--fd-bg-hover)";
+const TICK = { fontSize: 11, fill: "var(--fd-text-subtle)" };
+
 export function TopValuesChart({ column, height = 220 }) {
-  if (!column?.top_values?.length) return <div className="chart-empty small">No categorical top values available.</div>;
+  if (!column?.top_values?.length) return <p className="detail-note">No categorical top values available.</p>;
   const data = column.top_values.map((item) => ({
     name: String(item.value),
     shortName: compactLabel(String(item.value), 16),
@@ -13,11 +21,11 @@ export function TopValuesChart({ column, height = 220 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout="vertical" margin={{ left: 14, right: 28, top: 8, bottom: 8 }}>
-        <CartesianGrid stroke="#f3f2f1" horizontal={false} />
-        <XAxis type="number" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-        <YAxis type="category" dataKey="shortName" width={112} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-        <Tooltip content={<TopValuesTooltip />} cursor={{ fill: "rgba(15, 118, 110, 0.08)" }} />
-        <Bar dataKey="count" fill="#0F766E" radius={[4, 4, 4, 4]} barSize={18} />
+        <CartesianGrid stroke={GRID} horizontal={false} />
+        <XAxis type="number" tick={TICK} axisLine={false} tickLine={false} />
+        <YAxis type="category" dataKey="shortName" width={112} tick={TICK} axisLine={false} tickLine={false} />
+        <Tooltip content={<TopValuesTooltip />} cursor={{ fill: CURSOR }} />
+        <Bar dataKey="count" fill={BAR} radius={[3, 3, 3, 3]} barSize={16} />
       </BarChart>
     </ResponsiveContainer>
   );

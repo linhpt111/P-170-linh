@@ -10,24 +10,25 @@ import struct
 from itertools import combinations
 from typing import Any
 
-from src.models.schemas import DatabaseConnectionConfig
+from src.models.schemas import DatabaseConnectionConfig, DataQualityRule
 from src.profiling.executors.common.detectors import detect_pii, detect_regex_patterns
 from src.profiling.executors.common.numeric_rules import (
     correlation_strength,
     iqr_bounds,
-    is_correlatable_numeric,
     is_continuous_numeric,
+    is_correlatable_numeric,
     should_include_top_values,
 )
 from src.profiling.executors.database.connection import build_connection_details, build_query_builder
 from src.profiling.metrics import MetricName
 from src.profiling.planner import ProfilePlan
+from src.profiling.quality_rules import RuleContext, build_violation_query, rule_key
 
 
 class DatabaseProfileExecutor:
     def __init__(self, config: DatabaseConnectionConfig) -> None:
         try:
-            from sqlalchemy import create_engine, text
+            from sqlalchemy import create_engine, event, text
         except ImportError as exc:
             raise RuntimeError(
                 "SQLAlchemy is required for database profiling. Install project dependencies first."
@@ -42,8 +43,100 @@ class DatabaseProfileExecutor:
             connect_args=connection_details.connect_args,
             pool_pre_ping=True,
         )
+        self._register_read_only_connection_guard(event)
         if config.type == "sql_server":
             self._register_sql_server_output_converters()
+
+    def _register_read_only_connection_guard(self, event: Any) -> None:
+        """Reject writable credentials and make PostgreSQL sessions read-only.
+
+        SQL parsing protects the query endpoint, while this guard protects all
+        database-profiling paths (table browse, preview, and metric pushdown).
+        The source database account should still be provisioned with SELECT-only
+        permissions; this is a fail-closed verification of that requirement.
+        """
+
+        @event.listens_for(self.engine, "connect")
+        def enforce_read_only(dbapi_connection: Any, _connection_record: Any) -> None:
+            cursor = dbapi_connection.cursor()
+            try:
+                if self.config.type == "postgresql":
+                    cursor.execute(
+                        """
+                        SELECT
+                            has_database_privilege(current_user, current_database(), 'CREATE')
+                            OR EXISTS (
+                                SELECT 1
+                                FROM pg_namespace AS namespace
+                                WHERE namespace.nspname NOT IN ('pg_catalog', 'information_schema')
+                                  AND has_schema_privilege(current_user, namespace.oid, 'CREATE')
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM pg_class AS relation
+                                JOIN pg_namespace AS namespace
+                                  ON namespace.oid = relation.relnamespace
+                                WHERE relation.relkind IN ('r', 'p', 'v', 'm', 'f')
+                                  AND namespace.nspname NOT IN ('pg_catalog', 'information_schema')
+                                  AND (
+                                      has_table_privilege(current_user, relation.oid, 'INSERT')
+                                      OR has_table_privilege(current_user, relation.oid, 'UPDATE')
+                                      OR has_table_privilege(current_user, relation.oid, 'DELETE')
+                                      OR has_table_privilege(current_user, relation.oid, 'TRUNCATE')
+                                  )
+                            )
+                        """
+                    )
+                    has_write_access = bool(cursor.fetchone()[0])
+                    if has_write_access:
+                        raise PermissionError(
+                            "Database credentials must be SELECT-only; writable PostgreSQL credentials are refused."
+                        )
+                    cursor.execute("SET default_transaction_read_only = on")
+                else:
+                    cursor.execute(
+                        """
+                        SELECT CASE WHEN
+                            HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'CREATE TABLE') = 1
+                            OR HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'ALTER') = 1
+                            OR EXISTS (
+                                SELECT 1
+                                FROM sys.schemas AS schema_name
+                                WHERE HAS_PERMS_BY_NAME(schema_name.name, 'SCHEMA', 'ALTER') = 1
+                            )
+                            OR EXISTS (
+                                SELECT 1
+                                FROM sys.tables AS object_table
+                                JOIN sys.schemas AS schema_name
+                                  ON schema_name.schema_id = object_table.schema_id
+                                WHERE
+                                    HAS_PERMS_BY_NAME(
+                                        QUOTENAME(schema_name.name) + '.' + QUOTENAME(object_table.name),
+                                        'OBJECT',
+                                        'INSERT'
+                                    ) = 1
+                                    OR HAS_PERMS_BY_NAME(
+                                        QUOTENAME(schema_name.name) + '.' + QUOTENAME(object_table.name),
+                                        'OBJECT',
+                                        'UPDATE'
+                                    ) = 1
+                                    OR HAS_PERMS_BY_NAME(
+                                        QUOTENAME(schema_name.name) + '.' + QUOTENAME(object_table.name),
+                                        'OBJECT',
+                                        'DELETE'
+                                    ) = 1
+                            )
+                        THEN 1 ELSE 0 END
+                        """
+                    )
+                    has_write_access = bool(cursor.fetchone()[0])
+                    if has_write_access:
+                        raise PermissionError(
+                            "Database credentials must be SELECT-only; writable SQL Server credentials are refused."
+                        )
+                dbapi_connection.commit()
+            finally:
+                cursor.close()
 
     def _register_sql_server_output_converters(self) -> None:
         try:
@@ -104,22 +197,42 @@ class DatabaseProfileExecutor:
         table_name: str,
         schema_name: str | None,
         plan: ProfilePlan,
+        rules: list[DataQualityRule] | None = None,
     ) -> dict[str, Any]:
         with self.engine.connect() as connection:
             row_count = connection.execute(
                 self.text(self.query_builder.row_count_query(table_name, schema_name))
             ).fetchone()[0]
             columns = [
-                self._profile_column(connection, table_name, schema_name, column_plan, row_count)
+                self._profile_column(
+                    connection,
+                    table_name,
+                    schema_name,
+                    column_plan,
+                    row_count,
+                    plan.top_values_limit,
+                )
                 for column_plan in plan.columns
             ]
-            correlations = self._profile_correlations(
+            correlations = (
+                self._profile_correlations(
+                    connection,
+                    table_name,
+                    schema_name,
+                    plan,
+                    columns,
+                    row_count,
+                )
+                if plan.correlation_enabled
+                else []
+            )
+            # Validation runs as pushdown too: the rows never leave the database.
+            rule_violations = self._evaluate_rules(
                 connection,
+                rules or [],
                 table_name,
                 schema_name,
-                plan,
                 columns,
-                row_count,
             )
 
         source_name = f"{schema_name}.{table_name}" if schema_name else table_name
@@ -129,9 +242,39 @@ class DatabaseProfileExecutor:
             "engine": self.config.type,
             "profile_mode": "database_pushdown",
             "row_count": row_count,
+            "total_row_count": row_count,
             "columns": columns,
             "correlations": correlations,
+            "rule_violations": rule_violations,
         }
+
+    def _evaluate_rules(
+        self,
+        connection: Any,
+        rules: list[DataQualityRule],
+        table_name: str,
+        schema_name: str | None,
+        columns: list[dict[str, Any]],
+    ) -> dict[str, int]:
+        if not rules:
+            return {}
+        context = RuleContext(
+            row_count=0,
+            table_reference=self.query_builder.table_reference(table_name, schema_name),
+            dialect=self.config.type,
+            all_column_names=[column["name"] for column in columns],
+        )
+        violations: dict[str, int] = {}
+        for rule in rules:
+            sql = build_violation_query(rule, context)
+            if sql is None:
+                continue
+            try:
+                value = connection.execute(self.text(sql)).fetchone()[0]
+            except Exception:
+                continue
+            violations[rule_key(rule)] = int(value or 0)
+        return violations
 
     def _profile_column(
         self,
@@ -140,6 +283,7 @@ class DatabaseProfileExecutor:
         schema_name: str | None,
         column_plan: Any,
         row_count: int,
+        top_values_limit: int = 5,
     ) -> dict[str, Any]:
         result: dict[str, Any] = {
             "name": column_plan.name,
@@ -152,7 +296,9 @@ class DatabaseProfileExecutor:
         self._add_count_metrics(connection, table_name, schema_name, column_plan, result, row_count)
         self._add_range_metrics(connection, table_name, schema_name, column_plan, result, row_count)
         self._add_pattern_metrics(connection, table_name, schema_name, column_plan, result)
-        self._add_value_samples(connection, table_name, schema_name, column_plan, result, row_count)
+        self._add_value_samples(
+            connection, table_name, schema_name, column_plan, result, row_count, top_values_limit
+        )
         return result
 
     def _add_count_metrics(
@@ -271,6 +417,7 @@ class DatabaseProfileExecutor:
         column_plan: Any,
         result: dict[str, Any],
         row_count: int,
+        top_values_limit: int = 5,
     ) -> None:
         if MetricName.SAMPLE_VALUES in column_plan.metrics:
             rows = connection.execute(
@@ -282,7 +429,11 @@ class DatabaseProfileExecutor:
 
         if MetricName.TOP_VALUES in column_plan.metrics and should_include_top_values(result, row_count):
             rows = connection.execute(
-                self.text(self.query_builder.top_values_query(table_name, column_plan.name, 5, schema_name))
+                self.text(
+                    self.query_builder.top_values_query(
+                        table_name, column_plan.name, top_values_limit, schema_name
+                    )
+                )
             ).fetchall()
             result["top_values"] = [{"value": row[0], "count": row[1]} for row in rows]
 

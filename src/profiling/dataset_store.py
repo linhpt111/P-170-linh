@@ -18,7 +18,7 @@ MAX_STORED_BYTES = 64 * 1024 * 1024
 
 
 def dataset_dir() -> Path:
-    path = agent_repository.database_path.parent / "datasets"
+    path = agent_repository.storage_path / "datasets"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

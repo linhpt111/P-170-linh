@@ -1,109 +1,186 @@
-import React from "react";
-import { CheckCircle2, FileSpreadsheet, FileText, FolderOpen, UploadCloud, X } from "lucide-react";
-import { PanelTitle } from "../shared/components.jsx";
+/* File and folder upload.
+ *
+ * Selected files stay visible until the analyst removes them, and adding more
+ * appends rather than replaces — picking a second folder after a first one is a
+ * normal thing to do, and losing the first would be surprising.
+ *
+ * Folder picking uses `webkitdirectory`, which every current browser supports
+ * under that prefixed name. The picker returns every file in the tree, so the
+ * non-tabular ones are filtered out here rather than failing at upload.
+ */
+
+import React, { useRef, useState } from "react";
+import {
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  Search,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import { EmptyState, InlineStatus, Panel, StatStrip } from "../shared/ui.jsx";
 import { formatBytes } from "../utils/formatters.js";
 
-const FILE_FORMATS = [
-  { id: "csv", label: "CSV", hint: "Single or multiple CSV files" },
-  { id: "excel", label: "Excel", hint: "Workbook with one or many sheets" },
-];
+const ACCEPTED = [".csv", ".xlsx"];
 
-export function FileUploadPanel({
-  files,
-  fileFormat,
-  switchFileFormat,
-  appendSelectedFiles,
-  setFilesForFormat,
-  previewSchema,
-  loading,
-}) {
-  const isCsv = fileFormat === "csv";
-  const selectedCount = Array.from(files || []).length;
-  const isPreviewing = loading === "Previewing schema";
+export function FileUploadPanel({ files = [], onFilesChange, onInspect, loading }) {
+  const folderInputRef = useRef(null);
+  const [skipped, setSkipped] = useState([]);
+  const [search, setSearch] = useState("");
+
+  const selected = Array.from(files || []);
+  const isInspecting = loading === "Inspecting sources";
+  const visible = selected.filter((file) => file.name.toLowerCase().includes(search.toLowerCase()));
+  const totalBytes = selected.reduce((total, file) => total + (file.size || 0), 0);
+
+  function addFiles(fileList) {
+    const incoming = Array.from(fileList || []);
+    const accepted = incoming.filter((file) => ACCEPTED.some((suffix) => file.name.toLowerCase().endsWith(suffix)));
+    const rejected = incoming.filter((file) => !accepted.includes(file));
+    setSkipped(rejected.map((file) => file.name).slice(0, 12));
+
+    const merged = [...selected];
+    accepted.forEach((file) => {
+      const exists = merged.some(
+        (item) =>
+          item.name === file.name && item.size === file.size && item.lastModified === file.lastModified,
+      );
+      if (!exists) merged.push(file);
+    });
+    onFilesChange?.(merged);
+  }
+
+  function removeFile(target) {
+    onFilesChange?.(selected.filter((file) => file !== target));
+  }
 
   return (
-    <section className="panel upload-flow-panel">
-      <PanelTitle title="Upload file" aside="Step 1: format, Step 2: browse, Step 3: profile" />
-      <div className="upload-format-grid">
-        {FILE_FORMATS.map((format) => (
-          <button
-            key={format.id}
-            className={`format-card ${fileFormat === format.id ? "selected" : ""}`}
-            onClick={() => switchFileFormat(format.id)}
-          >
-            {fileFormat === format.id && <CheckCircle2 className="selected-check" size={18} />}
-            <FolderOpen size={18} />
-            <strong>{format.label}</strong>
-            <small>{format.hint}</small>
-          </button>
-        ))}
-      </div>
-      <label className="dropzone">
-        <span className="dropzone-file-icon">
-          {isCsv ? <FileText size={30} /> : <FileSpreadsheet size={30} />}
-          <b>{isCsv ? "CSV" : "XLSX"}</b>
-        </span>
-        <UploadCloud size={28} />
-        <strong>Browse {isCsv ? "CSV" : "Excel"} files from your machine</strong>
-        <span>{isCsv ? "Select one or many CSV files." : "Select one or many Excel workbooks."}</span>
+    <Panel
+      title="Upload files or a folder"
+      description="CSV and Excel. Every selected file is profiled under the same configuration."
+      aside={selected.length ? `${selected.length} file(s)` : "nothing selected"}
+      className="upload-panel"
+    >
+      <div className="upload-dropzones">
+        <label className="dropzone">
+          <UploadCloud size={26} />
+          <strong>Choose files</strong>
+          <span>Select one or many CSV or Excel files.</span>
+          <input
+            type="file"
+            accept=".csv,.xlsx"
+            multiple
+            onChange={(event) => {
+              addFiles(event.target.files);
+              event.target.value = "";
+            }}
+          />
+        </label>
+
+        <button
+          className="dropzone as-button"
+          type="button"
+          onClick={() => folderInputRef.current?.click()}
+        >
+          <FolderOpen size={26} />
+          <strong>Choose a folder</strong>
+          <span>Every CSV and Excel file inside is added.</span>
+        </button>
+        {/* webkitdirectory is the only way to pick a directory from a browser. */}
         <input
+          ref={folderInputRef}
           type="file"
-          accept={isCsv ? ".csv" : ".xlsx"}
+          className="visually-hidden-input"
+          webkitdirectory=""
+          directory=""
           multiple
           onChange={(event) => {
-            appendSelectedFiles(event.target.files);
+            addFiles(event.target.files);
             event.target.value = "";
           }}
         />
-      </label>
-      <FileList files={files} onFilesChange={(nextFiles) => setFilesForFormat(fileFormat, nextFiles)} />
-      <div className="button-row align-right">
+      </div>
+
+      {skipped.length ? (
+        <InlineStatus tone="info">
+          Skipped {skipped.length} unsupported file(s): {skipped.join(", ")}
+        </InlineStatus>
+      ) : null}
+
+      {selected.length ? (
+        <>
+          <StatStrip
+            items={[
+              { label: "files", value: selected.length },
+              { label: "CSV", value: selected.filter((file) => file.name.toLowerCase().endsWith(".csv")).length },
+              { label: "Excel", value: selected.filter((file) => file.name.toLowerCase().endsWith(".xlsx")).length },
+              { label: "total", value: formatBytes(totalBytes) },
+            ]}
+          />
+
+          {selected.length > 8 ? (
+            <div className="toolbar">
+              <label className="inline-field">
+                <Search size={16} />
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Filter selected files"
+                  aria-label="Filter selected files"
+                />
+              </label>
+              <button className="link-button" type="button" onClick={() => onFilesChange?.([])}>
+                Remove all
+              </button>
+            </div>
+          ) : null}
+
+          <div className="file-list">
+            {visible.map((file) => (
+              <div className="file-row" key={`${file.webkitRelativePath || file.name}-${file.size}-${file.lastModified}`}>
+                <span className="file-name-with-icon">
+                  {file.name.toLowerCase().endsWith(".xlsx") ? <FileSpreadsheet size={16} /> : <FileText size={16} />}
+                  <span>
+                    <b>{file.name}</b>
+                    {file.webkitRelativePath ? <small>{file.webkitRelativePath}</small> : null}
+                  </span>
+                </span>
+                <span>{formatBytes(file.size)}</span>
+                <button
+                  className="file-remove-button"
+                  type="button"
+                  onClick={() => removeFile(file)}
+                  aria-label={`Remove ${file.name}`}
+                  title={`Remove ${file.name}`}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <EmptyState
+          icon={FileText}
+          size="compact"
+          title="No files selected"
+          description="Files stay listed here until you remove them, so you can build the set before inspecting."
+        />
+      )}
+
+      <div className="step-actions">
         <button
           className="primary-button"
           type="button"
-          disabled={!selectedCount || isPreviewing}
-          onClick={() => previewSchema()}
+          disabled={!selected.length || isInspecting}
+          onClick={onInspect}
         >
-          {isPreviewing ? "Previewing..." : "Preview schema"}
+          {isInspecting ? "Inspecting..." : `Inspect ${selected.length || ""} source(s)`}
         </button>
+        <small className="helper-text">
+          Inspection reads schema, row and column counts, sample rows, and detects sensitive columns.
+        </small>
       </div>
-    </section>
-  );
-}
-
-function FileList({ files, onFilesChange }) {
-  const selected = Array.from(files || []);
-  if (!selected.length) {
-    return (
-      <div className="file-list-empty">
-        <FileText size={18} />
-        <span>
-          <strong>No files selected yet</strong>
-          <small>Browse files above to add sources.</small>
-        </span>
-      </div>
-    );
-  }
-
-  function removeFile(indexToRemove) {
-    const remaining = selected.filter((_, index) => index !== indexToRemove);
-    onFilesChange(remaining);
-  }
-
-  return (
-    <div className="file-list">
-      {selected.map((file, index) => (
-        <div className="file-row" key={`${file.name}-${file.size}`}>
-          <span className="file-name-with-icon">
-            {file.name.toLowerCase().endsWith(".xlsx") ? <FileSpreadsheet size={16} /> : <FileText size={16} />}
-            {file.name}
-          </span>
-          <span>{formatBytes(file.size)}</span>
-          <button className="file-remove-button" type="button" onClick={() => removeFile(index)} aria-label={`Remove ${file.name}`}>
-            <X size={15} />
-          </button>
-        </div>
-      ))}
-    </div>
+    </Panel>
   );
 }

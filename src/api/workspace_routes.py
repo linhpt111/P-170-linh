@@ -240,7 +240,7 @@ async def export_report_pdf(run_id: str, request: ReportPdfExportRequest) -> Wor
         raise HTTPException(status_code=500, detail=f"Could not render the PDF: {exc}") from exc
 
     artifact_id = f"art_{uuid4().hex[:12]}"
-    target_directory = agent_repository.database_path.parent / "artifacts"
+    target_directory = agent_repository.storage_path / "artifacts"
     target_directory.mkdir(parents=True, exist_ok=True)
     file_path = target_directory / f"{artifact_id}.pdf"
     file_path.write_bytes(pdf_bytes)

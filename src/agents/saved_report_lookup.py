@@ -9,10 +9,10 @@ route-level keyword branches.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import json
 import re
 import unicodedata
+from dataclasses import dataclass, field
 
 from src.models.schemas import ColumnProfile, ProfileReportRecord
 
@@ -145,24 +145,130 @@ class SavedReportLookupService:
         )
 
     def get_pii(self, record: ProfileReportRecord) -> SavedReportEvidence:
+        """PII classifications and the masking each column carries.
+
+        Reports the policy, never a raw value: the stored report is already masked,
+        and the masking column tells the agent what it must not try to reconstruct.
+        """
+        summary = record.report.pii_summary
         pii_columns = [column for column in record.report.columns if column.pii_detection]
-        if not pii_columns:
+        if not pii_columns and not summary.detected_columns:
             return SavedReportEvidence(
                 intent="pii",
                 title=f"PII detections in saved report '{record.source_name}'",
                 facts=["No PII detections were stored in this report."],
                 status="not_found",
             )
+
+        masking_by_column = {policy.column: policy for policy in summary.policies}
         facts = []
-        for column in pii_columns[:10]:
+        for column in pii_columns[:20]:
             detections = "; ".join(
                 f"{item.pii_type} ({item.confidence:.0%})" for item in column.pii_detection
             )
-            facts.append(f"{column.name}: {detections}")
+            policy = masking_by_column.get(column.name)
+            masking = policy.masking if policy else "not set"
+            decided_by = policy.decided_by if policy else "auto"
+            facts.append(
+                f"{column.name}: {detections}; masking={masking}; decided_by={decided_by}"
+            )
+        if summary.unmasked_pii_columns:
+            facts.append(
+                "Unmasked sensitive columns needing review: "
+                + ", ".join(summary.unmasked_pii_columns[:10])
+            )
+        facts.append(
+            f"Masked columns: {len(summary.masked_columns)}; "
+            f"masked values in this report: {summary.masked_value_count}."
+        )
         return SavedReportEvidence(
             intent="pii",
             title=f"PII detections in saved report '{record.source_name}'",
             facts=facts,
+        )
+
+    def get_validations(self, record: ProfileReportRecord) -> SavedReportEvidence:
+        """Outcome of each data quality and validation rule configured for the run."""
+        validations = record.report.validations
+        if not validations:
+            return SavedReportEvidence(
+                intent="validations",
+                title=f"Validation results for '{record.source_name}'",
+                facts=["No validation rules were configured for this run."],
+                status="not_found",
+            )
+        summary = record.report.validation_summary
+        facts = [
+            f"{summary.passed} passed, {summary.failed} failed, "
+            f"{summary.skipped} skipped, {summary.errored} errored out of {summary.total}."
+        ]
+        facts.extend(
+            f"{item.rule_type} on {item.column or 'source'}: {item.status} - {item.message}"
+            for item in validations[:30]
+        )
+        return SavedReportEvidence(
+            intent="validations",
+            title=f"Validation results for '{record.source_name}'",
+            facts=facts,
+        )
+
+    def get_hypothesis_tests(self, record: ProfileReportRecord) -> SavedReportEvidence:
+        """Statistical tests that ran with this profiling run."""
+        tests = record.report.hypothesis_tests
+        if not tests:
+            return SavedReportEvidence(
+                intent="hypothesis_tests",
+                title=f"Hypothesis tests for '{record.source_name}'",
+                facts=["No hypothesis tests were run with this report."],
+                status="not_found",
+            )
+        facts = [
+            f"{test.test_type} on {', '.join(test.columns)}: "
+            f"statistic={test.statistic}, p={test.p_value}, alpha={test.alpha}, "
+            f"significant={test.significant}. {test.interpretation}"
+            for test in tests[:20]
+        ]
+        return SavedReportEvidence(
+            intent="hypothesis_tests",
+            title=f"Hypothesis tests for '{record.source_name}'",
+            facts=facts,
+        )
+
+    def get_cleaning_recommendations(self, record: ProfileReportRecord) -> SavedReportEvidence:
+        """Suggested cleaning actions. These are proposals; nothing was applied."""
+        recommendations = record.report.cleaning_recommendations
+        if not recommendations:
+            return SavedReportEvidence(
+                intent="cleaning",
+                title=f"Cleaning recommendations for '{record.source_name}'",
+                facts=["No cleaning recommendations were generated for this report."],
+                status="not_found",
+            )
+        facts = [
+            f"[{item.severity}] {item.column or 'dataset'}: {item.issue} -> {item.action}"
+            for item in recommendations[:25]
+        ]
+        facts.append("None of these were applied; the source data is unchanged.")
+        return SavedReportEvidence(
+            intent="cleaning",
+            title=f"Cleaning recommendations for '{record.source_name}'",
+            facts=facts,
+        )
+
+    def get_agent_insights(self, record: ProfileReportRecord) -> SavedReportEvidence:
+        """The explanations generated when the report was produced."""
+        insights = record.report.agent_insights
+        if not insights:
+            return SavedReportEvidence(
+                intent="insights",
+                title=f"Insights for '{record.source_name}'",
+                facts=["No stored insights for this report."],
+                status="not_found",
+            )
+        return SavedReportEvidence(
+            intent="insights",
+            title=f"Insights for '{record.source_name}'",
+            facts=[f"{item.title}: {item.detail}" for item in insights[:15]],
         )
 
     def get_correlations(self, record: ProfileReportRecord) -> SavedReportEvidence:

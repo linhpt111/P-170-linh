@@ -27,7 +27,6 @@ export function WorkspacesView({
   selectedFolderId,
   onSelectFolder,
   onOpenWorkspace,
-  onCloseWorkspace,
   onCreateWorkspace,
   onUpdateWorkspace,
   onDeleteWorkspace,

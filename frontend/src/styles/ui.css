@@ -475,6 +475,21 @@
   text-align: right;
 }
 
+/* Cell helpers. Dashboard already asked for these by name; nothing defined
+ * them, so its "truncating" cells were pushing the table wide instead. */
+.ui-truncate {
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-nowrap {
+  white-space: nowrap;
+}
+
 .ui-visually-hidden {
   position: absolute;
   width: 1px;

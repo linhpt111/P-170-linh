@@ -65,6 +65,16 @@ def build_report_pdf(report: ProfileResult, generated_for: str = "") -> bytes:
     story.extend(_findings_table(report, styles))
     story.append(Spacer(1, 6 * mm))
     story.extend(_correlations_table(report, styles))
+    story.append(PageBreak())
+    story.extend(_pii_table(report, styles))
+    story.append(Spacer(1, 6 * mm))
+    story.extend(_validation_table(report, styles))
+    story.append(Spacer(1, 6 * mm))
+    story.extend(_tests_table(report, styles))
+    story.append(Spacer(1, 6 * mm))
+    story.extend(_cleaning_table(report, styles))
+    story.append(Spacer(1, 6 * mm))
+    story.extend(_insights_block(report, styles))
 
     document.build(story, onLaterPages=_page_footer, onFirstPage=_page_footer)
     return buffer.getvalue()
@@ -244,6 +254,162 @@ def _correlations_table(report: ProfileResult, styles: dict[str, ParagraphStyle]
     return [
         KeepTogether([Paragraph(f"Correlations ({report.profile_metadata.correlation_method})", styles["section"]), table])
     ]
+
+
+def _pii_table(report: ProfileResult, styles: dict[str, ParagraphStyle]) -> list[object]:
+    """Sensitive columns and the masking each one carries.
+
+    The export inherits the masking already applied to the report, so this table
+    states policy, never a value. An unmasked column is called out because the
+    exported file travels further than the screen it came from.
+    """
+    summary = report.pii_summary
+    if not summary.policies:
+        return [
+            Paragraph("PII and masking", styles["section"]),
+            Paragraph(
+                "PII detection was disabled for this run."
+                if not summary.masking_enabled and not summary.detected_columns
+                else "No sensitive column was detected or marked in this dataset.",
+                styles["note"],
+            ),
+        ]
+
+    rows: list[list[object]] = [
+        [Paragraph(f"<b>{text}</b>", styles["cell"]) for text in ("Column", "Classified as", "Confidence", "Masking", "Decided by")]
+    ]
+    for policy in summary.policies[:60]:
+        rows.append(
+            [
+                Paragraph(_escape(policy.column), styles["cell"]),
+                Paragraph(_escape(policy.pii_type or ("sensitive" if policy.is_pii else "not sensitive")), styles["cell"]),
+                Paragraph(f"{policy.confidence:.0%}" if policy.confidence else "-", styles["cell"]),
+                Paragraph(_escape(policy.masking), styles["cell"]),
+                Paragraph(_escape(policy.decided_by), styles["cell"]),
+            ]
+        )
+    table = Table(rows, repeatRows=1, hAlign="LEFT", colWidths=[60 * mm, 50 * mm, 25 * mm, 30 * mm, 30 * mm])
+    table.setStyle(_grid_style(len(rows)))
+
+    story: list[object] = [
+        Paragraph(f"PII and masking ({len(summary.masked_columns)} masked)", styles["section"]),
+        table,
+    ]
+    if summary.unmasked_pii_columns:
+        story.append(
+            Paragraph(
+                "Warning: these sensitive columns are exported unmasked: "
+                f"{_escape(', '.join(summary.unmasked_pii_columns))}.",
+                styles["note"],
+            )
+        )
+    return story
+
+
+def _validation_table(report: ProfileResult, styles: dict[str, ParagraphStyle]) -> list[object]:
+    if not report.validations:
+        return [
+            Paragraph("Validation results", styles["section"]),
+            Paragraph("No data quality rules were configured for this run.", styles["note"]),
+        ]
+
+    rows: list[list[object]] = [
+        [Paragraph(f"<b>{text}</b>", styles["cell"]) for text in ("Status", "Rule", "Column", "Expected", "Observed")]
+    ]
+    for item in report.validations[:60]:
+        colour = SEVERITY_COLORS.get("critical" if item.status == "failed" else "info", MUTED)
+        rows.append(
+            [
+                Paragraph(f'<font color="{colour.hexval()}"><b>{_escape(item.status)}</b></font>', styles["cell"]),
+                Paragraph(_escape(item.rule_type.replace("_", " ")), styles["cell"]),
+                Paragraph(_escape(item.column or "whole source"), styles["cell"]),
+                Paragraph(_escape(item.expected or "-"), styles["cell"]),
+                Paragraph(_escape(item.observed or "-"), styles["cell"]),
+            ]
+        )
+    table = Table(rows, repeatRows=1, hAlign="LEFT", colWidths=[22 * mm, 45 * mm, 45 * mm, 60 * mm, 55 * mm])
+    table.setStyle(_grid_style(len(rows)))
+
+    summary = report.validation_summary
+    return [
+        Paragraph(
+            f"Validation results ({summary.passed} passed, {summary.failed} failed, {summary.skipped} skipped)",
+            styles["section"],
+        ),
+        table,
+    ]
+
+
+def _tests_table(report: ProfileResult, styles: dict[str, ParagraphStyle]) -> list[object]:
+    if not report.hypothesis_tests:
+        return [
+            Paragraph("Hypothesis tests", styles["section"]),
+            Paragraph("No statistical tests were run with this profile.", styles["note"]),
+        ]
+
+    rows: list[list[object]] = [
+        [Paragraph(f"<b>{text}</b>", styles["cell"]) for text in ("Test", "Columns", "Statistic", "p-value", "Significant", "Interpretation")]
+    ]
+    for test in report.hypothesis_tests[:30]:
+        rows.append(
+            [
+                Paragraph(_escape(test.test_type.replace("_", " ")), styles["cell"]),
+                Paragraph(_escape(", ".join(test.columns)), styles["cell"]),
+                Paragraph(_number(test.statistic), styles["cell"]),
+                Paragraph(_number(test.p_value), styles["cell"]),
+                Paragraph("yes" if test.significant else "no", styles["cell"]),
+                Paragraph(_escape(test.interpretation), styles["cell"]),
+            ]
+        )
+    table = Table(rows, repeatRows=1, hAlign="LEFT", colWidths=[38 * mm, 45 * mm, 24 * mm, 24 * mm, 20 * mm, 118 * mm])
+    table.setStyle(_grid_style(len(rows)))
+    return [Paragraph(f"Hypothesis tests ({len(report.hypothesis_tests)})", styles["section"]), table]
+
+
+def _cleaning_table(report: ProfileResult, styles: dict[str, ParagraphStyle]) -> list[object]:
+    if not report.cleaning_recommendations:
+        return []
+
+    rows: list[list[object]] = [
+        [Paragraph(f"<b>{text}</b>", styles["cell"]) for text in ("Severity", "Column", "Issue", "Recommended action")]
+    ]
+    for item in report.cleaning_recommendations[:40]:
+        colour = SEVERITY_COLORS.get(item.severity, MUTED)
+        rows.append(
+            [
+                Paragraph(f'<font color="{colour.hexval()}"><b>{_escape(item.severity)}</b></font>', styles["cell"]),
+                Paragraph(_escape(item.column or "dataset"), styles["cell"]),
+                Paragraph(_escape(item.issue), styles["cell"]),
+                Paragraph(_escape(item.action), styles["cell"]),
+            ]
+        )
+    table = Table(rows, repeatRows=1, hAlign="LEFT", colWidths=[22 * mm, 40 * mm, 100 * mm, 107 * mm])
+    table.setStyle(_grid_style(len(rows)))
+    return [
+        Paragraph(f"Cleaning recommendations ({len(report.cleaning_recommendations)})", styles["section"]),
+        table,
+        Paragraph("These are proposals. No source data was modified by this platform.", styles["note"]),
+    ]
+
+
+def _insights_block(report: ProfileResult, styles: dict[str, ParagraphStyle]) -> list[object]:
+    story: list[object] = []
+    if report.agent_insights:
+        story.append(Paragraph("Agent insights", styles["section"]))
+        for insight in report.agent_insights[:12]:
+            story.append(Paragraph(f"<b>{_escape(insight.title)}</b>: {_escape(insight.detail)}", styles["note"]))
+    if report.hitl_summary:
+        story.append(Spacer(1, 3 * mm))
+        story.append(
+            Paragraph(
+                "Human review: "
+                f"{report.hitl_summary.get('pending', 0)} pending, "
+                f"{report.hitl_summary.get('approved', 0)} approved, "
+                f"{report.hitl_summary.get('rejected', 0)} rejected.",
+                styles["note"],
+            )
+        )
+    return story
 
 
 def _grid_style(row_count: int) -> TableStyle:

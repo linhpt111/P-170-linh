@@ -6,6 +6,7 @@ import {
   Loader2,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
 } from "lucide-react";
 
 export function Sidebar({
@@ -82,6 +83,17 @@ export function Sidebar({
           <span>All workspaces</span>
         </button>
       </section>
+      <nav className="nav-list sidebar-global-nav" aria-label="Account">
+        <button
+          className={`nav-item ${activeView === "settings" ? "active" : ""}`}
+          type="button"
+          onClick={() => setActiveView("settings")}
+          title={collapsed ? "Settings" : undefined}
+        >
+          <Settings size={18} />
+          <span>Settings</span>
+        </button>
+      </nav>
       <div className="sidebar-status">
         {loading ? <Loader2 className="spin" size={16} /> : <CheckCircle2 size={16} />}
         <span>{loading || "Ready"}</span>

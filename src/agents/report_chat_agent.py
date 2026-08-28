@@ -143,6 +143,46 @@ class SavedReportToolCallingAgent:
             )
 
         @tool
+        def get_validations() -> str:
+            """Get data quality and validation rule results for the selected report."""
+
+            started = perf_counter()
+            return tool_payload("get_validations", self.lookup_service.get_validations(record), started)
+
+        @tool
+        def get_hypothesis_tests() -> str:
+            """Get statistical/hypothesis test results stored with the selected report."""
+
+            started = perf_counter()
+            return tool_payload(
+                "get_hypothesis_tests",
+                self.lookup_service.get_hypothesis_tests(record),
+                started,
+            )
+
+        @tool
+        def get_cleaning_recommendations() -> str:
+            """Get suggested data cleaning actions. These are proposals, never applied."""
+
+            started = perf_counter()
+            return tool_payload(
+                "get_cleaning_recommendations",
+                self.lookup_service.get_cleaning_recommendations(record),
+                started,
+            )
+
+        @tool
+        def get_agent_insights() -> str:
+            """Get the stored explanations of what this report shows."""
+
+            started = perf_counter()
+            return tool_payload(
+                "get_agent_insights",
+                self.lookup_service.get_agent_insights(record),
+                started,
+            )
+
+        @tool
         def get_full_report() -> str:
             """Get a broad saved-report summary with column metrics and findings."""
 
@@ -159,6 +199,10 @@ class SavedReportToolCallingAgent:
             get_pii,
             get_correlations,
             get_cardinality,
+            get_validations,
+            get_hypothesis_tests,
+            get_cleaning_recommendations,
+            get_agent_insights,
             get_full_report,
         ]
 
@@ -283,10 +327,18 @@ def _system_prompt() -> str:
         "You must call the most specific saved-report evidence tool before answering. "
         "Use get_schema for schema/columns/types, get_nulls for missing values, "
         "get_categorical_columns for category column lists, get_distribution for top values, "
-        "get_findings for quality findings, get_pii for sensitive data, "
+        "get_findings for quality findings, get_pii for sensitive data and masking status, "
+        "get_validations for data quality rule outcomes, get_hypothesis_tests for statistical tests, "
+        "get_cleaning_recommendations for suggested fixes, get_agent_insights for stored explanations, "
         "get_correlations for relationships, get_cardinality for distinct counts, "
         "get_report_overview for row/column/quality summaries, and get_full_report for broad summary questions. "
         "Use only facts returned by tools. Do not invent values, columns, metrics, or findings. "
-        "If a tool returns status not_found or an empty facts list, say the saved report does not contain evidence. "
+        "If a tool returns status not_found or an empty facts list, say the saved report does not contain evidence.\n"
+        "Sensitive data rule: values in this report are already masked. Never print, guess, reconstruct, "
+        "or partially reveal a masked value, and never help anyone undo a hash or token. You may name a "
+        "sensitive column, state its PII type, its masking behaviour, and its metrics. If asked for the "
+        "underlying values, say they are masked by policy and point to the HITL review as the way to change it.\n"
+        "Cleaning rule: cleaning actions are recommendations only. Never claim data was changed; the source "
+        "is never modified by this platform.\n"
         "Reply in the same language as the user when possible. Keep answers concise and readable."
     )

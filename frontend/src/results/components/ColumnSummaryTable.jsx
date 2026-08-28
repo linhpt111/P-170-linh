@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
-import { AlertTriangle, ArrowDownAZ, CheckCircle2, Search, Table2 } from "lucide-react";
+import { CheckCircle2, Search, Table2 } from "lucide-react";
 import { SeverityLegend } from "./SeverityLegend.jsx";
+import { Badge, DataTable, EmptyState, Panel } from "../../shared/ui.jsx";
 import { formatMaybeNumber, formatPercentValue, getWorstSeverity } from "../utils/reportMetrics.js";
 import { useFilteredColumns } from "../hooks/useReportSelection.js";
 
@@ -18,7 +19,11 @@ export function ColumnSummaryTable({
   const visibleColumns = useFilteredColumns(columns, findingsByColumn, filters, sort);
 
   if (!columns?.length) {
-    return <div className="report-empty-state">No column profiling result yet.</div>;
+    return (
+      <Panel title="Column summary">
+        <EmptyState size="flush" description="No column profiling result yet." />
+      </Panel>
+    );
   }
 
   function updateFilter(key, value) {
@@ -33,14 +38,11 @@ export function ColumnSummaryTable({
   }
 
   return (
-    <section className="panel column-summary-panel">
-      <div className="report-card-title split">
-        <div>
-          <h3>Column summary</h3>
-          <span>{visibleColumns.length} of {columns.length} columns</span>
-        </div>
-        <SeverityLegend />
-      </div>
+    <Panel
+      title="Column summary"
+      aside={`${visibleColumns.length} of ${columns.length} columns`}
+      actions={<SeverityLegend />}
+    >
       <div className="report-table-toolbar">
         <label className="search-box compact">
           <Search size={15} />
@@ -48,6 +50,7 @@ export function ColumnSummaryTable({
             value={filters.search || ""}
             onChange={(event) => updateFilter("search", event.target.value)}
             placeholder="Search column"
+            aria-label="Search columns"
           />
         </label>
         <label className="compact-select">
@@ -68,55 +71,58 @@ export function ColumnSummaryTable({
           </select>
         </label>
       </div>
-      <div className="table-wrap report-column-table-wrap">
-        <table className="profile-table report-column-table">
-          <thead>
-            <tr>
+      <div className="report-column-table-wrap">
+        <DataTable
+          className="report-column-table"
+          minWidth={750}
+          caption="Profiled columns"
+          head={(
+            <>
               <SortableHeader label="Column" sortKey="name" sort={sort} onSort={updateSort} />
               <SortableHeader label="Type" sortKey="data_type" sort={sort} onSort={updateSort} />
               <SortableHeader label="Missing %" sortKey="null_ratio" sort={sort} onSort={updateSort} />
               <SortableHeader label="Distinct %" sortKey="distinct_ratio" sort={sort} onSort={updateSort} />
               <SortableHeader label="Min" sortKey="min" sort={sort} onSort={updateSort} />
               <SortableHeader label="Max" sortKey="max" sort={sort} onSort={updateSort} />
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleColumns.length ? visibleColumns.map((column) => {
-              const columnFindings = findingsByColumn.get(column.name) || [];
-              const selected = selectedColumn?.name === column.name;
-              return (
-                <tr
-                  key={column.name}
-                  className={selected ? "selected-row" : ""}
-                  onClick={() => setSelectedColumnName(column.name)}
-                >
-                  <td><span className="column-name" title={column.name}><Table2 size={15} /> {column.name}</span></td>
-                  <td><span className="type-pill" title={column.data_type}>{column.data_type || "-"}</span></td>
-                  <td><MetricBar value={column.null_ratio} tone="warn" /></td>
-                  <td><MetricBar value={column.distinct_ratio} tone="info" /></td>
-                  <td title={String(column.min ?? "-")}>{formatMaybeNumber(column.min)}</td>
-                  <td title={String(column.max ?? "-")}>{formatMaybeNumber(column.max)}</td>
-                  <td><IssueSummary findings={columnFindings} /></td>
-                </tr>
-              );
-            }) : (
-              <tr><td colSpan={7} className="empty-cell">No columns match the current filters.</td></tr>
-            )}
-          </tbody>
-        </table>
+              <th scope="col">Status</th>
+            </>
+          )}
+        >
+          {visibleColumns.length ? visibleColumns.map((column) => {
+            const columnFindings = findingsByColumn.get(column.name) || [];
+            const selected = selectedColumn?.name === column.name;
+            return (
+              <tr
+                key={column.name}
+                className={selected ? "selected-row" : ""}
+                onClick={() => setSelectedColumnName(column.name)}
+              >
+                <td><span className="column-name" title={column.name}><Table2 size={14} /> {column.name}</span></td>
+                <td><Badge title={column.data_type}>{column.data_type || "-"}</Badge></td>
+                <td><MetricBar value={column.null_ratio} tone="warn" /></td>
+                <td><MetricBar value={column.distinct_ratio} tone="info" /></td>
+                <td title={String(column.min ?? "-")}>{formatMaybeNumber(column.min)}</td>
+                <td title={String(column.max ?? "-")}>{formatMaybeNumber(column.max)}</td>
+                <td><IssueSummary findings={columnFindings} /></td>
+              </tr>
+            );
+          }) : (
+            <tr><td colSpan={7} className="empty-cell">No columns match the current filters.</td></tr>
+          )}
+        </DataTable>
       </div>
-    </section>
+    </Panel>
   );
 }
 
 function SortableHeader({ label, sortKey, sort, onSort }) {
   const active = sort.key === sortKey;
+  const direction = active ? (sort.direction === "desc" ? "descending" : "ascending") : "none";
   return (
-    <th>
+    <th scope="col" aria-sort={direction}>
       <button className={`sort-header ${active ? "active" : ""}`} type="button" onClick={() => onSort(sortKey)}>
         {label}
-        <ArrowDownAZ size={13} />
+        <i className="sort-caret" aria-hidden="true" />
       </button>
     </th>
   );
@@ -135,12 +141,11 @@ function MetricBar({ value, tone }) {
 function IssueSummary({ findings }) {
   const severity = getWorstSeverity(findings);
   if (severity === "ok") {
-    return <span className="ok-mark" title="Healthy: no profiling findings"><CheckCircle2 size={15} /> Healthy</span>;
+    return <Badge tone="success" icon={CheckCircle2} title="Healthy: no profiling findings">Healthy</Badge>;
   }
   return (
-    <span className={`issue-summary ${severity}`} title={findings.map((finding) => finding.message).join("\n")}>
-      <AlertTriangle size={14} />
+    <Badge tone={severity} title={findings.map((finding) => finding.message).join("\n")}>
       {severity} ({findings.length})
-    </span>
+    </Badge>
   );
 }

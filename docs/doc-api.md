@@ -1,31 +1,153 @@
-﻿# Ghi chÃº API backend vÃ  lá»—i Preview schema
+# Backend API
 
-TÃ i liá»‡u nÃ y ghi láº¡i API backend theo commit lÃ m viá»‡c trÆ°á»›c Ä‘Ã³, nguyÃªn nhÃ¢n lá»—i hiá»‡n táº¡i khi báº¥m **Preview schema**, pháº§n Ä‘Ã£ sá»­a, vÃ  báº±ng chá»©ng kiá»ƒm tra.
+Every route below is mounted under `/api/v1`. `GET /health` sits outside the prefix.
 
-## Commit dÃ¹ng Ä‘á»ƒ Ä‘á»‘i chiáº¿u
+The API is additive against the previous build: every route that existed before is
+still here with the same contract. The new ones sit alongside them.
 
-Commit Ä‘Æ°á»£c dÃ¹ng Ä‘á»ƒ review láº¡i backend:
+## The unified profiling run
 
-```text
-daabdb9 complete profiling agent updates
-```
-
-Commit nÃ y lÃ  láº§n push gáº§n trÆ°á»›c báº£n UI má»›i. á»ž commit nÃ y, flow preview file CSV khÃ´ng dÃ¹ng endpoint batch `/profile/files/preview`. Flow Ä‘Ãºng lÃ  gá»i láº§n lÆ°á»£t:
+Upload and database profiling take the same `ProfilingRunConfig` and produce the
+same `ProfileResult`. These two endpoints are the intended entry point.
 
 ```text
-POST /api/v1/profile/file/schema
-POST /api/v1/profile/file/preview
+POST /profile/run/files        multipart: files[], config, targets, user_id, workspace_id
+POST /profile/run/database     json: DatabaseRunRequest
 ```
 
-## ToÃ n bá»™ API backend á»Ÿ commit `daabdb9`
+`config` is a JSON `ProfilingRunConfig`:
 
-CÃ¡c route dÆ°á»›i Ä‘Ã¢y Ä‘á»u náº±m dÆ°á»›i prefix:
+```json
+{
+  "columns": ["customer_id", "email", "region"],
+  "metrics": ["null_analysis", "distinct_analysis", "basic_statistics", "pii_detection"],
+  "sections": ["schema", "columns", "findings", "validations", "pii"],
+  "rules": [
+    { "id": "r1", "rule_type": "not_null", "column": "email", "severity": "critical" },
+    { "id": "r2", "rule_type": "accepted_values", "column": "region", "params": { "values": ["north", "south"] } }
+  ],
+  "tests": [
+    { "test_type": "one_way_anova", "value_column": "age", "group_column": "region", "alpha": 0.05 }
+  ],
+  "pii_policies": [
+    { "column": "email", "is_pii": true, "pii_type": "email", "masking": "redact", "decided_by": "user" }
+  ],
+  "pii_detection_enabled": true,
+  "pii_masking_enabled": true,
+  "options": {
+    "sampling_enabled": false,
+    "sample_size": 10000,
+    "null_warning_threshold": 0.1,
+    "outlier_method": "iqr",
+    "correlation_enabled": true,
+    "top_values_limit": 5,
+    "pattern_detection": true
+  }
+}
+```
+
+`targets` scopes a config to one source, which is how per-file column selection is
+sent. Each entry is a `ProfilingScopeTarget` — `kind` (`file`, `excel_sheet`,
+`table`, `query`), `name`, optional `schema_name`/`table_name`/`query`, and its own
+`config`. A target without a config inherits the run-level one.
+
+`DatabaseRunRequest` carries either an inline `connection` or a saved
+`connection_id` (plus `password` when the secret was not stored), the `targets`,
+and the shared `config`.
+
+Both return a `ProfileCollectionResult` whose `sources` are full `ProfileResult`
+objects, each already saved as a report.
+
+## What a report contains
+
+`ProfileResult` keeps every field it had, and adds:
+
+| Field | Meaning |
+| --- | --- |
+| `pii_summary` | Detected columns, masked columns, columns left raw, and the policy behind each |
+| `validations` / `validation_summary` | Per-rule outcome and the pass/fail/skip counts |
+| `hypothesis_tests` | Statistical tests run with the profile |
+| `cleaning_recommendations` | Suggested fixes. Never applied; `applied` is always false |
+| `agent_insights` | Plain-language reading of the numbers |
+| `hitl_summary` | Pending/approved/rejected review counts |
+| `run_config` | The configuration this run executed |
+
+## PII detection and masking
 
 ```text
-/api/v1
+GET  /pii/strategies                masking behaviours and the default per PII category
+POST /pii/detect/file               multipart: file -> PiiDetectionResult
+POST /pii/detect/database           json: connection + table -> PiiDetectionResult
+POST /pii/preview                   json: policies + rows -> masked rows and samples
 ```
 
-### Agent vÃ  conversation
+Masking strategies: `none`, `partial`, `full`, `redact`, `hash`, `tokenize`.
+`hash` and `tokenize` are deterministic, so equal values stay equal and can still
+be joined on without exposing the value.
+
+Detection returns a `recommended_masking` per column; a reviewer may change both
+the classification and the masking. `is_pii: false` is an explicit clearance and
+keeps the column readable.
+
+Masking applies to what is *shown* — report previews, exports, traces, HITL
+evidence and agent answers. Source data is never rewritten.
+
+## Configuration catalogs
+
+```text
+GET  /profiling/catalog             metric groups, rule types, sections, masking strategies, tests
+GET  /profiling/rules/suggest       ?run_id&user_id -> starter rules derived from a previous run
+```
+
+The UI builds its pickers from `/profiling/catalog` rather than holding a second
+copy of these definitions.
+
+## Statistical test eligibility
+
+```text
+POST /analysis/test-eligibility/file        multipart: file
+POST /analysis/test-eligibility/database    json: connection + table
+POST /analysis/test-eligibility/columns     json: columns + distinct_counts
+```
+
+Each test reports, per role, the columns that satisfy it. A numeric-only role
+never lists a category, a grouping role never lists a per-row identifier or a
+continuous measure, and a test with no eligible column comes back
+`runnable: false` with the reason.
+
+## Saved database connections
+
+```text
+GET    /connections                      ?user_id
+GET    /connections/capabilities         whether this deployment can store a password
+POST   /connections                      tests the connection, then saves it
+POST   /connections/{id}/test            ?user_id, body: { password? }
+POST   /connections/{id}/tables          ?user_id, body: { password? }
+DELETE /connections/{id}                 ?user_id
+```
+
+A password is stored only when `CONNECTION_SECRET_KEY` is configured *and* the
+caller passes `save_password: true`; it is encrypted before it is written and is
+never returned to the client. Without the key the endpoint refuses to store it and
+the connection is saved without a secret.
+
+## Agent-authored configuration
+
+```text
+POST /agent/profiling-config             json: ProfilingConfigRequest -> ProfilingConfigDraft
+POST /agent/profiling-config/from-file   multipart: file + instruction (columns read from the CSV)
+```
+
+Returns a draft configuration plus what changed and what the agent still needs to
+know. The draft is sanitised against the real schema: a column that does not exist
+is dropped, and a test is kept only if every role names an eligible column. When
+no model is reachable, a deterministic keyword path produces the same shape.
+
+## Existing routes
+
+Unchanged from the previous build.
+
+### Agent and conversations
 
 ```text
 POST /chat
@@ -40,7 +162,7 @@ GET  /agent/runs/{run_id}/trace
 GET  /agent/traces
 ```
 
-### HITL
+### Human review
 
 ```text
 GET  /hitl
@@ -48,7 +170,10 @@ POST /hitl/{record_id}/approve
 POST /hitl/{record_id}/reject
 ```
 
-### Profiling file
+A PII classification raises a `pii_masking_policy` checkpoint. Approving keeps the
+classification and its masking; rejecting clears the column.
+
+### File profiling
 
 ```text
 POST /profile/file
@@ -60,45 +185,6 @@ POST /profile/file/findings
 POST /profile/file/sections
 POST /profile/files
 POST /profile/excel
-```
-
-Ã nghÄ©a chÃ­nh:
-
-```text
-POST /profile/file
-```
-
-Cháº¡y full profiling cho má»™t file CSV.
-
-```text
-POST /profile/file/schema
-```
-
-Äá»c schema nhanh, tráº£ `source_name`, `source_type`, `row_count`, `column_count`, `columns`.
-
-```text
-POST /profile/file/preview
-```
-
-Äá»c cÃ¡c dÃ²ng preview cá»§a file CSV.
-
-```text
-POST /profile/files
-```
-
-Upload nhiá»u CSV vÃ  cháº¡y profiling collection/cross-file relationship. ÄÃ¢y khÃ´ng pháº£i endpoint preview schema.
-
-### Statistical tests
-
-```text
-POST /analysis/statistical-test/file
-POST /analysis/pearson-correlation/file
-POST /analysis/spearman-correlation/file
-POST /analysis/independent-t-test/file
-POST /analysis/chi-square-independence/file
-POST /analysis/one-way-anova/file
-POST /analysis/statistical-tests/file
-POST /analysis/statistical-test/database
 ```
 
 ### Database profiling
@@ -114,250 +200,72 @@ POST /profile/database/query
 POST /profile/database/sections
 ```
 
-## API backend hiá»‡n táº¡i
+### Statistical tests
 
-Code hiá»‡n táº¡i váº«n giá»¯ toÃ n bá»™ API profiling chÃ­nh cá»§a commit `daabdb9`, Ä‘á»“ng thá»i cÃ³ thÃªm má»™t sá»‘ API má»›i cho workspace, knowledge, profiling plan, saved reports vÃ  report comments:
+```text
+POST /analysis/statistical-test/file
+POST /analysis/pearson-correlation/file
+POST /analysis/spearman-correlation/file
+POST /analysis/independent-t-test/file
+POST /analysis/chi-square-independence/file
+POST /analysis/one-way-anova/file
+POST /analysis/statistical-tests/file
+POST /analysis/statistical-test/database
+```
+
+### Workspaces, folders, reports and artifacts
+
+```text
+GET    /workspaces
+POST   /workspaces
+GET    /workspaces/{workspace_id}
+PUT    /workspaces/{workspace_id}
+DELETE /workspaces/{workspace_id}
+GET    /workspaces/{workspace_id}/folders
+POST   /workspaces/{workspace_id}/folders
+PUT    /folders/{folder_id}
+DELETE /folders/{folder_id}
+GET    /workspaces/{workspace_id}/artifacts
+POST   /workspaces/{workspace_id}/artifacts/statistical-test
+GET    /artifacts/{artifact_id}
+GET    /artifacts/{artifact_id}/download
+DELETE /artifacts/{artifact_id}
+GET    /profile/reports
+GET    /profile/reports/{run_id}
+GET    /profile/reports/{run_id}/comments
+POST   /profile/reports/{run_id}/comments
+PUT    /profile/reports/{run_id}/folder
+PUT    /profile/reports/{run_id}/workspace
+POST   /profile/reports/{run_id}/pdf
+```
+
+The PDF export carries the PII, validation, hypothesis test, cleaning and insight
+sections, and inherits the report's masking.
+
+### Identity, documents and plans
 
 ```text
 GET  /users/{user_id}/workspace
 PUT  /users/{user_id}/workspace
+GET  /users/{user_id}/rules
+POST /users/{user_id}/rules
 POST /knowledge/documents
 GET  /knowledge/documents
 GET  /knowledge/search
 POST /profiling/plans
 POST /profiling/plans/{plan_id}/confirm
 POST /profiling/database-plan
-GET  /users/{user_id}/rules
-POST /users/{user_id}/rules
-GET  /profile/reports
-GET  /profile/reports/{run_id}
-GET  /profile/reports/{run_id}/comments
-POST /profile/reports/{run_id}/comments
-```
-### `POST /api/v1/profiling/database-plan`
-
-Recommend database tables from uploaded requirement documents and custom requirements after the user has configured a database connection and loaded/listed available tables.
-
-Input JSON:
-
-```json
-{
-  "user_id": "anonymous",
-  "tables": [
-    { "schema": "public", "table": "orders" },
-    { "schema": "public", "table": "customers" }
-  ],
-  "custom_requirements": "bao cao customer va pii",
-  "document_ids": ["doc_xxx"],
-  "max_tables": 3
-}
 ```
 
-Output JSON:
-
-```json
-{
-  "recommended_tables": [
-    {
-      "schema_name": "public",
-      "table_name": "customers",
-      "score": 1.0,
-      "reason": "Matched requirement terms: customer.",
-      "matched_terms": ["customer"]
-    }
-  ],
-  "questions": [
-    "Confirm these tables before profiling, especially if the requirement mentions business concepts not visible in table names."
-  ],
-  "evidence": [
-    "Selected tables from requirement document and available database object names."
-  ]
-}
-```
-
-Frontend uses this API from the **Agent select from docs** action. The API does not create database credentials or connect by itself; it ranks the already available table list, then the frontend previews the selected tables through existing database schema/preview APIs.
-
-Pháº§n quan trá»ng: backend hiá»‡n táº¡i khÃ´ng cÃ³ route:
-
-```text
-POST /api/v1/profile/files/preview
-```
-
-VÃ¬ váº­y frontend khÃ´ng Ä‘Æ°á»£c gá»i endpoint nÃ y.
-
-## NguyÃªn nhÃ¢n lá»—i
-
-CÃ³ hai lá»—i bá»‹ chá»“ng lÃªn nhau:
-
-1. Sau khi sá»­a UI, frontend cÃ³ lÃºc bá»‹ Ä‘á»•i sang gá»i sai endpoint:
-
-```text
-http://localhost:8000/api/v1/profile/files/preview
-```
-
-Endpoint nÃ y khÃ´ng tá»“n táº¡i trong backend cÅ© láº«n backend hiá»‡n táº¡i.
-
-2. Sau khi frontend Ä‘Ã£ Ä‘Æ°á»£c sá»­a quay vá» endpoint Ä‘Ãºng:
-
-```text
-http://localhost:8000/api/v1/profile/file/schema
-```
-
-browser váº«n bÃ¡o `Failed to fetch` vÃ¬ `.env` local Ä‘ang override CORS, chá»‰ cho:
-
-```text
-http://localhost:3000
-http://127.0.0.1:3000
-```
-
-Trong khi Vite frontend Ä‘ang cháº¡y á»Ÿ:
-
-```text
-http://localhost:5173
-```
-
-Do Ä‘Ã³ request tá»« browser bá»‹ CORS cháº·n. `curl` váº«n gá»i Ä‘Æ°á»£c vÃ¬ `curl` khÃ´ng bá»‹ chÃ­nh sÃ¡ch CORS cá»§a browser Ã¡p dá»¥ng.
-
-## Fix Ä‘Ã£ lÃ m
-
-### 1. Frontend gá»i láº¡i Ä‘Ãºng flow backend cÅ©
-
-Khi báº¥m **Preview schema**, frontend gá»i:
-
-```text
-POST /api/v1/profile/file/schema
-POST /api/v1/profile/file/preview
-```
-
-KhÃ´ng cÃ²n gá»i:
-
-```text
-POST /api/v1/profile/files/preview
-```
-
-### 2. Sá»­a CORS trong `.env`
-
-ÄÃ£ thÃªm origin cá»§a Vite:
-
-```text
-CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174
-```
-
-### 3. Sá»­a parser CORS trong backend
-
-Trong `src/main.py`, Ä‘á»•i tá»«:
-
-```python
-allow_origins=settings.cors_origins.split(",")
-```
-
-sang:
-
-```python
-allow_origins=[origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
-```
-
-Viá»‡c nÃ y trÃ¡nh lá»—i náº¿u `.env` cÃ³ dáº¥u cÃ¡ch hoáº·c pháº§n tá»­ rá»—ng.
-
-### 4. Sá»­a frontend hiá»ƒn thá»‹ lá»—i rÃµ hÆ¡n
-
-Frontend hiá»‡n nÃ©m lá»—i kÃ¨m URL request, vÃ­ dá»¥:
-
-```text
-college_sleep_and_gpa.csv: Failed to fetch (http://localhost:8000/api/v1/profile/file/schema)
-```
-
-Toast Ä‘á» cÅ©ng hiá»ƒn thá»‹ message tháº­t thay vÃ¬ chá»‰ hiá»‡n khá»‘i Ä‘á» trá»‘ng.
-
-## Báº±ng chá»©ng kiá»ƒm tra
-
-### 1. Backend compile pass
-
-Lá»‡nh Ä‘Ã£ cháº¡y:
-
-```powershell
-.\.venv\Scripts\python.exe -m py_compile src\api\routes.py src\config.py
-```
-
-Káº¿t quáº£: khÃ´ng lá»—i.
-
-### 2. Frontend build pass
-
-Lá»‡nh Ä‘Ã£ cháº¡y:
-
-```powershell
-cd frontend
-npm.cmd run build
-```
-
-Káº¿t quáº£: build thÃ nh cÃ´ng.
-
-### 3. Backend live tráº£ schema thÃ nh cÃ´ng
-
-Lá»‡nh Ä‘Ã£ cháº¡y:
-
-```powershell
-curl.exe -s -i -F "file=@dataset/college_sleep_and_gpa.csv" -F "user_id=codex-check" -H "Origin: http://localhost:5173" http://localhost:8000/api/v1/profile/file/schema
-```
-
-Káº¿t quáº£ chÃ­nh:
-
-```text
-HTTP/1.1 200 OK
-access-control-allow-origin: http://localhost:5173
-source_name: college_sleep_and_gpa.csv
-row_count: 634
-column_count: 22
-```
-
-### 4. CORS preflight tá»« browser origin pass
-
-Lá»‡nh Ä‘Ã£ cháº¡y:
-
-```powershell
-curl.exe -s -i -X OPTIONS "http://localhost:8000/api/v1/profile/file/schema" -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: POST"
-```
-
-Káº¿t quáº£ chÃ­nh:
-
-```text
-HTTP/1.1 200 OK
-access-control-allow-origin: http://localhost:5173
-access-control-allow-methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
-```
-
-### 5. TestClient backend xÃ¡c nháº­n CORS config má»›i
-
-Káº¿t quáº£ kiá»ƒm tra báº±ng FastAPI TestClient:
-
-```text
-200
-http://localhost:5173
-DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
-```
-
-## CÃ¡ch cháº¡y láº¡i Ä‘á»ƒ nháº­n fix
-
-Sau khi sá»­a `.env`, backend pháº£i restart Ä‘á»ƒ Ä‘á»c láº¡i config CORS.
-
-Terminal backend:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-Terminal frontend:
-
-```powershell
-cd frontend
-npm.cmd run dev
-```
-
-Sau Ä‘Ã³ hard refresh browser:
-
-```text
-Ctrl + Shift + R
-```
-
-Náº¿u váº«n tháº¥y request tá»›i `/profile/files/preview`, nghÄ©a lÃ  browser hoáº·c Vite váº«n Ä‘ang giá»¯ bundle cÅ©. Khi Ä‘Ã³ cáº§n táº¯t háº³n terminal frontend cÅ© rá»“i cháº¡y láº¡i `npm.cmd run dev`.
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `CORS_ORIGINS` | Comma-separated allowed browser origins |
+| `DATABASE_URL` | SQLite path or PostgreSQL URL for platform state |
+| `CONNECTION_SECRET_KEY` | Encrypts saved source-database passwords. Without it, none are stored |
+| `LLM_PROVIDER`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` | Model access for the agent |
+
+`CORS_ORIGINS` must list the exact origin the browser runs on. A mismatch shows in
+the browser as `Failed to fetch` while `curl` still works, because CORS is a
+browser policy.

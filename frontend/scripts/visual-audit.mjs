@@ -20,7 +20,7 @@ const browser = await chromium.launch({ headless: true });
 
 try {
   const login = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
-  await login.goto(baseUrl, { waitUntil: "networkidle" });
+  await navigateAndWait(login, baseUrl, ".login-shell");
   await login.screenshot({ path: path.join(outputDir, "desktop-login.png"), fullPage: true });
 
   const admin = await createAuthenticatedPage(browser, { width: 1440, height: 960 }, {
@@ -30,7 +30,7 @@ try {
     role: "admin",
     displayName: "Admin Auditor",
   });
-  await admin.goto(baseUrl, { waitUntil: "networkidle" });
+  await navigateAndWait(admin, baseUrl, ".role-soon-shell");
   await admin.screenshot({ path: path.join(outputDir, "desktop-role-admin.png"), fullPage: true });
 
   const desktop = await createAuthenticatedPage(browser, { width: 1440, height: 960 });
@@ -38,16 +38,16 @@ try {
 
   for (const view of ["dashboard", "workspaces", "workspace", "reports", "agent", "review", "history", "tests", "settings"]) {
     const query = view === "dashboard" ? "" : `?view=${view}`;
-    await desktop.goto(`${baseUrl}/${query}`, { waitUntil: "networkidle" });
+    await navigateAndWait(desktop, `${baseUrl}/${query}`);
     await desktop.screenshot({ path: path.join(outputDir, `desktop-${view}.png`), fullPage: true });
     desktopResults.push(await measurePage(desktop, view));
   }
 
-  await desktop.goto(`${baseUrl}/?view=workspaces`, { waitUntil: "networkidle" });
+  await navigateAndWait(desktop, `${baseUrl}/?view=workspaces`);
   const openWorkspaceButton = desktop.locator(".workspace-open-button").first();
   if (await openWorkspaceButton.count()) {
     await openWorkspaceButton.click();
-    await desktop.waitForLoadState("networkidle");
+    await desktop.locator("body").waitFor({ state: "visible" });
     const firstWorkspaceFolder = desktop.locator(".workspace-folder-row").first();
     try {
       await firstWorkspaceFolder.waitFor({ state: "visible", timeout: 30000 });
@@ -85,7 +85,7 @@ try {
       } catch {
         console.warn("Saved report did not finish loading within 30 seconds.");
       }
-      await desktop.goto(workspaceUrl, { waitUntil: "networkidle" });
+      await navigateAndWait(desktop, workspaceUrl);
     }
 
     const newItemButton = desktop.locator(".workspace-new-item");
@@ -99,7 +99,7 @@ try {
     const dataProfileTab = desktop.locator(".workspace-context-tabs button", { hasText: "Data profile" });
     if (await dataProfileTab.count()) {
       await dataProfileTab.click();
-      await desktop.waitForLoadState("networkidle");
+      await desktop.locator("body").waitFor({ state: "visible" });
       const fileInput = desktop.locator(".dropzone input[type=file]").first();
       if (fs.existsSync(sampleFile) && await fileInput.count()) {
         await fileInput.setInputFiles(sampleFile);
@@ -126,7 +126,7 @@ try {
 
   for (const view of ["dashboard", "workspaces", "workspace", "reports", "agent", "review", "history", "tests", "settings"]) {
     const query = view === "dashboard" ? "" : `?view=${view}`;
-    await mobile.goto(`${baseUrl}/${query}`, { waitUntil: "networkidle" });
+    await navigateAndWait(mobile, `${baseUrl}/${query}`);
     await mobile.screenshot({ path: path.join(outputDir, `mobile-${view}.png`), fullPage: true });
     mobileResults.push(await measurePage(mobile, view));
   }
@@ -142,6 +142,18 @@ async function createAuthenticatedPage(browserInstance, viewport, authSession = 
     window.localStorage.setItem("profiling-agent.authSession", JSON.stringify(value));
   }, authSession);
   return page;
+}
+
+async function navigateAndWait(page, url, readySelector = ".app-shell") {
+  const appDataReady = readySelector === ".app-shell"
+    ? page.waitForResponse(
+      (response) => response.request().method() === "GET" && response.url().includes("/api/v1/workspaces?"),
+      { timeout: 5000 },
+    ).catch(() => null)
+    : Promise.resolve();
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.locator(readySelector).waitFor({ state: "visible", timeout: 30000 });
+  await appDataReady;
 }
 
 async function measurePage(page, view) {

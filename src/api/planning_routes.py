@@ -4,6 +4,7 @@ Split out of the 1,400-line routes.py; mounted there by include_router.
 """
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
@@ -16,6 +17,7 @@ from src.api.deps import (
     _record_planning_tool_events,
     planning_agent,
 )
+from src.api.uploads import MAX_DOCUMENT_BYTES, save_upload_limited, validate_zip_archive
 from src.models.schemas import (
     DatabasePlanGenerateRequest,
     DatabasePlanRecommendation,
@@ -39,10 +41,16 @@ async def upload_knowledge_document(request: Request) -> KnowledgeDocument:
     upload = form.get("file")
     if upload is None or not hasattr(upload, "filename") or not hasattr(upload, "read"):
         raise HTTPException(status_code=422, detail="Form field 'file' is required.")
-    content = await upload.read()
+    filename = Path(upload.filename).name
+    with TemporaryDirectory() as temp_dir:
+        file_path = Path(temp_dir) / filename
+        await save_upload_limited(upload, file_path, MAX_DOCUMENT_BYTES)
+        if file_path.suffix.lower() == ".docx":
+            validate_zip_archive(file_path, kind="Word")
+        content = file_path.read_bytes()
     return planning_store.ingest_document(
         user_id=user_id,
-        filename=Path(upload.filename).name,
+        filename=filename,
         content_type=getattr(upload, "content_type", None) or "application/octet-stream",
         content=content,
     )

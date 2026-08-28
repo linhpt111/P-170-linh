@@ -13,6 +13,7 @@ from fastapi import HTTPException, Request
 from src.agents.persistence import DEFAULT_WORKSPACE_ID
 from src.agents.planning_agent import ProfilingPlanToolCallingAgent
 from src.agents.tracing import trace_store
+from src.api.uploads import MAX_CSV_BYTES, save_upload_limited
 from src.models.schemas import (
     StatisticalTestSpec,
 )
@@ -36,7 +37,7 @@ async def _run_uploaded_csv_analysis(
             raise HTTPException(status_code=400, detail="Only CSV upload is supported.")
         with TemporaryDirectory() as temp_dir:
             file_path = Path(temp_dir) / filename
-            file_path.write_bytes(await upload.read())
+            await save_upload_limited(upload, file_path, MAX_CSV_BYTES)
             return runner(form, file_path, filename)
     except HTTPException:
         raise
@@ -56,7 +57,7 @@ async def _run_uploaded_csv_profile(request: Request, section: str):
 
         with TemporaryDirectory() as temp_dir:
             file_path = Path(temp_dir) / filename
-            file_path.write_bytes(await upload.read())
+            await save_upload_limited(upload, file_path, MAX_CSV_BYTES)
             service = ProfilingService()
             if section == "schema":
                 return service.inspect_csv_schema(file_path, filename)

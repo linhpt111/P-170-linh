@@ -1,5 +1,10 @@
+/* Leftovers from before shared/ui.jsx existed. Each of these is still the only
+ * implementation of what it does; SeverityBadge was not - ui.jsx carried a
+ * second copy with a different shape, and that one is now the only one.
+ */
+
 import React from "react";
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 export function Metric({ label, value }) {
   return (
@@ -17,23 +22,6 @@ export function PanelTitle({ title, aside }) {
       {aside ? <span className="muted">{aside}</span> : null}
     </div>
   );
-}
-
-export function SeverityBadge({ severity }) {
-  const Icon = severity === "critical" ? XCircle : severity === "warning" ? AlertTriangle : Info;
-  const tooltip = severityDescription(severity);
-  return (
-    <span className={`severity-badge ${severity}`} title={tooltip} aria-label={tooltip}>
-      <Icon size={14} />
-      {severity}
-    </span>
-  );
-}
-
-function severityDescription(severity) {
-  if (severity === "critical") return "Critical: profiling found a blocking or high-risk data quality issue.";
-  if (severity === "warning") return "Warning: profiling found a data quality risk that should be reviewed.";
-  return "Info: profiling found an observation or candidate signal, not necessarily a problem.";
 }
 
 export function TextField({ label, type = "text", value, onChange, disabled = false, placeholder = "" }) {

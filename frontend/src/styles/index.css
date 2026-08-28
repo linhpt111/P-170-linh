@@ -16,3 +16,5 @@
 @import "./workspaces.css";
 @import "./responsive.css";
 @import "./fabric-refactor.css";
+/* Last: the profiling flow and its report sections build on the primitives above. */
+@import "./profiling-flow.css";

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Filter } from "lucide-react";
-import { SeverityBadge } from "../../shared/components.jsx";
+import { EmptyState, Panel, SeverityBadge } from "../../shared/ui.jsx";
 
 export function FindingsPanel({ findings, columns }) {
   const [severity, setSeverity] = useState("all");
@@ -14,15 +13,11 @@ export function FindingsPanel({ findings, columns }) {
   )), [findings, severity, columnName, type]);
 
   return (
-    <section className="panel report-section-card findings-panel">
-      <div className="report-card-title split">
-        <div>
-          <h3>Findings</h3>
-          <span>{filtered.length} of {(findings || []).length} findings</span>
-        </div>
-        <Filter size={16} />
-      </div>
-      <div className="report-table-toolbar compact-toolbar">
+    <Panel
+      title="Findings"
+      aside={`${filtered.length} of ${(findings || []).length} findings`}
+    >
+      <div className="report-table-toolbar">
         <label className="compact-select">
           <span>Severity</span>
           <select value={severity} onChange={(event) => setSeverity(event.target.value)}>
@@ -48,7 +43,7 @@ export function FindingsPanel({ findings, columns }) {
         </label>
       </div>
       {filtered.length ? (
-        <div className="finding-list report-findings-list simple-findings-list">
+        <div className="finding-list report-findings-list">
           {filtered.map((finding, index) => (
             <article className={`finding ${finding.severity || "info"}`} key={`${finding.column || "dataset"}-${index}`}>
               <div className="finding-heading">
@@ -60,9 +55,9 @@ export function FindingsPanel({ findings, columns }) {
           ))}
         </div>
       ) : (
-        <div className="report-empty-state">No findings match the current filters.</div>
+        <EmptyState size="flush" description="No findings match the current filters." />
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -76,4 +71,3 @@ function deriveFindingType(finding) {
   if (message.includes("correlation")) return "Correlation";
   return "General";
 }
-

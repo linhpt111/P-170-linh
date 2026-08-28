@@ -13,6 +13,7 @@ from src.api.deps import (
     _optional_form_text,
     _run_uploaded_csv_profile,
 )
+from src.api.uploads import MAX_CSV_BYTES, MAX_EXCEL_BYTES, save_upload_limited, validate_zip_archive
 from src.models.schemas import (
     FilePreviewResult,
     ProfileCollectionResult,
@@ -89,7 +90,7 @@ async def profile_multiple_csv_files(request: Request) -> ProfileCollectionResul
                 if not filename.lower().endswith(".csv"):
                     raise HTTPException(status_code=400, detail="Only CSV files are supported.")
                 file_path = temp_path / filename
-                file_path.write_bytes(await upload.read())
+                await save_upload_limited(upload, file_path, MAX_CSV_BYTES)
                 saved_files.append((file_path, filename))
 
             if not saved_files:
@@ -121,7 +122,8 @@ async def profile_excel_workbook(request: Request) -> ProfileCollectionResult:
         with TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
             workbook_path = temp_path / filename
-            workbook_path.write_bytes(await upload.read())
+            await save_upload_limited(upload, workbook_path, MAX_EXCEL_BYTES)
+            validate_zip_archive(workbook_path, kind="Excel")
             user_id = _optional_form_text(form, "user_id") or "anonymous"
             workspace_id = _optional_form_text(form, "workspace_id") or DEFAULT_WORKSPACE_ID
             return ProfilingService().profile_excel_workbook(

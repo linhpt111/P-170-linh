@@ -6,16 +6,24 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0 --port 4173"
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test:e2e": "playwright test",
+    "test:e2e:live": "cross-env PLAYWRIGHT_LIVE=1 playwright test e2e/live.spec.js --project=desktop-chromium",
+    "test:e2e:azure": "cross-env PLAYWRIGHT_LIVE=1 PLAYWRIGHT_BASE_URL=https://vdagent-web.example.com PLAYWRIGHT_API_BASE=https://vdagent-api.example.com playwright test e2e/live.spec.js --project=desktop-chromium",
+    "test:e2e:report": "playwright show-report",
+    "dev:e2e": "cross-env VITE_API_BASE_URL=http://127.0.0.1:8010/api/v1 vite --host 127.0.0.1 --port 5173",
+    "test:e2e:flow": "playwright test e2e/profiling-flow.spec.js --project=desktop-chromium"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.0.0",
+    "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "lucide-react": "^0.468.0",
-    "recharts": "^2.15.0"
+    "recharts": "^2.15.0",
+    "vite": "^6.0.0"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "cross-env": "^10.0.0"
+  }
 }
-

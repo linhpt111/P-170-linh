@@ -2,10 +2,7 @@ import React from "react";
 import { ArrowLeft, Layers3, Plus } from "lucide-react";
 import { navItems } from "../utils/options.js";
 
-const WORKSPACE_VIEWS = [
-  ["workspaces", Layers3, "Items"],
-  ...navItems,
-];
+const WORKSPACE_VIEWS = navItems;
 
 export function WorkspaceContextBar({ workspace, activeView, onNavigate, onBack, onNewItem }) {
   if (!workspace) return null;

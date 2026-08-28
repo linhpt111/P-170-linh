@@ -6,18 +6,24 @@ import {
   FileSpreadsheet,
   FileText,
   FlaskConical,
+  FolderOpen,
+  Gauge,
   Layers3,
   Server,
-  Settings,
+  ShieldCheck,
 } from "lucide-react";
 
+/* Workspace views. Settings is deliberately absent: it is one global page, not a
+ * per-workspace copy, so it lives on the shell rail instead. */
 export const navItems = [
-  ["workspace", Database, "Data profile"],
+  ["overview", Gauge, "Overview"],
+  ["workspace", Database, "Profiling"],
   ["reports", BarChart3, "Reports"],
+  ["workspaces", FolderOpen, "Folders"],
+  ["history", Clock3, "Runs"],
   ["agent", Bot, "Agent"],
-  ["history", Clock3, "History"],
-  ["tests", FlaskConical, "Statistical Tests"],
-  ["settings", Settings, "Settings"],
+  ["review", ShieldCheck, "Review"],
+  ["tests", FlaskConical, "Statistical tests"],
 ];
 
 export const sourceCards = [

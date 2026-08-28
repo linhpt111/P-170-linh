@@ -46,17 +46,18 @@ class WorkspacesMixin:
                 """,
                 (user_id, user_id),
             ).fetchall()
-            pending = dict(
-                connection.execute(
+            pending = {
+                row["workspace_id"]: row["pending_count"]
+                for row in connection.execute(
                     """
-                    SELECT r.workspace_id, COUNT(*) FROM hitl_records h
+                    SELECT r.workspace_id, COUNT(*) AS pending_count FROM hitl_records h
                     JOIN agent_runs r ON r.run_id = h.run_id
                     WHERE h.status = 'pending' AND (? IS NULL OR h.user_id = ?)
                     GROUP BY r.workspace_id
                     """,
                     (user_id, user_id),
                 ).fetchall()
-            )
+            }
         return [
             WorkspaceSummary(
                 **_workspace_from_row(row).model_dump(),

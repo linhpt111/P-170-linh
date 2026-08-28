@@ -15,22 +15,25 @@ class Settings(BaseSettings):
     # App
     app_name: str = "AI20K Agent"
     app_env: Literal["development", "production", "test"] = "development"
-    app_port: int = Field(default=8000, ge=1, le=65535)
-    app_host: str = "0.0.0.0"
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: str = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
 
     # LLM
+    llm_provider: Literal["openai", "deepseek"] = "openai"
     openai_api_key: str = ""
     openai_base_url: str = ""
     model_name: str = "gpt-4o-mini"
+    deepseek_api_key: str = ""
+    deepseek_base_url: str = "https://api.deepseek.com/v1"
+    deepseek_model: str = "deepseek-chat"
     llm_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
 
     # Database
-    database_url: str = "sqlite:///./data/app.db"
+    database_url: str = "sqlite:///./data/agent_state.db"
+    app_data_path: str = "./data"
 
-    # Vector Store
-    chroma_persist_dir: str = "./data/chroma"
+    # Encrypts saved source-database passwords. Without it the platform refuses to
+    # store a password and asks for it on each use.
+    connection_secret_key: str = ""
 
 
 @lru_cache

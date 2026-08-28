@@ -36,7 +36,11 @@ def json_safe(value: Any) -> Any:
 
 
 class ProfileResultNormalizer:
-    def normalize(self, raw_result: dict[str, Any]) -> ProfileResult:
+    def normalize(
+        self,
+        raw_result: dict[str, Any],
+        null_warning_threshold: float = 0.1,
+    ) -> ProfileResult:
         row_count = raw_result["row_count"]
         columns = [
             ColumnProfile(
@@ -88,17 +92,17 @@ class ProfileResultNormalizer:
             )
             for item in raw_result.get("correlations", [])
         ]
-        findings = build_findings(columns, row_count, correlations)
+        findings = build_findings(columns, row_count, correlations, null_warning_threshold)
         quality_summary = self._build_quality_summary(findings)
         return ProfileResult(
             profile_metadata=ProfileMetadata(
                 engine=raw_result.get("engine", "duckdb"),
                 profile_mode=raw_result.get("profile_mode", "full"),
-                sampled=False,
-                sample_size=None,
+                sampled=bool(raw_result.get("sampled", False)),
+                sample_size=raw_result.get("sample_size"),
                 generated_at=datetime.now(timezone(timedelta(hours=7))).isoformat(),
                 profiling_version="0.1.0",
-                outlier_method="iqr",
+                outlier_method=raw_result.get("outlier_method", "iqr"),
                 correlation_method="pearson",
                 hitl_required=True,
             ),

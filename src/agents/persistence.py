@@ -16,6 +16,7 @@ from threading import RLock
 from typing import Any
 from uuid import uuid4
 
+from src.agents.db.connections import ConnectionsMixin
 from src.agents.db.rows import DEFAULT_WORKSPACE_ID
 from src.agents.db.workspaces import WorkspacesMixin
 from src.config import get_settings
@@ -35,12 +36,21 @@ from src.models.schemas import (
     UserRule,
     UserWorkspace,
 )
+from src.storage.postgres import PostgresConnection
 
 
-class AgentRepository(WorkspacesMixin):
+class AgentRepository(WorkspacesMixin, ConnectionsMixin):
     def __init__(self, database_path: str | Path | None = None) -> None:
-        self.database_path = Path(database_path or _sqlite_path_from_settings())
-        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        configured_database = str(database_path or get_settings().database_url)
+        self.database_url = configured_database
+        self.uses_postgres = configured_database.startswith(("postgresql://", "postgres://", "postgresql+psycopg2://"))
+        self.database_path = Path(_sqlite_path_from_settings(configured_database))
+        self.storage_path = (
+            Path(get_settings().app_data_path)
+            if self.uses_postgres
+            else self.database_path.parent
+        )
+        self.storage_path.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
         self.initialize_schema()
 
@@ -185,6 +195,30 @@ class AgentRepository(WorkspacesMixin):
                     evidence TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS saved_connections (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    connector_id TEXT NOT NULL DEFAULT '',
+                    type TEXT NOT NULL,
+                    host TEXT NOT NULL,
+                    port INTEGER NOT NULL DEFAULT 0,
+                    database_name TEXT NOT NULL DEFAULT '',
+                    username TEXT,
+                    auth_type TEXT NOT NULL DEFAULT 'username_password',
+                    driver TEXT,
+                    ssl_mode TEXT,
+                    aws_region TEXT,
+                    secret_cipher TEXT,
+                    last_tested_at TEXT,
+                    last_test_status TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_saved_connections_user_updated
+                    ON saved_connections(user_id, updated_at DESC);
 
                 CREATE INDEX IF NOT EXISTS idx_agent_runs_started_at
                     ON agent_runs(started_at DESC);
@@ -356,11 +390,26 @@ class AgentRepository(WorkspacesMixin):
         with self._write() as connection:
             connection.execute(
                 """
-                INSERT OR REPLACE INTO trace_events (
+                INSERT INTO trace_events (
                     span_id, run_id, trace_id, parent_span_id, event_type, component,
                     tool_name, input_summary, output_summary, status, started_at, ended_at,
                     duration_ms, error_message, metadata_json
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(span_id) DO UPDATE SET
+                    run_id = excluded.run_id,
+                    trace_id = excluded.trace_id,
+                    parent_span_id = excluded.parent_span_id,
+                    event_type = excluded.event_type,
+                    component = excluded.component,
+                    tool_name = excluded.tool_name,
+                    input_summary = excluded.input_summary,
+                    output_summary = excluded.output_summary,
+                    status = excluded.status,
+                    started_at = excluded.started_at,
+                    ended_at = excluded.ended_at,
+                    duration_ms = excluded.duration_ms,
+                    error_message = excluded.error_message,
+                    metadata_json = excluded.metadata_json
                 """,
                 (
                     event.span_id,
@@ -399,16 +448,31 @@ class AgentRepository(WorkspacesMixin):
             rows = connection.execute(query, parameters).fetchall()
         return [_trace_from_row(row) for row in rows]
 
-    def save_hitl_record(self, record: HitlRecord) -> HitlRecord:
+    def save_hitl_record(self, record: HitlRecord, user_id: str | None = None) -> HitlRecord:
         run = self.get_run(record.run_id)
-        user_id = _metadata_user_id(run.metrics if run else {})
+        # The run is the usual owner; callers pass user_id when the record predates it.
+        user_id = user_id or _metadata_user_id(run.metrics if run else {})
         with self._write() as connection:
             connection.execute(
                 """
-                INSERT OR REPLACE INTO hitl_records (
+                INSERT INTO hitl_records (
                     id, user_id, run_id, type, severity, source, table_name, columns_json, evidence,
                     proposed_action, status, reviewer, reviewed_at, comment
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    user_id = excluded.user_id,
+                    run_id = excluded.run_id,
+                    type = excluded.type,
+                    severity = excluded.severity,
+                    source = excluded.source,
+                    table_name = excluded.table_name,
+                    columns_json = excluded.columns_json,
+                    evidence = excluded.evidence,
+                    proposed_action = excluded.proposed_action,
+                    status = excluded.status,
+                    reviewer = excluded.reviewer,
+                    reviewed_at = excluded.reviewed_at,
+                    comment = excluded.comment
                 """,
                 (
                     record.id,
@@ -458,7 +522,7 @@ class AgentRepository(WorkspacesMixin):
         query = "SELECT * FROM hitl_records"
         if clauses:
             query += " WHERE " + " AND ".join(clauses)
-        query += " ORDER BY rowid DESC LIMIT ? OFFSET ?"
+        query += " ORDER BY id DESC LIMIT ? OFFSET ?"
         parameters.extend([limit, offset])
         with self._read() as connection:
             rows = connection.execute(query, parameters).fetchall()
@@ -899,7 +963,9 @@ class AgentRepository(WorkspacesMixin):
             )
         return rule
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self) -> sqlite3.Connection | PostgresConnection:
+        if self.uses_postgres:
+            return PostgresConnection(self.database_url)
         connection = sqlite3.connect(self.database_path, timeout=30)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
@@ -921,8 +987,10 @@ class AgentRepository(WorkspacesMixin):
     def _write(self) -> _LockedConnection:
         return _LockedConnection(self._lock, self._connect())
 
-    @staticmethod
-    def _ensure_column(connection: sqlite3.Connection, table_name: str, column_name: str, definition: str) -> None:
+    def _ensure_column(self, connection: sqlite3.Connection | PostgresConnection, table_name: str, column_name: str, definition: str) -> None:
+        if self.uses_postgres:
+            connection.execute(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {column_name} {definition}")
+            return
         columns = {row["name"] for row in connection.execute(f"PRAGMA table_info({table_name})").fetchall()}
         if column_name not in columns:
             connection.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {definition}")
@@ -948,8 +1016,8 @@ class _LockedConnection:
             self.lock.release()
 
 
-def _sqlite_path_from_settings() -> str:
-    url = get_settings().database_url
+def _sqlite_path_from_settings(url: str | None = None) -> str:
+    url = url or get_settings().database_url
     prefix = "sqlite:///"
     if url.startswith(prefix):
         return url[len(prefix):]

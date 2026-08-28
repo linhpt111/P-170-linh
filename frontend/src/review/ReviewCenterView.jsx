@@ -1,6 +1,17 @@
 import React, { useMemo, useState } from "react";
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock3, MessageSquareText, ShieldCheck, XCircle } from "lucide-react";
-import { EmptyState, KpiCard, KpiRow, PageHeader, Panel } from "../shared/ui.jsx";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  MessageSquareText,
+  ShieldAlert,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import { Badge, EmptyState, KpiCard, KpiRow, PageHeader, Panel } from "../shared/ui.jsx";
+
+const PII_TYPE = "pii_masking_policy";
 
 const PAGE_SIZE = 15;
 
@@ -20,6 +31,7 @@ export function ReviewCenterView({ hitlRecords = [], agentRuns = [], decideHitl 
     pending: hitlRecords.filter((record) => record.status === "pending").length,
     approved: hitlRecords.filter((record) => record.status === "approved").length,
     rejected: hitlRecords.filter((record) => record.status === "rejected").length,
+    pii: hitlRecords.filter((record) => record.type === PII_TYPE && record.status === "pending").length,
   }), [hitlRecords]);
   const runById = useMemo(() => new Map(agentRuns.map((run) => [run.run_id, run])), [agentRuns]);
 
@@ -28,13 +40,14 @@ export function ReviewCenterView({ hitlRecords = [], agentRuns = [], decideHitl 
       <PageHeader
         eyebrow="Human in the loop"
         title="Review center"
-        description="Review sensitive Agent proposals before they become trusted metadata."
+        description="Confirm, reject or annotate what the agent proposed. Approving a PII classification keeps its masking; rejecting clears the column for raw display."
       />
 
       <KpiRow className="review-summary-grid">
         <KpiCard icon={Clock3} label="Pending" value={counts.pending} tone={counts.pending ? "warn" : ""} />
         <KpiCard icon={CheckCircle2} label="Approved" value={counts.approved} tone="good" />
         <KpiCard icon={XCircle} label="Rejected" value={counts.rejected} tone={counts.rejected ? "bad" : ""} />
+        <KpiCard icon={ShieldAlert} label="PII decisions" value={counts.pii} tone={counts.pii ? "warn" : ""} />
         <KpiCard icon={MessageSquareText} label="Agent runs" value={agentRuns.length} />
       </KpiRow>
 
@@ -98,8 +111,18 @@ export function ReviewCenterView({ hitlRecords = [], agentRuns = [], decideHitl 
   );
 }
 
+/* A decision is often only useful with the reason attached, so the note travels
+ * with the approval rather than being a separate step someone has to remember. */
 function ReviewRecord({ record, run, decideHitl }) {
+  const [note, setNote] = useState("");
   const pending = record.status === "pending";
+  const isPii = record.type === PII_TYPE;
+
+  function decide(decision) {
+    decideHitl?.(record.id, decision, note.trim() || undefined);
+    setNote("");
+  }
+
   return (
     <article className={`review-record ${record.status}`}>
       <div className="review-record-main">
@@ -107,6 +130,7 @@ function ReviewRecord({ record, run, decideHitl }) {
           <span className={`review-status-dot ${record.status}`} />
           <strong>{humanize(record.type)}</strong>
           <span className={`severity-badge ${record.severity}`}>{record.severity}</span>
+          {isPii ? <Badge tone="warning" icon={ShieldAlert}>sensitive data</Badge> : null}
         </div>
         <p>{record.evidence}</p>
         <div className="review-record-meta">
@@ -115,16 +139,33 @@ function ReviewRecord({ record, run, decideHitl }) {
           {record.columns?.length ? <span>{record.columns.join(", ")}</span> : null}
           {run?.started_at ? <span>{new Date(run.started_at).toLocaleString("en-US")}</span> : null}
         </div>
+        {record.comment ? <p className="review-record-note">Note: {record.comment}</p> : null}
       </div>
       <div className="review-record-action">
         <small>{record.proposed_action}</small>
         {pending ? (
-          <div className="button-row">
-            <button className="secondary-button" type="button" onClick={() => decideHitl?.(record.id, "reject")}>Reject</button>
-            <button className="primary-button" type="button" onClick={() => decideHitl?.(record.id, "approve")}>Confirm</button>
-          </div>
+          <>
+            <label className="review-record-annotation">
+              <span className="ui-visually-hidden">Reviewer note</span>
+              <input
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Add a note (optional)"
+              />
+            </label>
+            <div className="button-row">
+              <button className="secondary-button" type="button" onClick={() => decide("reject")}>
+                {isPii ? "Not sensitive" : "Reject"}
+              </button>
+              <button className="primary-button" type="button" onClick={() => decide("approve")}>
+                {isPii ? "Keep masked" : "Confirm"}
+              </button>
+            </div>
+          </>
         ) : (
-          <span className="muted-text">Reviewed by {record.reviewer || "analyst"}</span>
+          <span className="muted-text">
+            {record.status === "approved" ? "Approved" : "Rejected"} by {record.reviewer || "analyst"}
+          </span>
         )}
       </div>
     </article>

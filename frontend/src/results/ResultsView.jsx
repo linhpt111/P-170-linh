@@ -1,37 +1,76 @@
+/* The Reports screen.
+ *
+ * Drawn from the same primitives as Dashboard, History and Review: a
+ * PageHeader, a KpiRow of the figures, then rule-separated Panels. The bespoke
+ * report chrome this file used to carry - its own stat cards, its own status
+ * pill, its own section header, its own table and empty state - is gone; each
+ * of those had a counterpart in shared/ui.jsx already.
+ *
+ * Data flow, tab ids, filters and handlers are unchanged.
+ */
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   ChevronDown,
   Clock3,
   FileWarning,
+  FlaskConical,
+  Lightbulb,
   Plus,
   Search,
+  ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Table2,
+  Wrench,
 } from "lucide-react";
 import { ColumnDetailPanel } from "./components/ColumnDetailPanel.jsx";
 import { ColumnSummaryTable } from "./components/ColumnSummaryTable.jsx";
 import { FindingsPanel } from "./components/FindingsPanel.jsx";
 import { ReportEmptyState } from "./components/ReportEmptyState.jsx";
+import {
+  CleaningReportSection,
+  InsightsReportSection,
+  PiiReportSection,
+  TestsReportSection,
+  ValidationReportSection,
+} from "./components/ReportSections.jsx";
 import { useReportSelection } from "./hooks/useReportSelection.js";
 import { requestJson } from "../services/api.js";
-import { PageHeader, Tabs } from "../shared/ui.jsx";
 import {
-  buildQualityOverview,
+  Badge,
+  DataTable,
+  EmptyState,
+  KpiCard,
+  KpiRow,
+  PageHeader,
+  Panel,
+  StatStrip,
+  Tabs,
+} from "../shared/ui.jsx";
+import {
   formatCompact,
   formatDateTime,
   formatMaybeNumber,
-  formatPercentValue,
   getSourceIcon,
   getSourceName,
   getSourceType,
   groupFindingsByColumn,
 } from "./utils/reportMetrics.js";
 
+/* Tab order follows the flow that produced the report: what the data is, what
+ * is in it, what is wrong with it, what was asserted, what was hidden, what to
+ * do about it, and finally what still needs a human. */
 const REPORT_TABS = [
   ["overview", "Overview", BarChart3, "overview"],
   ["columns", "Column Summary", Table2, "columns"],
   ["findings", "Findings", FileWarning, "findings"],
+  ["validations", "Validation", SlidersHorizontal, "validations"],
+  ["tests", "Hypothesis tests", FlaskConical, "tests"],
+  ["pii", "PII & masking", ShieldAlert, "pii"],
+  ["cleaning", "Cleaning", Wrench, "cleaning"],
+  ["insights", "Insights", Lightbulb, "insights"],
   ["hitl", "HITL", ShieldCheck, "hitl"],
 ];
 
@@ -55,19 +94,23 @@ export function ResultsView({
   const activeResult = selection.activeResult;
   const columns = activeResult?.columns || [];
   const findings = activeResult?.findings || [];
-  const activeQuality = activeResult?.quality_summary || quality || {};
 
   const findingsByColumn = useMemo(() => groupFindingsByColumn(findings), [findings]);
   const selectedColumn = useMemo(() => {
     const selected = columns.find((column) => column.name === selection.selectedColumnName);
     return selected || columns[0] || null;
   }, [columns, selection.selectedColumnName]);
-  const overview = useMemo(() => buildQualityOverview(activeResult, columns, findings, activeQuality), [activeResult, columns, findings, activeQuality]);
   const sourceScopedHitl = useMemo(() => filterHitlForResult(hitlRecords, activeResult), [hitlRecords, activeResult]);
   const tabCounts = useMemo(() => ({
     overview: activeResult ? 1 : 0,
     columns: columns.length,
     findings: findings.length,
+    // Validation counts failures, not rules: a passing rule is not a thing to go look at.
+    validations: activeResult?.validation_summary?.failed || 0,
+    tests: activeResult?.hypothesis_tests?.length || 0,
+    pii: activeResult?.pii_summary?.detected_columns?.length || 0,
+    cleaning: activeResult?.cleaning_recommendations?.length || 0,
+    insights: activeResult?.agent_insights?.length || 0,
     hitl: sourceScopedHitl.filter((record) => record.status === "pending").length || sourceScopedHitl.length,
   }), [activeResult, columns.length, findings.length, sourceScopedHitl]);
 
@@ -90,25 +133,11 @@ export function ResultsView({
         sources={selection.sources}
         selectedIndex={selection.selectedProfileIndex}
         setSelectedIndex={selection.setSelectedProfileIndex}
-        hitlRecords={sourceScopedHitl}
       />
       <ReportTabs activeTab={activeTab} setActiveTab={setActiveTab} counts={tabCounts} />
 
       {activeTab === "overview" && (
-        <OverviewTab
-          result={activeResult}
-          overview={overview}
-          columns={columns}
-          findings={findings}
-          findingsByColumn={findingsByColumn}
-          hitlRecords={sourceScopedHitl}
-          apiBase={apiBase}
-          userId={userId}
-          setSelectedColumnName={(name) => {
-            selection.setSelectedColumnName(name);
-            setActiveTab("columns");
-          }}
-        />
+        <OverviewTab result={activeResult} apiBase={apiBase} userId={userId} />
       )}
       {activeTab === "columns" && (
         <ColumnsTab
@@ -120,6 +149,11 @@ export function ResultsView({
         />
       )}
       {activeTab === "findings" && <FindingsPanel findings={findings} columns={columns} />}
+      {activeTab === "validations" && <ValidationReportSection result={activeResult} />}
+      {activeTab === "tests" && <TestsReportSection result={activeResult} />}
+      {activeTab === "pii" && <PiiReportSection result={activeResult} />}
+      {activeTab === "cleaning" && <CleaningReportSection result={activeResult} />}
+      {activeTab === "insights" && <InsightsReportSection result={activeResult} />}
       {activeTab === "hitl" && <HitlTab records={sourceScopedHitl} decideHitl={decideHitl} />}
     </section>
   );
@@ -140,7 +174,9 @@ function ReportsPageHeader({ onNewItem }) {
   );
 }
 
-function ReportHero({ result, sources, selectedIndex, setSelectedIndex, hitlRecords }) {
+/* Identity and controls only. The figures moved to the KpiRow below, which is
+ * how every other refined screen carries its numbers. */
+function ReportHero({ result, sources, selectedIndex, setSelectedIndex }) {
   const metadata = result.profile_metadata || {};
   const sourceName = getSourceName(result);
   const sourceType = getSourceType(result);
@@ -150,45 +186,46 @@ function ReportHero({ result, sources, selectedIndex, setSelectedIndex, hitlReco
   const status = result.agent_run?.status || result.agent_status?.status || "completed";
 
   return (
-    <header className="report-hero panel">
-      <div className="report-hero-main">
-        <span className="report-source-icon"><SourceIcon size={20} /></span>
-        <div className="report-title-copy">
-          <span className="fabric-kicker">Data profiling report</span>
-          <h2 title={sourceName}>{sourceName}</h2>
-          <div className="report-meta-row">
-            <span>{sourceType}</span>
-            {metadata.engine ? <span>{metadata.engine}</span> : null}
-            {metadata.profile_mode ? <span>{metadata.profile_mode}</span> : null}
-            {metadata.sampled ? <span>{formatCompact(metadata.sample_size || 0)} sample rows</span> : null}
-            {metadata.profiling_version ? <span>v{metadata.profiling_version}</span> : null}
-            {metadata.generated_at ? <span><Clock3 size={12} /> {formatDateTime(metadata.generated_at)}</span> : null}
+    <>
+      <header className="report-hero">
+        <div className="report-hero-main">
+          <span className="report-source-icon"><SourceIcon size={18} /></span>
+          <div className="report-title-copy">
+            <span className="ui-eyebrow">Data profiling report</span>
+            <h2 title={sourceName}>{sourceName}</h2>
+            <div className="report-meta-row">
+              <span>{sourceType}</span>
+              {metadata.engine ? <span>{metadata.engine}</span> : null}
+              {metadata.profile_mode ? <span>{metadata.profile_mode}</span> : null}
+              {metadata.sampled ? <span>{formatCompact(metadata.sample_size || 0)} sample rows</span> : null}
+              {metadata.profiling_version ? <span>v{metadata.profiling_version}</span> : null}
+              {metadata.generated_at ? <span><Clock3 size={12} /> {formatDateTime(metadata.generated_at)}</span> : null}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="report-hero-controls">
-        {sources.length > 1 ? (
-          <label className="compact-select report-source-select">
-            <span>Dataset</span>
-            <select value={selectedIndex} onChange={(event) => setSelectedIndex(Number(event.target.value))}>
-              {sources.map((source, index) => (
-                <option key={`${getSourceName(source)}-${index}`} value={index}>{getSourceName(source)}</option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        <StatusPill status={status} />
-      </div>
+        <div className="report-hero-controls">
+          {sources.length > 1 ? (
+            <label className="compact-select report-source-select">
+              <span>Dataset</span>
+              <select value={selectedIndex} onChange={(event) => setSelectedIndex(Number(event.target.value))}>
+                {sources.map((source, index) => (
+                  <option key={`${getSourceName(source)}-${index}`} value={index}>{getSourceName(source)}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <Badge tone={statusTone(status)}>{status}</Badge>
+        </div>
+      </header>
 
-      <div className="report-hero-metrics">
-        <HeroMetric label="Rows" value={formatCompact(result.dataset_summary?.row_count)} />
-        <HeroMetric label="Columns" value={formatCompact(result.dataset_summary?.column_count)} />
-        <HeroMetric label="Warnings" value={warningCount} tone={warningCount ? "warning" : "default"} />
-        <HeroMetric label="Critical" value={criticalCount} tone={criticalCount ? "critical" : "default"} />
-        <HeroMetric label="Generated" value={metadata.generated_at ? formatDateTime(metadata.generated_at) : "-"} />
-      </div>
-    </header>
+      <KpiRow aria-label="Dataset overview">
+        <KpiCard label="Rows" value={formatCompact(result.dataset_summary?.row_count)} />
+        <KpiCard label="Columns" value={formatCompact(result.dataset_summary?.column_count)} />
+        <KpiCard label="Warnings" value={warningCount} tone={warningCount ? "warn" : ""} />
+        <KpiCard label="Critical" value={criticalCount} tone={criticalCount ? "bad" : ""} />
+      </KpiRow>
+    </>
   );
 }
 
@@ -215,12 +252,25 @@ function OverviewTab({ result, apiBase, userId }) {
     ["Generated time", metadata.generated_at ? formatDateTime(metadata.generated_at) : "-"],
   ];
 
+  const pii = result.pii_summary || {};
+  const validation = result.validation_summary || {};
+  const coverageRows = [
+    ["Validation rules", validation.total ? `${validation.passed} passed / ${validation.failed} failed` : "none configured"],
+    ["Hypothesis tests", result.hypothesis_tests?.length || "none run"],
+    ["Sensitive columns", pii.detected_columns?.length || 0],
+    ["Masked columns", pii.masked_columns?.length || 0, pii.unmasked_pii_columns?.length ? "warning" : undefined],
+    ["Cleaning recommendations", result.cleaning_recommendations?.length || 0],
+    ["HITL decisions pending", result.hitl_summary?.pending ?? "-"],
+  ];
+
   return (
-    <div className="overview-table-grid simple-overview-grid">
-      <section className="panel report-section-card overview-table-panel overview-wide">
-        <ReportSectionHeader title="Dataset overview" aside={getSourceName(result)} />
+    <div className="report-overview-grid">
+      <Panel title="Dataset overview" aside={getSourceName(result)} bodyClassName="flush">
         <KeyValueTable rows={datasetRows} />
-      </section>
+      </Panel>
+      <Panel title="What this run checked" bodyClassName="flush">
+        <KeyValueTable rows={coverageRows} />
+      </Panel>
       <ReportCommentsPanel result={result} apiBase={apiBase} userId={userId} />
     </div>
   );
@@ -277,8 +327,7 @@ function ReportCommentsPanel({ result, apiBase, userId }) {
   }
 
   return (
-    <section className="panel report-section-card overview-table-panel overview-wide">
-      <ReportSectionHeader title="Report comments" aside={`${comments.length} comment(s)`} />
+    <Panel title="Report comments" aside={`${comments.length} comment${comments.length === 1 ? "" : "s"}`}>
       <form className="report-comment-form" onSubmit={submitComment}>
         <input
           value={column}
@@ -302,23 +351,23 @@ function ReportCommentsPanel({ result, apiBase, userId }) {
             <article key={item.id} className="report-comment-item">
               <div>
                 <strong>{item.author_name}</strong>
-                {item.column ? <span>{item.column}</span> : null}
+                {item.column ? <Badge>{item.column}</Badge> : null}
+                <small>{formatDateTime(item.created_at)}</small>
               </div>
               <p>{item.comment}</p>
-              <small>{formatDateTime(item.created_at)}</small>
             </article>
           ))}
         </div>
       ) : (
-        <div className="report-empty-state compact flat-empty">No comments for this report yet.</div>
+        <EmptyState size="flush" description="No comments for this report yet." />
       )}
-    </section>
+    </Panel>
   );
 }
 
 function ColumnsTab({ columns, findings, findingsByColumn, selectedColumn, selection }) {
   return (
-    <div className="report-main-grid report-tab-columns">
+    <div className="report-columns-grid">
       <ColumnSummaryTable
         columns={columns}
         findingsByColumn={findingsByColumn}
@@ -347,17 +396,11 @@ function HitlTab({ records = [], decideHitl }) {
   }), [records]);
 
   return (
-    <section className="panel report-section-card overview-table-panel hitl-report-panel">
-      <ReportSectionHeader
-        title="HITL review"
-        aside={`${counts.pending} pending / ${records.length} total`}
-      />
-      <div className="hitl-report-toolbar">
-        <div className="hitl-status-strip">
-          <span className={counts.pending ? "warning" : ""}>Pending <b>{counts.pending}</b></span>
-          <span>Approved <b>{counts.approved}</b></span>
-          <span>Rejected <b>{counts.rejected}</b></span>
-        </div>
+    <Panel
+      className="hitl-report-panel"
+      title="HITL review"
+      aside={`${counts.pending} pending / ${records.length} total`}
+      actions={(
         <label className="compact-select">
           <span>Status</span>
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -367,50 +410,58 @@ function HitlTab({ records = [], decideHitl }) {
             <option value="rejected">Rejected</option>
           </select>
         </label>
-      </div>
-      {filteredRecords.length ? (
-        <div className="table-wrap hitl-report-table-wrap">
-          <table className="fabric-report-table hitl-report-table">
-            <thead>
-              <tr>
-                <th>Status</th>
-                <th>Type</th>
-                <th>Evidence</th>
-                <th>Column</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredRecords.map((record) => {
-                const pending = record.status === "pending";
-                return (
-                  <tr key={record.id}>
-                    <td><span className={`hitl-status ${record.status}`}>{record.status}</span></td>
-                    <td className="truncate" title={record.type}>{humanize(record.type)}</td>
-                    <td className="truncate" title={record.evidence}>{record.evidence || "-"}</td>
-                    <td className="truncate" title={record.columns?.join(", ") || record.table || record.source}>
-                      {record.columns?.length ? record.columns.join(", ") : record.table || record.source || "-"}
-                    </td>
-                    <td>
-                      {pending ? (
-                        <span className="hitl-table-actions">
-                          <button className="secondary-button compact-action" type="button" onClick={() => decideHitl?.(record.id, "reject")}>Reject</button>
-                          <button className="primary-button compact-action" type="button" onClick={() => decideHitl?.(record.id, "approve")}>Confirm</button>
-                        </span>
-                      ) : (
-                        <span className="muted-table-value">{record.reviewer || "reviewed"}</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="report-empty-state compact flat-empty">No HITL records for this report.</div>
       )}
-    </section>
+    >
+      <StatStrip
+        items={[
+          { label: "Pending", value: counts.pending, tone: counts.pending ? "warning" : "" },
+          { label: "Approved", value: counts.approved },
+          { label: "Rejected", value: counts.rejected },
+        ]}
+      />
+      {filteredRecords.length ? (
+        <DataTable
+          className="hitl-report-table"
+          minWidth={840}
+          caption="Human review decisions for this report"
+          columns={[
+            { label: "Status", width: "110px" },
+            { label: "Type", width: "170px" },
+            "Evidence",
+            { label: "Column", width: "180px" },
+            { label: "Action", width: "180px" },
+          ]}
+        >
+          {filteredRecords.map((record) => {
+            const pending = record.status === "pending";
+            return (
+              <tr key={record.id}>
+                <td><Badge tone={hitlTone(record.status)}>{record.status}</Badge></td>
+                <td><span className="ui-truncate" title={record.type}>{humanize(record.type)}</span></td>
+                <td><span className="ui-truncate" title={record.evidence}>{record.evidence || "-"}</span></td>
+                <td>
+                  <span className="ui-truncate" title={record.columns?.join(", ") || record.table || record.source}>
+                    {record.columns?.length ? record.columns.join(", ") : record.table || record.source || "-"}
+                  </span>
+                </td>
+                <td>
+                  {pending ? (
+                    <span className="hitl-table-actions">
+                      <button className="secondary-button compact-action" type="button" onClick={() => decideHitl?.(record.id, "reject")}>Reject</button>
+                      <button className="primary-button compact-action" type="button" onClick={() => decideHitl?.(record.id, "approve")}>Confirm</button>
+                    </span>
+                  ) : (
+                    <span className="ui-muted">{record.reviewer || "reviewed"}</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </DataTable>
+      ) : (
+        <EmptyState size="flush" description="No HITL records for this report." />
+      )}
+    </Panel>
   );
 }
 
@@ -440,14 +491,14 @@ function SavedReportsStrip({ reports, openStoredReport }) {
   }
 
   return (
-    <section className="panel report-history-panel">
-      <div className="panel-title">
+    <section className="report-history-panel">
+      <div className="report-history-heading">
         <h3>Saved reports</h3>
-        <span className="muted">{reports.length} report{reports.length === 1 ? "" : "s"}</span>
+        <span>{reports.length} report{reports.length === 1 ? "" : "s"}</span>
       </div>
       <div className="report-combobox">
         <label className="report-combobox-input">
-          <Search size={16} />
+          <Search size={15} />
           <input
             value={query}
             onChange={(event) => {
@@ -456,12 +507,13 @@ function SavedReportsStrip({ reports, openStoredReport }) {
             }}
             onFocus={() => setOpen(true)}
             placeholder="Search saved reports..."
+            aria-label="Search saved reports"
             role="combobox"
             aria-expanded={open}
             aria-controls="saved-report-options"
           />
           <button type="button" onClick={() => setOpen((value) => !value)} aria-label="Toggle report list">
-            <ChevronDown size={16} />
+            <ChevronDown size={15} />
           </button>
         </label>
         {open ? (
@@ -496,80 +548,22 @@ function SavedReportsStrip({ reports, openStoredReport }) {
   );
 }
 
-function HeroMetric({ label, value, tone = "default" }) {
-  return (
-    <div className={`hero-metric ${tone}`}>
-      <span>{label}</span>
-      <strong>{value ?? "-"}</strong>
-    </div>
-  );
-}
-
-function ReportSectionHeader({ title, aside }) {
-  return (
-    <div className="report-section-header">
-      <h3>{title}</h3>
-      {aside ? <span title={aside}>{aside}</span> : null}
-    </div>
-  );
-}
-
 function KeyValueTable({ rows }) {
   return (
-    <table className="fabric-report-table compact key-value-table">
-      <tbody>
-        {rows.filter(([, value]) => hasValue(value)).map(([label, value]) => (
-          <tr key={label}>
-            <th>{label}</th>
-            <td className="truncate" title={String(value)}>{value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function StatusPill({ status }) {
-  return <span className={`report-status-pill ${status}`}>{status}</span>;
-}
-
-function ColumnHealthBadge({ findings }) {
-  const rank = severityRank(findings);
-  if (rank >= 3) return <span className="health-badge critical">critical</span>;
-  if (rank >= 2) return <span className="health-badge warning">warning</span>;
-  if (rank >= 1) return <span className="health-badge info">info</span>;
-  return <span className="health-badge ok">OK</span>;
-}
-
-function KeyValueGrid({ data }) {
-  const entries = Object.entries(data || {}).filter(([, value]) => hasValue(value));
-  if (!entries.length) return <div className="report-empty-state compact">No metadata returned.</div>;
-  return (
-    <div className="detail-kv run-detail-kv">
-      {entries.map(([key, value]) => (
-        <React.Fragment key={key}>
-          <span>{key.replaceAll("_", " ")}</span>
-          <b>{formatValue(value)}</b>
-        </React.Fragment>
+    <DataTable className="key-value-table" caption="Dataset overview">
+      {rows.filter(([, value]) => hasValue(value)).map(([label, value]) => (
+        <tr key={label}>
+          <th scope="row">{label}</th>
+          <td><span className="ui-truncate" title={String(value)}>{value}</span></td>
+        </tr>
       ))}
-    </div>
+    </DataTable>
   );
-}
-
-function collectPiiColumns(columns) {
-  return columns.filter((column) => (column.pii_detection || column.pii_candidates || []).length).map((column) => column.name);
 }
 
 function filterHitlForResult(records, result) {
   const sourceName = getSourceName(result);
   return (records || []).filter((record) => !sourceName || record.source === sourceName || record.table === sourceName);
-}
-
-function severityRank(findings) {
-  if (!findings?.length) return 0;
-  if (findings.some((finding) => finding.severity === "critical")) return 3;
-  if (findings.some((finding) => finding.severity === "warning")) return 2;
-  return 1;
 }
 
 function hasValue(value) {
@@ -578,14 +572,19 @@ function hasValue(value) {
   return !(typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length);
 }
 
-function formatValue(value) {
-  if (Array.isArray(value)) return value.join(", ");
-  if (typeof value === "boolean") return value ? "true" : "false";
-  if (typeof value === "number") return formatMaybeNumber(value);
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
-
 function humanize(value = "Review") {
   return String(value).replaceAll("_", " ").replace(/^./, (character) => character.toUpperCase());
+}
+
+function statusTone(status) {
+  if (status === "completed") return "success";
+  if (status === "failed" || status === "cancelled" || status === "canceled") return "critical";
+  if (status === "running") return "info";
+  return "warning";
+}
+
+function hitlTone(status) {
+  if (status === "approved") return "success";
+  if (status === "rejected") return "critical";
+  return "warning";
 }

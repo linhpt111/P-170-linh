@@ -29,8 +29,19 @@ async def test_agent_status(client):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/api/v1/agent/runs", "/api/v1/hitl"])
+async def test_observability_lists_accept_workspace_query(client, path):
+    response = await client.get(
+        path,
+        params={"user_id": f"test-{uuid4()}", "workspace_id": "ws-test"},
+    )
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.asyncio
 async def test_chat_history_is_persisted_and_masked(client, monkeypatch):
-    monkeypatch.setattr("src.api.routes.agent", _FakeAgent())
+    monkeypatch.setattr("src.api.chat_routes.agent", _FakeAgent())
     user_id = f"test-{uuid4()}"
 
     response = await client.post(

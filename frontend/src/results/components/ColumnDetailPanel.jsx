@@ -1,15 +1,14 @@
 import React from "react";
-import { Fingerprint, Hash, Sigma } from "lucide-react";
-import { SeverityBadge } from "../../shared/components.jsx";
+import { Badge, EmptyState, Panel, SeverityBadge } from "../../shared/ui.jsx";
 import { TopValuesChart } from "./TopValuesChart.jsx";
 import { formatMaybeNumber, formatPercentValue, getColumnKind, isCategoricalLike } from "../utils/reportMetrics.js";
 
 export function ColumnDetailPanel({ column, findings }) {
   if (!column) {
     return (
-      <section className="panel column-detail-panel">
-        <div className="report-empty-state">Select a column to inspect details.</div>
-      </section>
+      <Panel title="Column detail">
+        <EmptyState size="flush" description="Select a column to inspect details." />
+      </Panel>
     );
   }
 
@@ -28,19 +27,16 @@ export function ColumnDetailPanel({ column, findings }) {
   ].filter(([, value]) => value !== null && value !== undefined && value !== "");
 
   return (
-    <section className="panel column-detail-panel">
-      <div className="report-card-title split">
-        <div>
-          <h3>Column detail</h3>
-          <span title={column.name}>{column.name}</span>
-        </div>
-        <span className="type-pill">{column.data_type}</span>
-      </div>
+    <Panel
+      title="Column detail"
+      aside={column.name}
+      actions={<Badge title={column.data_type}>{column.data_type || "-"}</Badge>}
+    >
       <div className="column-metric-grid">
-        <MiniMetric icon={Hash} label="Null ratio" value={formatPercentValue(column.null_ratio)} />
-        <MiniMetric icon={Hash} label="Distinct ratio" value={formatPercentValue(column.distinct_ratio)} />
-        <MiniMetric icon={Sigma} label="Distinct count" value={formatMaybeNumber(column.distinct_count)} />
-        {numeric && outlier ? <MiniMetric icon={Fingerprint} label="Outliers" value={formatMaybeNumber(outlier.outlier_count)} /> : null}
+        <MiniMetric label="Null ratio" value={formatPercentValue(column.null_ratio)} />
+        <MiniMetric label="Distinct ratio" value={formatPercentValue(column.distinct_ratio)} />
+        <MiniMetric label="Distinct count" value={formatMaybeNumber(column.distinct_count)} />
+        {numeric && outlier ? <MiniMetric label="Outliers" value={formatMaybeNumber(outlier.outlier_count)} /> : null}
       </div>
       {stats.length ? (
         <section className="detail-section">
@@ -59,20 +55,20 @@ export function ColumnDetailPanel({ column, findings }) {
         {categorical ? (
           <TopValuesChart column={column} height={190} />
         ) : (
-          <div className="chart-empty small">
+          <p className="detail-note">
             {getColumnKind(column) === "numeric"
               ? "Histogram bins are not returned by the backend yet."
               : "No distribution visualization is available for this datatype."}
-          </div>
+          </p>
         )}
       </section>
       <section className="detail-section">
         <h4>Sample values</h4>
-        <div className="sample-chip-list">
-          {(column.sample_values || []).length
-            ? column.sample_values.map((value, index) => <span key={`${value}-${index}`} title={String(value)}>{String(value)}</span>)
-            : <span>No sample values returned.</span>}
-        </div>
+        {(column.sample_values || []).length ? (
+          <div className="sample-chip-list">
+            {column.sample_values.map((value, index) => <span key={`${value}-${index}`} title={String(value)}>{String(value)}</span>)}
+          </div>
+        ) : <p className="detail-note">No sample values returned.</p>}
       </section>
       <section className="detail-section">
         <h4>Patterns and PII</h4>
@@ -80,16 +76,18 @@ export function ColumnDetailPanel({ column, findings }) {
       </section>
       <section className="detail-section">
         <h4>Findings</h4>
-        {columnFindings.length ? <FindingsList findings={columnFindings} /> : <p className="muted">No findings returned for this column.</p>}
+        {columnFindings.length ? <FindingsList findings={columnFindings} /> : <p className="detail-note">No findings returned for this column.</p>}
       </section>
-    </section>
+    </Panel>
   );
 }
 
-function MiniMetric({ icon: Icon, label, value }) {
+/* The same shape as a KpiCard, one step down: label above, figure below, no
+ * box. The icons this used to carry said nothing the label did not. */
+function MiniMetric({ label, value }) {
   return (
     <div className="mini-metric">
-      <span><Icon size={14} /> {label}</span>
+      <span>{label}</span>
       <strong>{value ?? "-"}</strong>
     </div>
   );
@@ -100,7 +98,7 @@ function PatternList({ column }) {
   const pii = column.pii_detection || column.pii_candidates || [];
   const outlier = column.outlier || column.outliers;
   if (!patterns.length && !pii.length && !outlier) {
-    return <p className="muted">No pattern, PII, or outlier metadata returned.</p>;
+    return <p className="detail-note">No pattern, PII, or outlier metadata returned.</p>;
   }
   return (
     <div className="pattern-list">
