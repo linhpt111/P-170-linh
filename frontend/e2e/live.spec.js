@@ -17,12 +17,16 @@ test("live backend health and CSV preview flow", async ({ page, request }) => {
     window.localStorage.setItem("profiling-agent.authSession", JSON.stringify(session));
   }, analystSession);
   await page.goto("/?view=workspace", { waitUntil: "domcontentloaded", timeout: 90_000 });
-  await expect(page.getByRole("heading", { name: "Add Data Source" })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("heading", { name: "Choose a data source" })).toBeVisible({
+    timeout: 90_000,
+  });
 
   const sample = path.resolve("..", "dataset", "student_performance_dataset.csv");
-  await page.locator(".dropzone input[type=file]").setInputFiles(sample);
-  await page.getByRole("button", { name: "Preview schema" }).click();
-  await expect(page.getByRole("heading", { name: "Dataset Explorer" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("button", { name: "Continue to configuration" })).toBeEnabled();
+  await page.locator('.dropzone input[type="file"]').first().setInputFiles(sample);
+  await page.getByRole("button", { name: /Inspect .* source/ }).click();
+  await expect(page.getByRole("heading", { name: "Select the columns to profile" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("button", { name: "Continue to checks" })).toBeEnabled();
   expect(runtimeErrors).toEqual([]);
 });
