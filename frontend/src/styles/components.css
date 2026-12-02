@@ -30,49 +30,16 @@
   background: var(--fd-bg-hover);
 }
 
-.section-header {
-  justify-content: space-between;
-  margin-bottom: 12px;
-  padding: 20px 24px 0;
-}
-
-.section-header + .source-grid,
-.section-header + .metric-grid,
-.section-header + .test-source-mode-grid,
-.section-header + .profile-source-selector,
-.section-header + .quality-overview,
-.section-header + .panel,
-.section-header + .two-column,
-.section-header + .single-column {
-  margin-left: 24px;
-  margin-right: 24px;
-}
-
-main > section > .two-column,
-main > section > .single-column,
-main > section > .metric-grid,
-main > section > .profile-source-selector,
-main > section > .quality-overview,
 main > section > .panel,
-main > section > .test-grid,
-main > section > .test-source-mode-grid,
-main > section > .source-grid {
+main > section > .test-grid {
   margin-left: 24px;
   margin-right: 24px;
 }
 
-.section-header h2 {
-  font-size: 24px;
-  font-weight: 650;
-}
-
-.source-grid,
-.metric-grid,
 .test-grid {
   display: grid;
 }
 
-.source-card,
 .test-card,
 .panel,
 .metric-card {
@@ -82,7 +49,6 @@ main > section > .source-grid {
   box-shadow: var(--fabric-shadow);
 }
 
-.source-card,
 .test-card {
   min-height: 164px;
   padding: 14px;
@@ -93,16 +59,9 @@ main > section > .source-grid {
   gap: 10px;
 }
 
-.source-card.selected,
 .test-card.selected {
   border-color: var(--fd-accent);
   box-shadow: 0 0 0 2px var(--fd-accent-border);
-}
-
-.two-column {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.8fr);
-  gap: 16px;
 }
 
 .panel {

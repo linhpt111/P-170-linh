@@ -172,48 +172,6 @@
   color: var(--fd-text-2);
 }
 
-.topbar-actions,
-.topbar-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.topbar-user {
-  min-height: 42px;
-  padding: 6px 8px 6px 10px;
-  border: 1px solid var(--fd-hair);
-  border-radius: 8px;
-  background: var(--fd-bg-panel);
-}
-
-.topbar-user-icon {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 7px;
-  color: var(--fd-accent);
-  background: var(--fd-accent-subtle);
-}
-
-.topbar-user strong,
-.topbar-user small {
-  display: block;
-  line-height: 1.1;
-}
-
-.topbar-user strong {
-  font-size: 13px;
-}
-
-.topbar-user small {
-  margin-top: 3px;
-  color: var(--fd-text-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-}
-
 @media (max-width: 860px) {
   .login-card {
     grid-template-columns: 1fr;
@@ -228,10 +186,5 @@
 
   .login-copy h1 {
     font-size: 34px;
-  }
-
-  .topbar-actions {
-    align-items: flex-end;
-    flex-direction: column;
   }
 }

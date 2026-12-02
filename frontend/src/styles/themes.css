@@ -1,0 +1,246 @@
+/* Themes: the shape scale, the type, and the two palettes.
+ *
+ * Every stylesheet reads the --fd-* tokens, so a theme only redefines them.
+ * The data attributes on <html> are set by usePreferences:
+ *   data-theme   dark (default) | light
+ *   data-accent  teal (default) | slate | violet | amber | rose
+ *
+ * The dark palette is the product's look: a near-black ground, panels that are
+ * told apart by hairline white borders rather than by fill, white text at a few
+ * fixed opacities, and one saturated accent that marks selection and action.
+ * Derived accent tokens are mixed from --fd-accent, so an accent choice is a
+ * single value.
+ */
+
+:root {
+  /* ---- Shape ----------------------------------------------------------- */
+  --fd-radius-xs: 4px;
+  --fd-radius-sm: 8px;
+  --fd-radius: 10px;
+  --fd-radius-lg: 14px;
+
+  /* ---- Type ------------------------------------------------------------ */
+  --fd-font: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --wb-font-heading: "Space Grotesk", "Manrope", system-ui, sans-serif;
+  --wb-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+  /* ---- Workbench tokens (light values; dark below) ---------------------- */
+  --wb-nav: var(--fd-bg-subtle);
+  --wb-card: var(--fd-bg-panel);
+  /* A barely-lifted surface for cards and inputs that sit on the ground. */
+  --wb-raise: var(--fd-bg-subtle);
+  --wb-modes-bg: var(--fd-bg-subtle);
+  --wb-editor-bg: var(--fd-bg-panel);
+  --wb-editor-active: var(--fd-bg-subtle);
+  --wb-editor-selection: color-mix(in srgb, var(--fd-accent) 20%, transparent);
+  --wb-syn-keyword: #7c3aed;
+  --wb-syn-string: #15803d;
+  --wb-syn-number: #b45309;
+  --wb-syn-comment: #8f8a83;
+  --wb-syn-function: #db2777;
+  --wb-syn-type: #0f766e;
+  --wb-cell-date: #7c3aed;
+  --wb-cell-number: #0f766e;
+  --wb-cell-boolean: var(--fd-accent);
+  --wb-grid-line: var(--fd-border-strong);
+  --wb-series-1: var(--fd-accent);
+  --wb-series-2: #7c3aed;
+  --wb-series-3: #b45309;
+  --wb-series-4: #db2777;
+  --wb-cat-0: var(--fd-accent);
+  --wb-cat-1: color-mix(in srgb, var(--fd-accent) 75%, var(--fd-bg-panel));
+  --wb-cat-2: color-mix(in srgb, var(--fd-accent) 55%, var(--fd-bg-panel));
+  --wb-cat-3: color-mix(in srgb, var(--fd-accent) 38%, var(--fd-bg-panel));
+  --wb-cat-4: color-mix(in srgb, var(--fd-accent) 24%, var(--fd-bg-panel));
+  --wb-hist: color-mix(in srgb, var(--fd-accent) 70%, var(--fd-bg-panel));
+  --wb-glow: 0 0 0 1px color-mix(in srgb, var(--fd-accent) 45%, transparent),
+    0 0 14px color-mix(in srgb, var(--fd-accent) 22%, transparent);
+  --wb-topbar-height: 56px;
+  color-scheme: light;
+}
+
+/* base.css loads later and sets every heading to the body font; :root lifts
+   this rule above it. */
+:root :is(h1, h2, h3, h4) {
+  font-family: var(--wb-font-heading);
+}
+
+/* ---- Light accents --------------------------------------------------------- */
+
+:root[data-accent="teal"] {
+  --fd-accent: #0d8f83;
+  --fd-accent-hover: #0b7a70;
+  --fd-accent-pressed: #08655d;
+  --fd-accent-muted: #8ccfc7;
+  --fd-accent-border: #cfe9e5;
+  --fd-accent-subtle: #effaf8;
+}
+
+:root[data-accent="violet"] {
+  --fd-accent: #6d3fd6;
+  --fd-accent-hover: #5b33b6;
+  --fd-accent-pressed: #4b2a96;
+  --fd-accent-muted: #bba6ec;
+  --fd-accent-border: #e5dcf8;
+  --fd-accent-subtle: #f6f2fd;
+}
+
+:root[data-accent="amber"] {
+  --fd-accent: #b45309;
+  --fd-accent-hover: #974507;
+  --fd-accent-pressed: #7c3906;
+  --fd-accent-muted: #e5b98a;
+  --fd-accent-border: #f5e3cf;
+  --fd-accent-subtle: #fdf7ef;
+}
+
+:root[data-accent="rose"] {
+  --fd-accent: #be2f5a;
+  --fd-accent-hover: #a2274c;
+  --fd-accent-pressed: #85203f;
+  --fd-accent-muted: #e9a3b8;
+  --fd-accent-border: #f7dbe3;
+  --fd-accent-subtle: #fdf2f5;
+}
+
+/* ---- Dark (the default) ------------------------------------------------------ */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --fd-text: #ffffff;
+  --fd-text-2: rgba(255, 255, 255, 0.9);
+  --fd-text-3: rgba(255, 255, 255, 0.8);
+  --fd-text-muted: rgba(255, 255, 255, 0.62);
+  --fd-text-subtle: rgba(255, 255, 255, 0.48);
+  --fd-text-disabled: rgba(255, 255, 255, 0.3);
+
+  /* Ground and panels share one near-black; the nav tone is for headers and
+     strips, the card tone for framed content such as query cards. */
+  --fd-bg-page: hsl(240 10% 3.9%);
+  --fd-bg-panel: hsl(240 10% 3.9%);
+  --fd-bg-subtle: hsl(218 27% 8%);
+  --fd-bg-hover: rgba(255, 255, 255, 0.05);
+  --fd-bg-selected: rgba(255, 255, 255, 0.1);
+  --fd-bg-active: color-mix(in srgb, var(--fd-accent) 12%, transparent);
+  --fd-ink-panel: hsl(218 27% 8%);
+  --fd-ink-panel-text: rgba(255, 255, 255, 0.9);
+
+  --fd-border: rgba(255, 255, 255, 0.08);
+  --fd-rule: rgba(255, 255, 255, 0.1);
+  --fd-hair: rgba(255, 255, 255, 0.1);
+  --fd-border-strong: rgba(255, 255, 255, 0.16);
+
+  --fd-accent: hsl(175 100% 36%);
+  --fd-accent-hover: color-mix(in srgb, var(--fd-accent) 82%, white);
+  --fd-accent-pressed: color-mix(in srgb, var(--fd-accent) 82%, black);
+  --fd-accent-muted: color-mix(in srgb, var(--fd-accent) 55%, transparent);
+  --fd-accent-border: color-mix(in srgb, var(--fd-accent) 45%, transparent);
+  --fd-accent-subtle: color-mix(in srgb, var(--fd-accent) 12%, transparent);
+  --fd-accent-on: #ffffff;
+
+  --fd-critical: hsl(0 84% 66%);
+  --fd-critical-subtle: rgba(239, 68, 68, 0.12);
+  --fd-warning: #fbbf24;
+  --fd-warning-subtle: rgba(251, 191, 36, 0.12);
+  --fd-success: hsl(167 53% 49%);
+  --fd-success-subtle: color-mix(in srgb, hsl(167 53% 49%) 14%, transparent);
+
+  --fd-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --fd-shadow-overlay: 0 18px 48px rgba(0, 0, 0, 0.7);
+  --fd-scrim: rgba(0, 0, 0, 0.66);
+
+  --wb-nav: hsl(218 27% 10%);
+  --wb-card: hsl(222 18% 12%);
+  --wb-raise: rgba(255, 255, 255, 0.03);
+  --wb-modes-bg: rgba(0, 0, 0, 0.6);
+  --wb-editor-bg: hsl(218 27% 7%);
+  --wb-editor-active: rgba(255, 255, 255, 0.04);
+  --wb-syn-keyword: #c084fc;
+  --wb-syn-string: #86efac;
+  --wb-syn-number: #fbbf24;
+  --wb-syn-comment: rgba(255, 255, 255, 0.4);
+  --wb-syn-function: #f472b6;
+  --wb-syn-type: #5eead4;
+  --wb-cell-date: color-mix(in srgb, hsl(271 75% 53%) 80%, white);
+  --wb-cell-number: hsl(167 53% 49%);
+  --wb-grid-line: rgba(255, 255, 255, 0.13);
+  --wb-series-2: hsl(271 75% 63%);
+  --wb-series-3: #fbbf24;
+  --wb-series-4: #f472b6;
+  --wb-hist: color-mix(in srgb, var(--fd-accent) 75%, transparent);
+  --wb-cat-1: color-mix(in srgb, var(--fd-accent) 72%, black);
+  --wb-cat-2: color-mix(in srgb, var(--fd-accent) 52%, black);
+  --wb-cat-3: color-mix(in srgb, var(--fd-accent) 36%, black);
+  --wb-cat-4: color-mix(in srgb, var(--fd-accent) 24%, black);
+}
+
+:root[data-theme="dark"][data-accent="slate"] {
+  --fd-accent: hsl(213 94% 62%);
+}
+
+:root[data-theme="dark"][data-accent="violet"] {
+  --fd-accent: hsl(271 75% 60%);
+  --wb-series-2: hsl(175 100% 36%);
+}
+
+:root[data-theme="dark"][data-accent="amber"] {
+  --fd-accent: hsl(38 92% 50%);
+  --fd-accent-on: #1c1200;
+  --wb-series-3: hsl(175 100% 36%);
+}
+
+:root[data-theme="dark"][data-accent="rose"] {
+  --fd-accent: hsl(347 77% 56%);
+  --wb-series-4: hsl(175 100% 36%);
+}
+
+/* ---- Primary actions --------------------------------------------------------
+ * On the dark ground the primary action is an outlined, softly lit accent
+ * rather than a solid block, so it reads as the one live control without
+ * outshining the data. */
+
+:root[data-theme="dark"] .primary-button {
+  border-color: var(--fd-accent-border);
+  background: var(--fd-accent-subtle);
+  color: var(--fd-accent-hover);
+}
+
+:root[data-theme="dark"] .primary-button:hover:not(:disabled) {
+  border-color: var(--fd-accent);
+  background: color-mix(in srgb, var(--fd-accent) 22%, transparent);
+  color: var(--fd-text);
+  box-shadow: var(--wb-glow);
+}
+
+:root[data-theme="dark"] .primary-button .wb-kbd {
+  border-color: var(--fd-accent-border);
+  background: transparent;
+  color: var(--fd-accent-hover);
+}
+
+/* ---- Scrollbars ---------------------------------------------------------------- */
+
+:root[data-theme="dark"] * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fd-accent) 70%, transparent) transparent;
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  border: 2px solid var(--fd-bg-page);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fd-accent) 70%, transparent);
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-corner {
+  background: transparent;
+}

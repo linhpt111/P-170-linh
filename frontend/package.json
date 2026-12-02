@@ -15,11 +15,19 @@
     "test:e2e:flow": "playwright test e2e/profiling-flow.spec.js --project=desktop-chromium"
   },
   "dependencies": {
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/language": "^6.13.1",
+    "@lezer/highlight": "^1.2.5",
+    "@uiw/react-codemirror": "^4.25.14",
     "@vitejs/plugin-react": "^4.3.4",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
     "recharts": "^2.15.0",
+    "remark-gfm": "^4.0.1",
+    "sql-formatter": "^15.10.0",
     "vite": "^6.0.0"
   },
   "devDependencies": {

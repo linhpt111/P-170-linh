@@ -16,7 +16,8 @@ test("live backend health and CSV preview flow", async ({ page, request }) => {
   await page.addInitScript((session) => {
     window.localStorage.setItem("profiling-agent.authSession", JSON.stringify(session));
   }, analystSession);
-  await page.goto("/?view=workspace", { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await page.goto("/", { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await page.getByRole("tab", { name: "Profile", exact: true }).click({ timeout: 90_000 });
   await expect(page.getByRole("heading", { name: "Choose a data source" })).toBeVisible({
     timeout: 90_000,
   });

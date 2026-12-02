@@ -66,6 +66,70 @@ export const sampleProfile = {
   governance: {},
 };
 
+const sampleColumns = [
+  { name: "score", type: "DOUBLE", kind: "numeric" },
+  { name: "hours", type: "DOUBLE", kind: "numeric" },
+  { name: "group", type: "VARCHAR", kind: "text" },
+];
+
+export const sampleDataset = {
+  sample: { id: "ui_flow", name: "Ui Flow", description: "Four scores.", file_name: "ui_flow.csv", size_bytes: 64 },
+  dataset: {
+    id: "ds-ui-flow",
+    user_id: "da_analyst",
+    workspace_id: "ws-ui",
+    folder_id: null,
+    name: "ui_flow.csv",
+    table_name: "ui_flow",
+    source_type: "sample",
+    source_label: "Sample · Ui Flow",
+    source_meta: {},
+    row_count: 4,
+    column_count: 3,
+    size_bytes: 64,
+    columns: sampleColumns,
+    created_at: now,
+    updated_at: now,
+  },
+  rows: [
+    [70, 2, "A"],
+    [80, 4, "A"],
+    [85, 6, "B"],
+    [95, 8, "B"],
+  ],
+  csv: "score,hours,group\n70,2,A\n80,4,A\n85,6,B\n95,8,B\n",
+  stats: [
+    { name: "score", type: "DOUBLE", kind: "numeric", unique_count: 4, null_count: 0, mean: 82.5, histogram: [{ start: 70, end: 82.5, count: 2 }, { start: 82.5, end: 95, count: 2 }], top_values: [] },
+    { name: "hours", type: "DOUBLE", kind: "numeric", unique_count: 4, null_count: 0, mean: 5, histogram: [{ start: 2, end: 5, count: 2 }, { start: 5, end: 8, count: 2 }], top_values: [] },
+    { name: "group", type: "VARCHAR", kind: "text", unique_count: 2, null_count: 0, mean: null, histogram: [], top_values: [{ value: "A", count: 2, percentage: 50 }, { value: "B", count: 2, percentage: 50 }] },
+  ],
+  inspection: {
+    dataset_id: "ds-ui-flow",
+    table_name: "ui_flow",
+    row_count: 4,
+    column_count: 3,
+    size_bytes: 64,
+    missing_cells: 0,
+    duplicate_rows: 0,
+    health: { score: 100, completeness: 100, uniqueness: 100, consistency: 100 },
+    type_counts: { numeric: 2, text: 1 },
+    columns: [],
+    problems: [],
+  },
+  queryResult: {
+    columns: [{ name: "group", type: "VARCHAR", kind: "text" }, { name: "n", type: "BIGINT", kind: "numeric" }],
+    rows: [["A", 2], ["B", 2]],
+    total_rows: 2,
+    offset: 0,
+    limit: 500,
+    elapsed_ms: 3,
+    statement_type: "SELECT",
+    statements_executed: 1,
+    message: null,
+    tables_changed: false,
+  },
+};
+
 export async function installMockApi(page) {
   const state = {
     workspaces: [
@@ -98,6 +162,7 @@ export async function installMockApi(page) {
         updated_at: now,
       },
     ],
+    datasets: [],
     folders: [
       {
         id: "folder-general",
@@ -264,6 +329,13 @@ export async function installMockApi(page) {
         { customer_id: 2, customer_name: "Grace" },
       ],
     });
+    if (method === "POST" && path === "/analysis/test-eligibility/file") return json({ source_name: "ui_flow.csv", tests: [] });
+    if (method === "POST" && path === "/pii/detect/file") return json({
+      source_name: "ui_flow.csv",
+      source_type: "file",
+      columns: [],
+      pii_column_count: 0,
+    });
     if (method === "POST" && path.startsWith("/analysis/") && path.endsWith("/file")) return json({
       source_name: "ui-flow.csv",
       test_type: path.split("/")[2],
@@ -343,6 +415,58 @@ export async function installMockApi(page) {
     });
     if (method === "GET" && ["/hitl", "/agent/runs"].includes(path)) return json([]);
     if (method === "GET" && /\/agent\/runs\/[^/]+\/trace$/.test(path)) return json([]);
+    if (method === "PUT" && path.startsWith("/folders/")) {
+      const folder = state.folders.find((item) => path.endsWith(item.id));
+      Object.assign(folder, request.postDataJSON());
+      return json(folder);
+    }
+
+    /* The data workspace: one sample table the views can browse. */
+    if (method === "GET" && path === "/data/tree") {
+      const workspaceId = url.searchParams.get("workspace_id");
+      return json({
+        datasets: state.datasets.filter((item) => item.workspace_id === workspaceId),
+        saved_queries: [],
+        notebooks: [],
+      });
+    }
+    if (method === "GET" && path === "/data/samples") return json([sampleDataset.sample]);
+    if (method === "POST" && path === "/data/import/sample") {
+      const body = request.postDataJSON();
+      const created = { ...sampleDataset.dataset, workspace_id: body.workspace_id };
+      state.datasets.push(created);
+      return json(created);
+    }
+    if (method === "GET" && /^\/data\/datasets\/[^/]+\/rows$/.test(path)) return json({
+      dataset_id: sampleDataset.dataset.id,
+      columns: sampleDataset.dataset.columns,
+      rows: sampleDataset.rows,
+      total_rows: sampleDataset.rows.length,
+      offset: 0,
+      limit: Number(url.searchParams.get("limit") || 1000),
+    });
+    if (method === "GET" && /^\/data\/datasets\/[^/]+\/column-stats$/.test(path)) return json(sampleDataset.stats);
+    if (method === "GET" && /^\/data\/datasets\/[^/]+\/inspect$/.test(path)) return json(sampleDataset.inspection);
+    if (method === "GET" && /^\/data\/datasets\/[^/]+\/export$/.test(path)) {
+      return route.fulfill({ status: 200, contentType: "text/csv", body: sampleDataset.csv });
+    }
+    if (method === "POST" && path === "/data/query") return json(sampleDataset.queryResult);
+    if (method === "GET" && path === "/data/query/history") return json([]);
+    if (method === "GET" && path === "/data/assistant/status") return json({
+      configured: false,
+      provider: "openai",
+      model: "gpt-4o-mini",
+      providers: [],
+    });
+    if (method === "POST" && path === "/data/assistant") return json({
+      reply: "1. Rows by group\n\n```sql\nSELECT \"group\", count(*) AS n FROM ui_flow GROUP BY ALL;\n```",
+      summary: "Both groups have 2 rows.",
+      queries: [{ sql: "SELECT \"group\", count(*) AS n FROM ui_flow GROUP BY ALL;", primary: true, result: sampleDataset.queryResult }],
+      mode: "builtin",
+      provider: "builtin",
+      model: "rules",
+      notice: null,
+    });
 
     return json({ detail: `Unhandled mock request: ${method} ${path}` }, 404);
   });

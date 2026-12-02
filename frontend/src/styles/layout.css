@@ -2,29 +2,6 @@
  * fallbacks are the design's own measurements rather than four different
  * hardcoded guesses (244 / 248 / 340 / 352px). --agent-width has no runtime
  * setter today, so its fallback is what the panel actually measures. */
-.app-shell {
-  display: grid;
-  grid-template-columns:
-    var(--sidebar-width, var(--fd-rail-width))
-    minmax(0, 1fr)
-    var(--agent-width, var(--fd-agent-width));
-  min-height: 100vh;
-}
-
-.app-shell.sidebar-collapsed {
-  grid-template-columns:
-    var(--fd-rail-width-collapsed)
-    minmax(0, 1fr)
-    var(--agent-width, var(--fd-agent-width));
-}
-
-.app-shell.agent-collapsed {
-  grid-template-columns: var(--sidebar-width, var(--fd-rail-width)) minmax(0, 1fr);
-}
-
-.app-shell.sidebar-collapsed.agent-collapsed {
-  grid-template-columns: var(--fd-rail-width-collapsed) minmax(0, 1fr);
-}
 
 /* ---- Panel resize handles ---------------------------------------------
  * These live on the shell, so they belong here. The rules used to sit in
@@ -33,7 +10,6 @@
  * JSX but styled nowhere, and .sidebar-resize-handle with a width and an
  * opacity but no position or cursor.
  */
-.sidebar-resize-handle,
 .agent-resize-handle {
   position: absolute;
   top: 0;
@@ -47,15 +23,10 @@
   cursor: col-resize;
 }
 
-.sidebar-resize-handle {
-  right: -4px;
-}
-
 .agent-resize-handle {
   left: -4px;
 }
 
-.sidebar-resize-handle::after,
 .agent-resize-handle::after {
   content: "";
   position: absolute;
@@ -67,9 +38,7 @@
   transition: background-color 0.15s ease;
 }
 
-.sidebar-resize-handle:hover::after,
 .agent-resize-handle:hover::after,
-.is-resizing-panel .sidebar-resize-handle::after,
 .is-resizing-panel .agent-resize-handle::after {
   background: var(--fd-accent);
 }
@@ -80,37 +49,7 @@
   user-select: none;
 }
 
-.chat-history-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--fd-control-height);
-  gap: var(--fd-space-2);
-  align-items: center;
-}
-
-.chat-history-toolbar select {
-  width: 100%;
-  min-width: 0;
-  height: var(--fd-control-height);
-  padding: 0 30px 0 10px;
-  overflow: hidden;
-  color: var(--fd-text);
-  font-size: var(--fd-text-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  background-color: var(--fd-bg-subtle);
-  border: 1px solid var(--fd-border-strong);
-  border-radius: var(--fd-radius);
-}
-
-.chat-history-toolbar .panel-icon-button {
-  width: var(--fd-control-height);
-  height: var(--fd-control-height);
-  border: 1px solid var(--fd-border-strong);
-  border-radius: var(--fd-radius);
-}
-
-.sidebar,
-.assistant-panel {
+.sidebar {
   background: var(--fabric-surface);
   border-color: var(--fabric-border);
   border-style: solid;
@@ -127,168 +66,22 @@
   gap: 14px;
 }
 
-.brand,
-.assistant-header,
 .file-row,
 .panel-title,
-.sidebar-status,
-.chat-form,
 .toolbar,
 .button-row {
   display: flex;
   align-items: center;
 }
 
-.brand {
-  gap: 12px;
-  min-height: 52px;
-  padding: 8px;
-  border-bottom: 1px solid var(--fabric-border);
-}
-
-.sidebar-collapsed .brand {
-  justify-content: center;
-}
-
-.sidebar-collapsed .brand-copy,
-.sidebar-collapsed .nav-item span,
-.sidebar-collapsed .sidebar-status span {
-  display: none;
-}
-
-.sidebar-collapsed .nav-item {
-  justify-content: center;
-  padding: 11px;
-}
-
-.sidebar-collapsed .sidebar-status {
-  justify-content: center;
-}
-
-.brand-mark {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 4px;
-  background: var(--fd-accent);
-  color: var(--fd-accent-on);
-  font-weight: 800;
-}
-
-.sidebar-collapse-button,
-.panel-icon-button {
-  width: 30px;
-  height: 30px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  color: var(--fd-text-muted);
-}
-
-.sidebar-collapse-button {
-  margin-left: auto;
-}
-
-.sidebar-collapsed .sidebar-collapse-button {
-  margin-left: 0;
-}
-
-.sidebar-collapse-button:hover,
-.panel-icon-button:hover {
-  background: var(--fabric-surface-muted);
-  color: var(--fabric-blue);
-}
-
-.brand span,
-.assistant-header span,
 .muted,
-.source-card small,
-.section-header p,
-.topbar p,
 .empty-state,
 .inline-status {
   color: var(--fd-text-muted);
 }
 
-.brand span,
-.assistant-header span {
-  display: block;
-  font-size: 12px;
-  margin-top: 2px;
-}
-
-.nav-list {
-  display: grid;
-  gap: 4px;
-}
-
-.nav-item {
-  width: 100%;
-  border: 0;
-  border-radius: 4px;
-  padding: 9px 10px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: transparent;
-  color: var(--fabric-text);
-  text-align: left;
-}
-
-.nav-item.active,
-.nav-item:hover {
-  background: var(--fd-bg-hover);
-  color: var(--fd-text);
-}
-
-.nav-item.active {
-  box-shadow: inset 3px 0 0 var(--fabric-accent);
-}
-
-.sidebar-status {
-  margin-top: auto;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--fabric-border);
-  border-radius: 4px;
-  color: var(--fabric-muted);
-  font-size: 13px;
-  background: var(--fabric-surface-muted);
-}
-
-.main-panel {
-  min-width: 0;
-  padding: 0;
-  background: var(--fabric-bg);
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 64px;
-  margin: 0;
-  padding: 10px 24px;
-  border-bottom: 1px solid var(--fabric-border);
-  background: var(--fabric-surface);
-  position: sticky;
-  top: 0;
-  z-index: 8;
-}
-
-.topbar h1,
-.section-header h2,
 .panel h3 {
   margin: 0;
-}
-
-.topbar h1 {
-  font-size: 20px;
-  font-weight: 650;
 }
 
 .eyebrow {
@@ -299,16 +92,8 @@
   text-transform: uppercase;
 }
 
-.topbar-actions,
-.section-header,
-.source-grid,
-.metric-grid,
 .test-grid {
   display: flex;
   gap: 12px;
-}
-
-.topbar-actions {
-  flex-wrap: wrap;
 }
 

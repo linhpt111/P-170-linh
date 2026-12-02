@@ -114,6 +114,35 @@ configured and the analyst opts in; the value is encrypted before it is written 
 never returned to the browser. Without the key the platform refuses to store it and
 asks on each use — failing closed is the right default for a credential.
 
+## The data workspace
+
+Around the profiling flow sits a workbench for the tables themselves. Everything
+an analyst imports becomes a table in **their workspace's DuckDB file**
+(`APP_DATA_PATH/datawork/<user>/<workspace>/workspace.duckdb`), so Preview, SQL,
+notebooks, the assistant and profiling all read the same rows.
+
+```text
+import (file · folder · URL · S3 · GCS · HuggingFace · Google Sheets · database · sample)
+        │
+        ▼
+ workspace DuckDB ──► Preview (paged rows, column stats, Inspector)
+        │         ──► SQL (scripts, paged results, save as table, history)
+        │         ──► Notebook (Pyodide in the browser, via /data/query and export)
+        │         ──► Assistant (schema → SQL → run read-only → answer)
+        └────────► Profile (the table exported to CSV → the profiling flow above)
+```
+
+DuckDB is the source of truth for which tables exist, because SQL can create and
+drop them; the metadata (name, folder, source) is reconciled against it on every
+listing. Each workspace has one connection, guarded by a lock, and that connection
+is sandboxed before use: external access off except for the workspace's staging
+directory, configuration locked, statements interrupted after two minutes.
+
+The assistant never invents a number. It is given the schema and a few example
+values, writes SQL, and the app runs that SQL read-only and shows the result under
+it; a failed query is sent back once with its error. With no model configured a
+built-in planner answers the common questions with fixed SQL.
+
 ## Where things live
 
 | Area | Module |
@@ -130,3 +159,8 @@ asks on each use — failing closed is the right default for a credential.
 | Report Q&A | `src/agents/report_chat_agent.py` |
 | Profiling flow UI | `frontend/src/profiling/` |
 | Report sections | `frontend/src/results/` |
+| Data workspace (tables, SQL, inspection) | `src/datawork/` |
+| Data assistant | `src/datawork/assistant.py` |
+| Data workspace API | `src/api/datawork_routes.py` |
+| Workbench shell | `frontend/src/workbench/` |
+| Preview, SQL, notebook, assistant UI | `frontend/src/{preview,sql,notebook,assistant}/` |

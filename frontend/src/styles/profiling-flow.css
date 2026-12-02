@@ -809,95 +809,11 @@ input.invalid {
   margin-top: var(--fd-space-4);
 }
 
-/* ---- Workspace overview -------------------------------------------------------- */
-
-.workspace-overview-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--fd-space-4);
-  align-items: start;
-}
-
-.overview-list {
-  display: grid;
-  gap: var(--fd-space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.overview-list li {
-  display: flex;
-  gap: var(--fd-space-3);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--fd-space-2) 0;
-  border-bottom: 1px solid var(--fd-border);
-}
-
-.overview-list li:last-child {
-  border-bottom: 0;
-}
-
-.overview-list-main {
-  display: flex;
-  gap: var(--fd-space-3);
-  align-items: center;
-  min-width: 0;
-  text-align: left;
-}
-
-.overview-list-main.as-button {
-  flex: 1;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.overview-list-main.as-button:hover strong {
-  color: var(--fd-accent);
-}
-
-.overview-list-main div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.overview-list-main small {
-  color: var(--fd-text-subtle);
-  font-size: var(--fd-text-label);
-}
-
-.overview-list-badges {
-  display: inline-flex;
-  gap: var(--fd-space-1);
-}
-
-.overview-agent-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fd-space-4);
-  align-items: center;
-}
-
-.overview-agent-row p {
-  flex: 1;
-  min-width: 240px;
-  margin: 0;
-  color: var(--fd-text-muted);
-}
-
 /* ---- Responsive ------------------------------------------------------------------ */
 
 @media (max-width: 860px) {
   .metrics-panel-grid,
   .review-grid,
-  .workspace-overview-grid,
   .connection-list {
     grid-template-columns: 1fr;
   }
@@ -928,12 +844,4 @@ input.invalid {
   border-left: 2px solid var(--fd-border-strong);
   color: var(--fd-text-muted);
   font-size: var(--fd-text-small);
-}
-
-/* ---- Shell rail: the global Settings entry sits below the workspace list --------- */
-
-.sidebar-global-nav {
-  margin-top: auto;
-  padding-top: var(--fd-space-2);
-  border-top: 1px solid var(--fd-hair);
 }

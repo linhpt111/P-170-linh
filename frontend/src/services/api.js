@@ -5,6 +5,8 @@ export async function requestJson(url, options = {}) {
   try {
     response = await fetch(url, options);
   } catch (error) {
+    // A cancelled request is not a failure; callers recognise it by name.
+    if (error?.name === "AbortError" || options.signal?.aborted) throw error;
     throw new Error(`${error?.message || "Network request failed"} (${url})`);
   }
   const text = await response.text();

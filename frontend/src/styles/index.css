@@ -1,5 +1,7 @@
 ﻿/* tokens.css first: every sheet below reads from it, base.css included. */
 @import "./tokens.css";
+/* Dark palette and accent choices override the tokens above. */
+@import "./themes.css";
 @import "./base.css";
 @import "./layout.css";
 @import "./ui.css";
@@ -10,11 +12,11 @@
 @import "./report.css";
 @import "./assistant-feedback.css";
 @import "./governance.css";
-@import "./dashboard.css";
-@import "./agent.css";
 @import "./auth.css";
 @import "./workspaces.css";
 @import "./responsive.css";
 @import "./fabric-refactor.css";
 /* Last: the profiling flow and its report sections build on the primitives above. */
 @import "./profiling-flow.css";
+/* The workbench shell (file rail, views, assistant) sits on top of everything. */
+@import "./workbench.css";

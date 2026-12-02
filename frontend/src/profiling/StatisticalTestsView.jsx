@@ -33,6 +33,8 @@ export function StatisticalTestsView({
   showToast,
   onSaveResult,
   onOpenProfiling,
+  presetFile,
+  presetKey,
 }) {
   const [file, setFile] = useState(null);
   const [eligibility, setEligibility] = useState(null);
@@ -52,6 +54,11 @@ export function StatisticalTestsView({
     setAssignment({});
     setResult(null);
   }, [selectedTest]);
+
+  useEffect(() => {
+    if (presetFile) inspectFile(presetFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetKey]);
 
   async function inspectFile(nextFile) {
     setFile(nextFile);

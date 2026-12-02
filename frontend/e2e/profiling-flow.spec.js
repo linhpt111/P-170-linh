@@ -29,17 +29,19 @@ async function signIn(page) {
   await page.getByLabel("Username").fill("da");
   await page.getByLabel("Password").fill("da123");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: /Overview Dashboard|Dashboard/ })).toBeVisible();
+  await expect(page.locator(".wb-shell")).toBeVisible();
 }
 
+/* With no table selected, the Profile view opens on the Source step, where a
+ * file can still be uploaded straight into the flow. */
 async function openProfilingFlow(page) {
-  await page.goto("/?view=workspace");
-  await expect(page.getByRole("heading", { name: "Choose a data source" })).toBeVisible();
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Choose a data source" })).toBeVisible({ timeout: 30_000 });
 }
 
 async function uploadAndInspect(page) {
   await page.locator('.dropzone input[type="file"]').first().setInputFiles(CSV);
-  await expect(page.getByText("customers.csv")).toBeVisible();
+  await expect(page.locator(".file-row", { hasText: "customers.csv" })).toBeVisible();
   await page.getByRole("button", { name: /Inspect .* source/ }).click();
   await expect(page.getByRole("heading", { name: "Select the columns to profile" })).toBeVisible({ timeout: 60_000 });
 }
@@ -50,7 +52,7 @@ test("selected files stay listed and can be removed individually", async ({ page
 
   await page.locator('.dropzone input[type="file"]').first().setInputFiles(CSV);
   await expect(page.locator(".file-row")).toHaveCount(1);
-  await expect(page.getByText("customers.csv")).toBeVisible();
+  await expect(page.locator(".file-row", { hasText: "customers.csv" })).toBeVisible();
 
   await page.getByRole("button", { name: "Remove customers.csv" }).click();
   await expect(page.locator(".file-row")).toHaveCount(0);
@@ -232,14 +234,21 @@ test("the agent configures the plan from a sentence", async ({ page }) => {
   await expect(page.locator(".agent-draft-changes li").first()).toBeVisible();
 });
 
-test("settings is a single global page, not one per workspace", async ({ page }) => {
+test("a table imported into the workspace goes straight to the columns step", async ({ page }) => {
+  test.setTimeout(120_000);
   await signIn(page);
-  await page.goto("/?view=workspace");
 
-  // The workspace navigation must not carry its own Settings entry.
-  await expect(page.locator(".workspace-context-tabs").getByText("Settings")).toHaveCount(0);
+  // Importing selects the new table; the Profile view then inspects it itself.
+  await page.locator('.wb-sidebar input[type="file"]').first().setInputFiles(CSV);
+  await expect(page.locator(".wb-grid tbody tr")).toHaveCount(6, { timeout: 60_000 });
+  await page.getByRole("tab", { name: "Profile", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Select the columns to profile" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".ui-stat-strip")).toContainText("6 rows");
+});
 
-  await page.locator(".sidebar-global-nav").getByRole("button", { name: "Settings" }).click();
+test("settings is a single global page reached from the sidebar", async ({ page }) => {
+  await signIn(page);
+  await page.locator(".wb-foot-link", { hasText: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByText("Applies to every workspace")).toBeVisible();
 });

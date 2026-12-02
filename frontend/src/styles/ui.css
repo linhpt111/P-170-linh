@@ -486,10 +486,6 @@
   white-space: nowrap;
 }
 
-.ui-nowrap {
-  white-space: nowrap;
-}
-
 .ui-visually-hidden {
   position: absolute;
   width: 1px;
@@ -509,6 +505,7 @@
   place-items: center;
   padding: var(--fd-space-5);
   background: var(--fd-scrim);
+  backdrop-filter: blur(6px);
 }
 
 .ui-modal {

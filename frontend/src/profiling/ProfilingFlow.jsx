@@ -75,6 +75,8 @@ export function ProfilingFlow({
   knowledgeDocs = [],
   uploadKnowledgeDocs,
   lastRunId,
+  presetFiles,
+  presetKey,
 }) {
   const [step, setStep] = useState("source");
   const [flowMode, setFlowMode] = useState("upload");
@@ -186,10 +188,23 @@ export function ProfilingFlow({
     [config.pii_policies, profiling],
   );
 
+  /* A table chosen in the workspace arrives as a ready-made file: skip the
+     Source step and inspect it straight away. Source stays one click back for
+     profiling a database by pushdown instead. */
+  useEffect(() => {
+    if (!presetFiles?.length) return;
+    setFlowMode("upload");
+    setFiles(presetFiles);
+    inspectFiles(presetFiles);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetKey]);
+
   /* ---- inspection ------------------------------------------------------- */
 
-  async function inspectFiles() {
-    const selected = Array.from(files || []);
+  /* `list` is passed when a workspace table arrives as a preset; from the
+     Source step's button it is the click event, so only arrays count. */
+  async function inspectFiles(list) {
+    const selected = Array.from(Array.isArray(list) ? list : files || []);
     if (!selected.length) {
       showToast("Select at least one file first.", "warning");
       return;

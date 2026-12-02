@@ -145,19 +145,9 @@ textarea {
   font-size: 13px;
 }
 
-.inline-status.status-success {
-  background: var(--fd-success-subtle);
-  color: var(--fabric-accent);
-}
-
 .inline-status.status-error {
   background: var(--fd-critical-subtle);
   color: var(--fd-critical);
-}
-
-.inline-status.status-info {
-  background: var(--fd-accent-subtle);
-  color: var(--fabric-blue);
 }
 
 .step {
@@ -190,101 +180,4 @@ textarea {
 .inline-field {
   grid-template-columns: auto minmax(180px, 1fr);
   align-items: center;
-}
-
-.section-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.profiling-config-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
-  gap: 16px;
-  margin-left: 24px;
-  margin-right: 24px;
-}
-
-.compact-config-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 12px;
-  margin-bottom: 12px;
-}
-
-.sampling-toggle {
-  margin-top: 4px;
-}
-
-.sampling-fields {
-  margin: 8px 0 10px;
-}
-
-.sampling-fields.disabled {
-  opacity: 0.45;
-  filter: grayscale(0.2);
-}
-
-.configuration-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 14px;
-}
-
-.selected-db-summary {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--fabric-border);
-  border-radius: 4px;
-  background: var(--fabric-surface-muted);
-}
-
-.selected-db-summary > strong {
-  font-size: 13px;
-}
-
-.selected-db-summary > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.selected-db-summary span {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 5px 8px;
-  border: 1px solid var(--fd-hair);
-  border-radius: 999px;
-  background: var(--fd-bg-panel);
-  color: var(--fd-text);
-  font-size: 12px;
-}
-
-.compact-progress {
-  margin-top: 12px;
-}
-
-.chip-check,
-.check-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.chip-check {
-  border: 1px solid var(--fd-hair);
-  border-radius: 999px;
-  padding: 8px 10px;
-  background: var(--fd-bg-panel);
-}
-
-.chip-check input,
-.check-row input {
-  width: auto;
-  min-height: auto;
 }
