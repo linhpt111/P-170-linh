@@ -17,6 +17,7 @@ from typing import Any
 from uuid import uuid4
 
 from src.agents.db.connections import ConnectionsMixin
+from src.agents.db.datawork import DataworkMixin
 from src.agents.db.rows import DEFAULT_WORKSPACE_ID
 from src.agents.db.workspaces import WorkspacesMixin
 from src.config import get_settings
@@ -39,7 +40,7 @@ from src.models.schemas import (
 from src.storage.postgres import PostgresConnection
 
 
-class AgentRepository(WorkspacesMixin, ConnectionsMixin):
+class AgentRepository(WorkspacesMixin, ConnectionsMixin, DataworkMixin):
     def __init__(self, database_path: str | Path | None = None) -> None:
         configured_database = str(database_path or get_settings().database_url)
         self.database_url = configured_database
@@ -53,6 +54,7 @@ class AgentRepository(WorkspacesMixin, ConnectionsMixin):
         self.storage_path.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
         self.initialize_schema()
+        self.initialize_datawork_schema()
 
     def initialize_schema(self) -> None:
         with self._read() as connection:

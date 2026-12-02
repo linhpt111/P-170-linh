@@ -35,6 +35,17 @@ class Settings(BaseSettings):
     # store a password and asks for it on each use.
     connection_secret_key: str = ""
 
+    # Data workspace (imported tables, SQL, notebooks, assistant).
+    data_max_upload_mb: int = Field(default=200, ge=1, le=2048)
+    data_memory_limit: str = "1GB"
+    # Remote imports refuse hosts on private networks so a URL cannot reach the
+    # server's own neighbours. Enable only on a single-user local install.
+    data_allow_private_urls: bool = False
+    # The assistant may call a local Ollama server or a custom OpenAI-compatible
+    # address chosen in the UI. Off by default on shared deployments.
+    data_allow_custom_llm_endpoints: bool = False
+    ollama_base_url: str = "http://localhost:11434/v1"
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -13,6 +13,7 @@ from src.api.chat_routes import router as chat_router
 from src.api.config_agent_routes import router as config_agent_router
 from src.api.connection_routes import router as connection_router
 from src.api.database_routes import router as database_router
+from src.api.datawork_routes import router as datawork_router
 from src.api.identity_routes import router as identity_router
 from src.api.observability_routes import router as observability_router
 from src.api.pii_routes import router as pii_router
@@ -35,5 +36,6 @@ for workflow_router in (
     run_router,
     catalog_router,
     config_agent_router,
+    datawork_router,
 ):
     router.include_router(workflow_router)
