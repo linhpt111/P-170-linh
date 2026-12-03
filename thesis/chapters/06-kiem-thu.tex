@@ -1,0 +1,260 @@
+\chapter{Kiểm thử và đánh giá}
+
+Chương này kiểm chứng hệ thống theo bốn hướng: tính đúng đắn của các chức năng (kiểm thử API và kiểm thử đầu-cuối), tính
+an toàn (thử các hành vi tấn công), hiệu năng (đo trên bảng tới một triệu dòng) và chất lượng của trợ lý ở chế độ dựng
+sẵn. Cuối chương là đánh giá mức độ đáp ứng yêu cầu và so sánh với các công cụ cùng loại.
+
+\section{Chiến lược kiểm thử}
+
+Hệ thống được kiểm thử theo mô hình kim tự tháp với ba tầng:
+
+\begin{itemize}
+\item \textbf{Kiểm thử API} viết bằng pytest, gọi trực tiếp ứng dụng FastAPI qua \code{httpx.ASGITransport} mà không mở
+cổng mạng. Tệp \code{conftest.py} trỏ thư mục dữ liệu và cơ sở dữ liệu quản trị vào một thư mục tạm trước khi ứng dụng
+đọc cấu hình, và xoá khoá API của mô hình, nên kiểm thử không bao giờ chạm vào dữ liệu phát triển và trợ lý luôn chạy ở
+chế độ dựng sẵn, cho kết quả xác định.
+\item \textbf{Kiểm thử đầu-cuối có giả lập} viết bằng Playwright, chạy giao diện thật trên Chromium nhưng chặn mọi yêu
+cầu tới \code{/api/v1} và trả về dữ liệu giả lập. Tầng này kiểm tra hành vi của giao diện độc lập với máy chủ, trên hai
+cấu hình: máy tính (Desktop Chrome) và điện thoại (Pixel 7).
+\item \textbf{Kiểm thử đầu-cuối trên máy chủ thật} (\code{live.spec.js}) nhập một tệp CSV thật qua giao diện, chờ bảng
+hiện ra, chạy SQL và dọn dẹp bảng sau khi chạy.
+\end{itemize}
+
+Ngoài ra, khi dọn bỏ phần mã giao diện cũ, một kịch bản chụp ảnh tự động (\code{scripts/visual-audit.mjs}) chụp mọi khung
+nhìn trên máy tính và điện thoại trước và sau khi thay đổi, rồi so sánh từng điểm ảnh, để bảo đảm việc xoá gần 2.800 dòng
+CSS không làm thay đổi giao diện. Kịch bản này đồng thời kiểm tra mọi khung nhìn không bị tràn ngang.
+
+\section{Kiểm thử API}
+
+Bộ kiểm thử API gồm 32 ca, chia thành hai nhóm (Bảng~\ref{tab:api-tests}). Mỗi ca dùng một mã người dùng ngẫu nhiên hoặc
+một không gian làm việc ngẫu nhiên để các ca độc lập với nhau.
+
+\begin{table}[htbp]{Các nhóm ca kiểm thử API}
+\centering
+\small
+\begin{tabular}{|L{4.1cm}|C{1.1cm}|L{9.4cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Số ca} & \textbf{Nội dung kiểm tra} \\ \hline
+Nhập và cây dữ liệu & 5 & Tệp CSV thành bảng với kiểu cột đúng; Excel nhiều trang tính thành nhiều bảng; tệp Latin-1, tệp rỗng và tệp hỏng báo lỗi không lộ đường dẫn; dữ liệu mẫu; tên bảng dễ đọc và không trùng \\ \hline
+Xem trang và Inspector & 2 & Phân trang, sắp xếp, tìm kiếm; điểm sức khoẻ và danh sách vấn đề trên dữ liệu có lỗi cố ý \\ \hline
+Truy vấn & 3 & Phân trang kết quả và ghi lịch sử; bảng tạo bằng SQL xuất hiện, bảng bị xoá biến mất; lưu kết quả thành bảng, xuất, đổi tên, xoá \\ \hline
+Cô lập SQL & 7 & Mỗi ca một câu lệnh phải bị từ chối: đọc tệp của dự án (hai cách), \code{ATTACH}, \code{COPY} ra tệp, \code{SET} bật lại truy cập ngoài, \code{INSTALL}, đọc tệp qua HTTPS \\ \hline
+Nhập từ xa & 2 & Từ chối địa chỉ nội bộ; chuyển đổi đúng địa chỉ S3, GCS, HuggingFace, Google Sheets \\ \hline
+Sổ tay, truy vấn đã lưu & 1 & Lưu, đọc lại, cập nhật, xoá \\ \hline
+Trợ lý & 3 & Trả lời không cần mô hình; chỉ chạy SQL chỉ đọc; so khớp từ khoá theo đầu từ và giải thích câu lệnh lỗi \\ \hline
+Thư mục & 4 & Thư mục mặc định tự tạo; tạo, đổi tên, xoá, trùng tên; không sửa được thư mục mặc định; xoá thư mục chuyển bảng về mặc định \\ \hline
+Kết nối, route, tải lên & 5 & Chỉ phục vụ các route của VDAgent; khả năng lưu mật khẩu; từ chối máy chủ không kết nối được với thông báo sạch; kết nối không tồn tại; giới hạn kích thước tải lên xoá tệp dở dang \\ \hline
+\textbf{Tổng} & \textbf{32} & \textbf{Tất cả đạt (thời gian chạy khoảng 8 giây)} \\ \hline
+\end{tabular}
+\label{tab:api-tests}
+\end{table}
+
+Một ví dụ tiêu biểu là ca kiểm tra Inspector: tệp CSV kiểm thử có năm dòng dữ liệu, trong đó được chèn cố ý một dòng trùng lặp,
+hai giá trị thiếu ở cột \code{amount} và giá trị khu vực có khoảng trắng ở đầu (`` North''). Ca kiểm thử khẳng định thống
+kê đầu cột đếm đúng hai giá trị thiếu, Inspector báo đúng một dòng trùng lặp, liệt kê đủ ba vấn đề (trùng lặp, giá trị
+thiếu ở \code{amount}, khoảng trắng ở \code{region}) và điểm sức khoẻ nằm trong khoảng $(0, 100)$. Bảy ca ``cô lập SQL''
+được tham số hoá từ cùng một hàm, mỗi ca gửi một câu lệnh tìm cách thoát khỏi không gian làm việc và khẳng định máy chủ
+trả lỗi 400.
+
+\section{Kiểm thử đầu-cuối}
+
+Bảng~\ref{tab:e2e} liệt kê tám kịch bản kiểm thử đầu-cuối có giả lập. Mỗi kịch bản chạy trên cả hai cấu hình máy tính và
+điện thoại, tổng cộng 16 lượt; tất cả đều đạt trong khoảng 30--40 giây. Hầu hết kịch bản còn ghi lại mọi lỗi JavaScript
+và lỗi in ra console của trình duyệt trong suốt quá trình, và khẳng định danh sách lỗi rỗng.
+
+\begin{table}[htbp]{Các kịch bản kiểm thử đầu-cuối}
+\centering
+\small
+\begin{tabular}{|C{0.8cm}|L{6.9cm}|L{5.4cm}|C{1.1cm}|}
+\hline
+\textbf{STT} & \textbf{Kịch bản} & \textbf{Khẳng định chính} & \textbf{Kết quả} \\ \hline
+1 & Mở ứng dụng & Vào thẳng màn hình làm việc, không có đăng nhập, chỉ ba tab Preview, SQL, Notebook & Đạt \\ \hline
+2 & Tạo, đổi tên, xoá thư mục từ thanh bên & Thư mục xuất hiện, đổi tên, biến mất & Đạt \\ \hline
+3 & Nhập dữ liệu mẫu, bật tắt thống kê cột, mở Inspector & Bảng được chọn; thống kê đầu cột chỉ hiện khi bật; điểm sức khoẻ 100 & Đạt \\ \hline
+4 & Chuyển qua mọi khung nhìn & Mỗi khung hiện đúng, không tràn ngang & Đạt \\ \hline
+5 & Chạy truy vấn trong khung SQL & Bảng kết quả có 2 dòng, hiển thị ``2 rows'' & Đạt \\ \hline
+6 & Hỏi trợ lý bằng gợi ý ``Quick stats'' & Có thẻ truy vấn, có tóm tắt, mở được trong trình soạn & Đạt \\ \hline
+7 & Trang cài đặt & Đổi chủ đề sáng, xoá kết nối đã lưu & Đạt \\ \hline
+8 & Xoá kết nối từ menu Remote Sources & Kết nối biến khỏi cây & Đạt \\ \hline
+\end{tabular}
+\label{tab:e2e}
+\end{table}
+
+Kiểm thử trên máy chủ thật nhập tệp \code{student\_performance\_dataset.csv} qua ô chọn tệp của thanh bên, chờ lưới dữ
+liệu hiện dòng đầu tiên, chuyển sang khung SQL, chạy câu lệnh mặc định và chờ có kết quả, rồi xoá bảng qua API để trả
+không gian làm việc về trạng thái cũ. Kịch bản đạt trong 8,8 giây.
+
+Trong quá trình kiểm thử thủ công các luồng chính trước đó, một số lỗi đã được phát hiện và sửa: thông báo lỗi lộ đường
+dẫn máy chủ; tệp Latin-1 không đọc được; nhập lại cùng một thư mục báo lỗi trùng tên thay vì thêm vào thư mục cũ; từ khoá
+``rong'' (rỗng) khớp nhầm vào ``wrong''; nút thao tác trên cây thư mục không bấm được trên màn hình cảm ứng vì chỉ hiện
+khi rê chuột; và sổ tay không mở lại được sau khi nhập tệp \code{.ipynb}. Mỗi lỗi đều được bổ sung một ca kiểm thử tương
+ứng khi có thể.
+
+\section{Kiểm thử an toàn}
+
+Các hành vi tấn công được thử trực tiếp trên API, kết quả ở Bảng~\ref{tab:security-tests}. Mọi hành vi đều bị từ chối với
+thông báo lỗi rõ ràng, và kết nối của không gian làm việc vẫn hoạt động bình thường sau đó.
+
+\begin{table}[htbp]{Kết quả kiểm thử an toàn}
+\centering
+\small
+\begin{tabular}{|L{4.0cm}|L{7.0cm}|C{1.6cm}|L{1.6cm}|}
+\hline
+\textbf{Hành vi} & \textbf{Thử nghiệm} & \textbf{Mã trả về} & \textbf{Kết quả} \\ \hline
+Đọc tệp hệ thống & \code{SELECT * FROM read\_csv('C:/Windows/win.ini')} & 400 & Bị chặn \\ \hline
+Ghi tệp ra ngoài & \code{COPY (SELECT 1) TO 'C:/temp/x.csv'} & 400 & Bị chặn \\ \hline
+Gắn CSDL khác & \code{ATTACH 'other.duckdb'} & 400 & Bị chặn \\ \hline
+Cài phần mở rộng & \code{INSTALL httpfs} & 400 & Bị chặn \\ \hline
+Bật lại truy cập ngoài & \code{SET enable\_external\_access = true} & 400 & Bị chặn \\ \hline
+SSRF tới máy cục bộ & Nhập từ \code{http://127.0.0.1:8010/health} & 400 & Bị chặn \\ \hline
+Trợ lý chạy câu lệnh ghi & Câu lệnh \code{DROP}, \code{INSERT} ở chế độ chỉ đọc & 400 & Bị chặn \\ \hline
+Tệp tải lên quá giới hạn & Luồng 12 byte với giới hạn 10 byte & 413 & Bị chặn, tệp dở bị xoá \\ \hline
+Lộ đường dẫn qua lỗi & Nhập tệp hỏng & 400 & Chỉ có tên tệp \\ \hline
+\end{tabular}
+\label{tab:security-tests}
+\end{table}
+
+Cơ chế kiểm tra quyền chỉ đọc của nguồn PostgreSQL và SQL Server chưa có ca kiểm thử tự động vì cần một máy chủ cơ sở dữ
+liệu thật với các tài khoản có quyền khác nhau; đây là một hạn chế của bộ kiểm thử hiện tại.
+
+\section{Đánh giá hiệu năng}
+
+\subsection{Môi trường và phương pháp}
+Phép đo được thực hiện trên một máy tính xách tay với bộ xử lí Intel Core Ultra 7 155H (16 nhân, 22 luồng), 31,4 GB RAM,
+hệ điều hành Windows 11, Python 3.13, DuckDB 2.0.1. Dữ liệu là bảng đơn hàng tổng hợp gồm 9 cột (mã đơn, ngày, mã khách
+hàng, danh mục, khu vực, số lượng, đơn giá, chiết khấu, ghi chú) với ba kích thước 10 nghìn, 100 nghìn và 1 triệu dòng.
+Dữ liệu được sinh với hạt giống cố định và được chèn cố ý ba loại lỗi: 5\% chiết khấu để trống, 30\% ghi chú để trống, và
+một phần năm giá trị khu vực có khoảng trắng ở đầu.
+
+Mỗi thao tác được gọi qua API bằng \code{TestClient} của FastAPI (trong cùng tiến trình, không qua mạng), lấy trung vị của
+5 lần chạy (3 lần với các thao tác nặng: nhập, thống kê, Inspector, trợ lý). Các trang có 1.000 dòng; truy vấn gom nhóm
+tính số đơn và doanh thu theo danh mục và khu vực; câu hỏi cho trợ lý là ``Which columns have missing values?''.
+
+\subsection{Kết quả}
+Bảng~\ref{tab:perf} trình bày kết quả đo.
+
+\begin{table}[htbp]{Thời gian xử lí theo kích thước bảng (trung vị, mili giây)}
+\centering
+\small
+\begin{tabular}{|L{6.4cm}|R{2.4cm}|R{2.4cm}|R{2.4cm}|}
+\hline
+\textbf{Thao tác} & \textbf{10 nghìn dòng} & \textbf{100 nghìn dòng} & \textbf{1 triệu dòng} \\ \hline
+Kích thước tệp CSV & 0,6 MB & 5,5 MB & 55,4 MB \\ \hline
+Nhập tệp CSV & 81 & 858 & 1.932 \\ \hline
+Trang đầu tiên & 13,3 & 47,7 & 50,8 \\ \hline
+Trang ở giữa bảng & 11,5 & 87,5 & 27,2 \\ \hline
+Trang đầu, sắp xếp theo đơn giá & 13,1 & 61,6 & 180,2 \\ \hline
+Trang đầu, tìm kiếm ``promo'' trên mọi cột & 16,9 & 195,4 & 497,6 \\ \hline
+Thống kê đầu cột & 68 & 332 & 634 \\ \hline
+Inspector đầy đủ & 91 & 1.393 & 3.984 \\ \hline
+Truy vấn gom nhóm & 32,1 & 81,8 & 87,0 \\ \hline
+Trợ lý dựng sẵn (giá trị thiếu) & 228 & 848 & 2.501 \\ \hline
+\end{tabular}
+\label{tab:perf}
+\end{table}
+
+Đối chiếu với các yêu cầu hiệu năng ở Mục~3.6.1 với bảng một triệu dòng:
+
+\begin{itemize}
+\item \textbf{NFR01} (nhập 50 MB dưới 5 giây): tệp 55,4 MB được nhập trong 1,9 giây, \textit{đạt}. Tốc độ nhập khoảng 29
+MB/s, nhờ bộ đọc CSV song song của DuckDB.
+\item \textbf{NFR02} (trang dưới 200 ms, tìm kiếm dưới 1 giây): trang thường 27--51 ms, trang có sắp xếp 180 ms, tìm kiếm
+498 ms, \textit{đạt}. Sắp xếp là thao tác tốn nhất trong nhóm vì phải sắp toàn bảng trước khi lấy trang; với bảng lớn hơn
+nhiều, có thể cần chỉ mục hoặc bộ nhớ đệm kết quả sắp xếp.
+\item \textbf{NFR03} (gom nhóm dưới 1 giây): 87 ms, \textit{đạt}. Thời gian gần như không đổi từ 100 nghìn lên 1 triệu
+dòng, cho thấy chi phí cố định (phân tích cú pháp, đếm tổng, chuyển JSON) chiếm phần lớn với kết quả nhỏ.
+\item \textbf{NFR04} (thống kê đầu cột dưới 1 giây, Inspector dưới 10 giây): 634 ms và 3,98 giây, \textit{đạt}.
+Inspector tốn nhiều thời gian nhất vì phải đếm dòng phân biệt trên toàn bảng để tìm dòng trùng lặp và chạy các truy vấn
+riêng cho từng cột.
+\end{itemize}
+
+Thời gian ``trang ở giữa'' với bảng 1 triệu dòng thấp hơn ``trang đầu tiên'' vì lần đo trang đầu tiên diễn ra ngay sau
+khi nhập, khi dữ liệu chưa nằm trong bộ đệm của DuckDB; các lần đo sau hưởng lợi từ bộ đệm. Kết quả ở 100 nghìn dòng có
+độ dao động lớn hơn (ví dụ trang giữa 87,5 ms) do ảnh hưởng của các tiến trình khác trên máy trong lúc đo; ở cả ba kích
+thước, mọi thao tác tương tác đều dưới ngưỡng yêu cầu.
+
+\subsection{Độ chính xác của Inspector trên dữ liệu có lỗi cố ý}
+Trên cả ba kích thước, Inspector cho cùng một kết quả: điểm sức khoẻ 98, với đầy đủ 96, duy nhất 100 và nhất quán 98, cùng
+đúng ba vấn đề. Các con số này khớp với lí thuyết: tỉ lệ ô trống là $(5\% + 30\%)/9 \approx 3{,}9\%$ nên điểm đầy đủ là
+$96$; cột khu vực có $20\%$ giá trị dính khoảng trắng nên bị phạt $0{,}2$, điểm nhất quán là $100 - 100 \cdot 0{,}2/9
+\approx 98$; không có dòng trùng nên điểm duy nhất là $100$; và $H = 0{,}4 \cdot 96 + 0{,}3 \cdot 100 + 0{,}3 \cdot 98
+\approx 98$. Ba vấn đề được báo cáo đúng là ba lỗi đã chèn: giá trị thiếu ở cột chiết khấu (mức thấp, 5\%), giá trị thiếu
+ở cột ghi chú (mức trung bình, 30\%) và khoảng trắng thừa ở cột khu vực.
+
+\section{Đánh giá trợ lý ở chế độ dựng sẵn}
+
+Vì không có khoá API của mô hình ngôn ngữ trong môi trường đánh giá, chế độ mô hình ngôn ngữ chưa được đánh giá định
+lượng; đồ án đánh giá chế độ dựng sẵn, là chế độ mà mọi người dùng đều có ngay khi cài đặt. Bộ câu hỏi gồm 16 câu bằng
+tiếng Việt và tiếng Anh trên bộ dữ liệu mẫu 5.000 đơn hàng. Một câu được coi là đúng nếu trợ lý chọn đúng ý định và con
+số trong câu trả lời khớp với kết quả SQL kiểm tra độc lập. Kết quả ở Bảng~\ref{tab:builtin-eval}.
+
+\begin{table}[htbp]{Kết quả đánh giá trợ lý dựng sẵn trên 16 câu hỏi}
+\centering
+\small
+\begin{tabular}{|L{5.6cm}|L{5.4cm}|R{1.3cm}|C{1.7cm}|}
+\hline
+\textbf{Câu hỏi} & \textbf{Truy vấn được chạy} & \textbf{ms} & \textbf{Đánh giá} \\ \hline
+Give me an overview of this table & Tổng quan cột, dòng mẫu & 169 & Đúng \\ \hline
+Có bao nhiêu dòng? & Đếm dòng & 33 & Đúng \\ \hline
+Cột nào bị thiếu dữ liệu? & Giá trị thiếu theo cột & 90 & Đúng \\ \hline
+Có dòng nào trùng lặp không? & Dòng trùng lặp & 52 & Đúng \\ \hline
+Kiểm tra chất lượng dữ liệu & Giá trị thiếu, dòng trùng lặp & 128 & Đúng \\ \hline
+Top values of product\_category & Giá trị phổ biến của cột & 61 & Đúng \\ \hline
+Giá trị phổ biến nhất của region & Giá trị phổ biến của cột & 36 & Đúng \\ \hline
+Average revenue & Thống kê cột revenue & 38 & Đúng \\ \hline
+Trung bình unit\_price là bao nhiêu? & Dòng trùng lặp & 425 & Sai \\ \hline
+Thống kê các cột số & Thống kê các cột số & 252 & Đúng \\ \hline
+Tương quan giữa các cột số & Tương quan các cột số & 120 & Đúng \\ \hline
+Which columns are correlated? & Tương quan các cột số & 99 & Đúng \\ \hline
+Phân bố của payment\_method & Giá trị phổ biến của cột & 64 & Đúng \\ \hline
+Max delivery\_days & Thống kê cột delivery\_days & 77 & Đúng \\ \hline
+Doanh thu theo khu vực & Tổng quan (dự phòng) & 227 & Ngoài phạm vi \\ \hline
+Are there wrong values in region? & Tổng quan (dự phòng) & 516 & Ngoài phạm vi \\ \hline
+\end{tabular}
+\label{tab:builtin-eval}
+\end{table}
+
+Trợ lý trả lời đúng 13/16 câu ($81{,}3\%$), với thời gian 33--516 ms. Hai câu ``ngoài phạm vi'' là câu hỏi gom nhóm tự do
+và câu hỏi về tính hợp lệ của giá trị, vốn không có trong tập ý định của bộ lập kế hoạch; trợ lý xử lí an toàn bằng cách
+lùi về câu trả lời tổng quan thay vì đưa ra con số sai, đồng thời thông báo rằng câu hỏi tự do cần cấu hình mô hình ngôn
+ngữ. Câu thứ hai cũng xác nhận việc so khớp theo đầu từ hoạt động: từ ``wrong'' không còn bị hiểu là ``rỗng''.
+
+Câu trả lời sai duy nhất làm lộ ra một lỗi đáng chú ý của cách so khớp từ khoá sau khi bỏ dấu tiếng Việt: ``trung bình''
+và ``trùng lặp'' đều trở thành chuỗi bắt đầu bằng ``trung'', nên câu hỏi về giá trị trung bình bị nhận nhầm thành câu hỏi
+về dòng trùng lặp, vốn được kiểm tra trước. Cách khắc phục là loại cụm ``trung binh'' khỏi câu hỏi trước khi so với nhóm
+từ khoá trùng lặp, hoặc chỉ dùng cụm ``trung lap'' thay cho ``trung''. Phát hiện này cho thấy giới hạn chung của phương
+pháp dựa trên từ khoá với tiếng Việt không dấu, và củng cố vai trò của chế độ mô hình ngôn ngữ cho câu hỏi tự do.
+
+\section{Đánh giá mức độ đáp ứng yêu cầu}
+
+Toàn bộ 18 yêu cầu chức năng ở Bảng~\ref{tab:fr} đã được cài đặt và được kiểm chứng bởi ít nhất một ca kiểm thử API, kịch
+bản đầu-cuối hoặc kiểm thử thủ công. Về yêu cầu phi chức năng, các yêu cầu hiệu năng NFR01--NFR04 đạt như đã trình bày;
+NFR05 đạt vì Python chạy trong Web Worker; các yêu cầu an toàn NFR06, NFR07, NFR09, NFR10 được kiểm chứng ở
+Bảng~\ref{tab:security-tests}, riêng NFR08 mới được kiểm chứng ở phần mã hoá mật khẩu và chưa có kiểm thử tự động cho
+phần kiểm tra quyền; các yêu cầu khả dụng NFR11--NFR14 được kiểm chứng bởi kịch bản đầu-cuối trên hai kích thước màn
+hình; NFR15--NFR17 đạt qua cấu trúc mã, Ruff, Docker và việc dùng giao diện tương thích OpenAI.
+
+\section{So sánh với các công cụ cùng loại}
+
+So với các công cụ phân tích dữ liệu chạy hoàn toàn trong trình duyệt, VDAgent có ưu thế ở bảng kiểm tra chất
+lượng gắn với SQL sửa lỗi, ở trợ lý luôn đặt kết quả thật dưới câu trả lời và có chế độ dự phòng, và ở khả năng xử lí bảng
+lớn hơn bộ nhớ trình duyệt. Tuy nhiên, một số tính năng của các công cụ đó chưa có trong VDAgent:
+
+\begin{itemize}
+\item Sửa trực tiếp giá trị trong ô của lưới dữ liệu, và xem dạng cây cho cột JSON lồng nhau.
+\item Câu trả lời của trợ lý được truyền dần (streaming) thay vì chờ toàn bộ câu trả lời.
+\item Trình dựng biểu đồ đầy đủ hơn (biểu đồ tròn, miền) và xuất biểu đồ ra PNG hoặc PDF.
+\item Truy vấn trực tiếp trên cơ sở dữ liệu nguồn thay vì sao chép dữ liệu về.
+\item Thêm nhà cung cấp mô hình (Anthropic, Groq) và mô hình chạy ngay trong trình duyệt.
+\item Giao diện song ngữ Việt -- Anh và hướng dẫn sử dụng lần đầu.
+\end{itemize}
+
+Những điểm này được đưa vào hướng phát triển ở Chương~7.
+
+\section{Kết chương}
+
+Hệ thống đạt toàn bộ 32 ca kiểm thử API, 16 lượt kiểm thử đầu-cuối trên hai kích thước màn hình và kịch bản kiểm thử trên
+máy chủ thật. Mọi hành vi tấn công được thử đều bị chặn. Với bảng một triệu dòng, các thao tác tương tác đều dưới 200 ms
+trừ tìm kiếm toàn văn (khoảng 0,5 giây), việc nhập tệp 55 MB mất 1,9 giây và bảng Inspector mất khoảng 4 giây, đều đáp
+ứng yêu cầu. Inspector chấm điểm đúng như tính toán lí thuyết trên dữ liệu có lỗi cố ý. Trợ lý dựng sẵn trả lời đúng
+13/16 câu hỏi và đánh giá đã chỉ ra một lỗi cụ thể của cách so khớp từ khoá tiếng Việt không dấu cần được khắc phục.

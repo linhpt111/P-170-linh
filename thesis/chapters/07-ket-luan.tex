@@ -1,0 +1,86 @@
+\chapter{Kết luận và hướng phát triển}
+
+\section{Kết quả đạt được}
+
+Đồ án đã xây dựng thành công VDAgent, một nền tảng web phân tích dữ liệu tương tác gom việc nhập, xem, kiểm tra
+chất lượng, truy vấn, lập trình và hỏi đáp dữ liệu vào một màn hình duy nhất. Đối chiếu với các mục tiêu đặt ra ở
+Chương~1, đồ án đạt được các kết quả sau.
+
+\textbf{Về nhập dữ liệu}, hệ thống nhập được tệp CSV, TSV, JSON, NDJSON, Parquet, Excel (kể cả dạng nén) và cả thư mục,
+từ địa chỉ web, Amazon S3, Google Cloud Storage, HuggingFace, Google Sheets, và từ PostgreSQL, SQL Server. Mọi nguồn trở
+thành bảng trong một tệp DuckDB riêng của không gian làm việc. Bộ đọc tệp có các cách đọc dự phòng cho dữ liệu thực tế
+không chuẩn, và thông báo lỗi chỉ ra đúng lí do mà không lộ thông tin máy chủ. Một tệp 55 MB với một triệu dòng được nhập
+trong khoảng 1,9 giây.
+
+\textbf{Về khám phá dữ liệu}, khung Preview hiển thị dữ liệu theo trang phía máy chủ với thống kê ở đầu mỗi cột; các
+thao tác lật trang, sắp xếp, tìm kiếm trên bảng một triệu dòng đều dưới nửa giây. Bảng Inspector tính điểm sức khoẻ dữ
+liệu theo ba chiều đầy đủ, duy nhất, nhất quán bằng các công thức đơn giản, giải thích được, và gắn mỗi vấn đề với một
+câu lệnh SQL để xem hoặc sửa. Trên dữ liệu có lỗi cố ý, Inspector phát hiện đủ và đúng các lỗi đã chèn, với điểm số khớp
+tính toán lí thuyết.
+
+\textbf{Về truy vấn và lập trình}, trình soạn SQL chạy được kịch bản nhiều câu lệnh, phân trang kết quả, vẽ biểu đồ, lưu
+truy vấn, lưu kết quả thành bảng và giữ lịch sử. Sổ tay Python chạy hoàn toàn trong trình duyệt nhờ Pyodide, đọc và ghi
+được các bảng của không gian làm việc qua cùng API với các khung khác, có 13 mẫu mã và tương thích định dạng
+\code{.ipynb}.
+
+\textbf{Về trợ lý}, đồ án đề xuất và cài đặt quy trình ``trả lời bằng SQL đã chạy'': mô hình ngôn ngữ chỉ thấy lược đồ và
+giá trị mẫu, mọi câu lệnh được thực thi chỉ đọc, câu lệnh lỗi được sửa một lần, và phần tóm tắt chỉ được viết từ kết quả
+thật. Khi không có mô hình, bộ lập kế hoạch dựng sẵn trả lời đúng 13/16 câu hỏi phổ biến trong bộ đánh giá, với thời gian
+dưới 0,6 giây.
+
+\textbf{Về an toàn}, SQL tự do chạy trong một kết nối DuckDB bị khoá truy cập tệp, mạng, phần mở rộng và cấu hình; chức
+năng nhập từ xa kiểm tra địa chỉ ở mọi bước chuyển hướng để chống SSRF; nguồn cơ sở dữ liệu bắt buộc dùng tài khoản chỉ
+đọc; mật khẩu chỉ được lưu khi đã mã hoá; mã Python không bao giờ chạy trên máy chủ. Tất cả các hành vi tấn công được thử
+nghiệm đều bị chặn.
+
+\textbf{Về chất lượng phần mềm}, hệ thống có 32 ca kiểm thử API, 8 kịch bản kiểm thử đầu-cuối chạy trên hai kích thước
+màn hình, một kịch bản kiểm thử trên máy chủ thật, và một công cụ so sánh ảnh chụp giao diện. Mã nguồn được tổ chức thành
+các mô-đun có trách nhiệm rõ ràng và có thể triển khai bằng Docker.
+
+Một bài học quan trọng rút ra trong quá trình thực hiện là giá trị của việc \textit{thu hẹp phạm vi}. Phiên bản đầu tiên
+với luồng lập hồ sơ nhiều bước, báo cáo tĩnh và trung tâm duyệt có nhiều tính năng hơn nhưng khó dùng hơn. Việc bỏ đi
+khoảng 28.000 dòng mã để tập trung vào mô hình ``một bảng, nhiều khung nhìn'' đã làm sản phẩm đơn giản, nhất quán và dễ
+kiểm thử hơn đáng kể.
+
+\section{Hạn chế}
+
+Bên cạnh các kết quả trên, hệ thống còn những hạn chế sau:
+
+\begin{itemize}
+\item \textbf{Một người dùng.} Hệ thống chưa có xác thực và phân quyền; mọi người truy cập được máy chủ đều thấy cùng một
+không gian làm việc. Hệ thống chỉ phù hợp chạy cục bộ hoặc trong mạng tin cậy.
+\item \textbf{Sao chép dữ liệu từ nguồn.} Dữ liệu từ cơ sở dữ liệu nguồn được sao chép vào DuckDB, nên có thể cũ so với
+nguồn và không phù hợp với bảng nguồn quá lớn.
+\item \textbf{Trợ lý dựng sẵn dựa trên từ khoá.} Bộ lập kế hoạch chỉ hiểu một tập ý định cố định, và đánh giá đã chỉ ra
+một lỗi nhập nhằng giữa ``trung bình'' và ``trùng lặp'' khi bỏ dấu tiếng Việt.
+\item \textbf{Chưa đánh giá định lượng chế độ mô hình ngôn ngữ.} Đồ án chưa đo độ chính xác của trợ lý với các mô hình cụ
+thể trên một bộ câu hỏi chuẩn.
+\item \textbf{Kiểm thử chưa phủ nguồn cơ sở dữ liệu thật.} Cơ chế kiểm tra quyền chỉ đọc chưa có ca kiểm thử tự động.
+\item \textbf{Thiếu một số tính năng tiện dụng} so với các công cụ cùng loại: sửa trực tiếp trong ô, xem JSON lồng nhau,
+câu trả lời truyền dần, trình dựng biểu đồ đầy đủ, giao diện song ngữ.
+\end{itemize}
+
+\section{Hướng phát triển}
+
+Từ các hạn chế trên, đồ án đề xuất các hướng phát triển tiếp theo, theo thứ tự ưu tiên:
+
+\begin{enumerate}
+\item \textbf{Sửa lỗi nhập nhằng từ khoá và mở rộng bộ lập kế hoạch}: loại các cụm như ``trung bình'' trước khi so khớp
+nhóm trùng lặp, bổ sung ý định gom nhóm theo cột (``doanh thu theo khu vực'') và kiểm tra giá trị hợp lệ.
+\item \textbf{Đánh giá trợ lý với mô hình ngôn ngữ}: xây dựng bộ câu hỏi tiếng Việt và tiếng Anh có đáp án SQL trên các bộ
+dữ liệu mẫu, đo độ chính xác thực thi theo cách của Spider và BIRD với nhiều mô hình (GPT, DeepSeek, mô hình mở chạy bằng
+Ollama), và so sánh có/không có gợi ý giá trị mẫu, có/không có bước tự sửa.
+\item \textbf{Truyền dần câu trả lời} của trợ lý bằng Server-Sent Events để người dùng thấy tiến trình ngay.
+\item \textbf{Xác thực và nhiều người dùng}: thêm đăng nhập, gắn \code{user\_id} với phiên đăng nhập thay vì giá trị cố
+định; lớp lưu trữ hiện tại đã phân tách dữ liệu theo người dùng nên thay đổi chủ yếu nằm ở tầng API.
+\item \textbf{Truy vấn trực tiếp nguồn}: dùng các phần mở rộng \code{postgres} và \code{mysql} của DuckDB, trong một tiến
+trình riêng có quyền mạng, để truy vấn nguồn mà không sao chép, với cùng cơ chế chỉ đọc.
+\item \textbf{Hoàn thiện trải nghiệm}: sửa trong ô, xem JSON dạng cây, thêm loại biểu đồ và xuất ảnh, giao diện tiếng
+Việt, hướng dẫn lần đầu sử dụng.
+\item \textbf{Mở rộng lập hồ sơ dữ liệu}: thêm phát hiện khoá ứng viên, phụ thuộc hàm và khoá ngoại giữa các bảng theo
+phân loại của Abedjan và cộng sự~\cite{abedjan2015}.
+\end{enumerate}
+
+Với nền tảng hiện tại, gồm một động cơ phân tích nhanh và an toàn, một giao diện thống nhất và một trợ lý trung thực với
+dữ liệu, VDAgent có thể trở thành một công cụ hữu ích cho sinh viên, nhà nghiên cứu và nhà phân tích nghiệp vụ trong
+bước đầu tiên và tốn thời gian nhất của mọi dự án dữ liệu: hiểu dữ liệu của mình.

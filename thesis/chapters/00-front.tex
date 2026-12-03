@@ -1,0 +1,82 @@
+\begin{preamble}{Lời cam đoan}
+Em xin cam đoan đồ án tốt nghiệp với đề tài \textit{``Xây dựng nền tảng phân tích dữ liệu tương tác tích hợp
+trợ lý sinh truy vấn SQL''} là kết quả tìm hiểu, thiết kế và cài đặt của bản thân em dưới sự hướng dẫn của cán bộ
+hướng dẫn. Các số liệu đo đạc, kết quả kiểm thử và hình ảnh minh hoạ trong đồ án được thu từ chính hệ thống em xây
+dựng, trên môi trường được mô tả rõ trong Chương~6, và chưa từng được công bố trong bất kì công trình nào khác.
+
+Những ý tưởng, kĩ thuật và kết quả tham khảo từ các công trình, tài liệu và phần mềm mã nguồn mở của tác giả khác
+đều được trích dẫn đầy đủ trong danh mục tài liệu tham khảo. Mã nguồn của hệ thống do em tự viết; các thư viện bên
+thứ ba được sử dụng đúng theo giấy phép của chúng.
+
+Nếu có bất kì sai phạm nào so với lời cam đoan trên, em xin hoàn toàn chịu trách nhiệm trước Hội đồng và Nhà trường.
+
+\vspace{1.5cm}
+\hfill
+\begin{tabular}{c}
+\textit{Hà Nội, ngày \dots\ tháng \dots\ năm 2026}\\
+Sinh viên\\[2cm]
+[Họ và tên sinh viên]
+\end{tabular}
+\end{preamble}
+
+\begin{preamble}{Lời cảm ơn}
+Trước hết, em xin gửi lời cảm ơn chân thành tới cán bộ hướng dẫn đã định hướng đề tài, góp ý cho từng bản thiết kế và
+kiên nhẫn đọc các bản nháp của đồ án. Những câu hỏi thẳng thắn của thầy/cô về phạm vi và về cách đo hiệu quả của hệ
+thống đã giúp em mạnh dạn cắt bỏ những phần chưa thật sự cần thiết để tập trung làm tốt phần cốt lõi.
+
+Em xin cảm ơn các thầy cô Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội đã truyền đạt cho em nền tảng về cơ sở
+dữ liệu, công nghệ phần mềm và trí tuệ nhân tạo trong suốt những năm học vừa qua. Em cũng cảm ơn chương trình đào tạo
+thực hành mà em tham gia, nơi em có cơ hội làm việc với một dự án phần mềm hoàn chỉnh, từ khởi tạo, kiểm thử đến triển
+khai, và nhận được nhiều góp ý quý giá từ người hướng dẫn và các bạn trong nhóm.
+
+Em cảm ơn cộng đồng phát triển các dự án mã nguồn mở DuckDB, FastAPI, React, CodeMirror, Pyodide và nhiều thư viện
+khác. Hệ thống trong đồ án này đứng trên vai những công cụ ấy.
+
+Cuối cùng, em xin cảm ơn gia đình và bạn bè đã luôn động viên, ủng hộ em trong quá trình học tập và thực hiện đồ án.
+
+Do thời gian và kinh nghiệm còn hạn chế, đồ án chắc chắn không tránh khỏi thiếu sót. Em rất mong nhận được những
+góp ý của thầy cô và các bạn để hoàn thiện hơn.
+\end{preamble}
+
+\begin{preamble}{Tóm tắt}
+\textbf{Tóm tắt:} Phân tích dữ liệu khám phá là bước đầu tiên của hầu hết các dự án dữ liệu, nhưng người phân tích
+thường phải chuyển qua lại giữa nhiều công cụ: bảng tính để xem dữ liệu, trình soạn SQL để truy vấn, Jupyter để
+viết Python và một cửa sổ trò chuyện với mô hình ngôn ngữ lớn để hỏi cách làm. Mỗi lần chuyển là một lần sao chép
+dữ liệu, mất ngữ cảnh và dễ sai sót. Đồ án này xây dựng \textit{VDAgent}, một nền tảng web gom các bước đó vào
+một màn hình duy nhất. Người dùng nhập dữ liệu từ tệp CSV, JSON, Parquet, Excel, từ địa chỉ web công khai, Amazon S3,
+Google Cloud Storage, HuggingFace, Google Sheets hoặc từ cơ sở dữ liệu PostgreSQL và SQL Server. Mỗi nguồn trở thành
+một bảng trong một cơ sở dữ liệu DuckDB riêng của không gian làm việc, được xem trước theo trang, kiểm tra chất lượng
+bằng điểm ``sức khoẻ'' kèm câu lệnh SQL sửa lỗi, truy vấn bằng trình soạn SQL có biểu đồ, và phân tích bằng sổ tay
+Python chạy hoàn toàn trong trình duyệt nhờ Pyodide. Trợ lý dữ liệu trả lời câu hỏi bằng ngôn ngữ tự nhiên bằng cách
+sinh câu lệnh SQL, thực thi ở chế độ chỉ đọc và hiển thị kết quả thật ngay dưới câu trả lời; khi chưa cấu hình mô hình
+ngôn ngữ, một bộ lập kế hoạch dựng sẵn vẫn trả lời được các câu hỏi phổ biến. Về an toàn, mọi truy vấn chạy trong một
+kết nối DuckDB bị khoá truy cập tệp và mạng, việc nhập từ xa chặn các địa chỉ nội bộ để chống tấn công SSRF, nguồn cơ sở
+dữ liệu bắt buộc dùng tài khoản chỉ đọc và mật khẩu chỉ được lưu khi đã mã hoá. Hệ thống được kiểm thử bằng 32 ca kiểm
+thử backend, 8 kịch bản kiểm thử đầu-cuối chạy trên giao diện máy tính và điện thoại, và được đo hiệu năng trên bảng một
+triệu dòng: nhập tệp 55 MB trong khoảng 1,9 giây, mỗi trang 1.000 dòng trả về trong 27--51 ms, truy vấn gom nhóm
+trong 87 ms.
+
+\textit{\textbf{Từ khoá:} phân tích dữ liệu khám phá, DuckDB, text-to-SQL, mô hình ngôn ngữ lớn, Pyodide, chất lượng
+dữ liệu.}
+\end{preamble}
+
+\begin{preamble}{Abstract}
+\textbf{Abstract:} Exploratory data analysis is the first step of most data projects, yet analysts still move between
+several tools to do it: a spreadsheet to look at the data, an SQL editor to query it, a Jupyter notebook for Python
+and a chat window with a large language model to ask how. Every switch copies data and loses context. This project
+builds \textit{VDAgent}, a web platform that brings those steps into a single screen. Users import CSV, JSON,
+Parquet and Excel files, public URLs, Amazon S3, Google Cloud Storage, HuggingFace datasets, Google Sheets, or tables
+from PostgreSQL and SQL Server. Each source becomes a table in a DuckDB database private to the workspace, where it can
+be previewed page by page, inspected for data quality with a health score and SQL that fixes each problem, queried
+in an SQL editor with charts, and analysed in Python notebooks that run entirely in the browser through Pyodide. A data
+assistant answers natural-language questions by writing SQL, running it read-only and showing the actual results
+beneath its answer; without a configured language model, a built-in planner still answers the common questions.
+Every query runs on a DuckDB connection with file and network access disabled, remote imports refuse private addresses
+to prevent server-side request forgery, database sources must use read-only accounts, and passwords are only stored
+encrypted. The system is covered by 32 backend tests and 8 end-to-end scenarios run on desktop and mobile layouts, and was
+measured on a one-million-row table: a 55 MB file imports in about 1.9 seconds, a page of 1,000 rows returns in
+27--51 ms and a grouped aggregation in 87 ms.
+
+\textit{\textbf{Keywords:} exploratory data analysis, DuckDB, text-to-SQL, large language models, Pyodide, data
+quality.}
+\end{preamble}

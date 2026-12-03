@@ -1,0 +1,138 @@
+% Đồ án tốt nghiệp — VDAgent.
+% Biên dịch bằng LuaLaTeX (bắt buộc với lớp uetgraduation):
+%   latexmk -lualatex main.tex
+% hoặc chạy lualatex main.tex hai lần để có mục lục và số trang đúng.
+
+\documentclass{uetgraduation}
+
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{listings}
+\usepackage{url}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.multipart,fit,backgrounds}
+
+% Phông chữ cho mã nguồn: Consolas có sẵn trên Windows; nơi khác dùng phông mặc định.
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.9]}{}
+
+% ---- Mã nguồn ----------------------------------------------------------------
+\definecolor{codegray}{gray}{0.45}
+\definecolor{codekw}{RGB}{0,92,128}
+\definecolor{codestr}{RGB}{150,60,0}
+\definecolor{codebg}{gray}{0.97}
+\lstdefinelanguage{JavaScript}{
+  keywords={async,await,break,case,catch,const,continue,default,else,export,false,finally,for,function,if,import,let,new,null,return,switch,this,throw,true,try,typeof,undefined,var,while,from},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  string=[b]{"},
+  morestring=[b]{'},
+  morestring=[b]{`},
+}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codegray}\itshape,
+  stringstyle=\color{codestr},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codegray},
+  framesep=4pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  numbers=left,
+  numberstyle=\tiny\color{codegray},
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  upquote=true,
+}
+
+% Kiểu đính kèm "Mã nguồn", đánh số theo chương như hình và bảng.
+\makeattachmenttype{codelisting}{htbp}{Mã nguồn}{}{%
+  \vspace{0.15cm}\attachmentcaptionbox{\centering\small\attachmentcaption}%
+}{lol}{\listofcodelistings}{Danh sách mã nguồn}
+
+% ---- Tiện ích ------------------------------------------------------------------
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\eng}[1]{\textit{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+% Sơ đồ: kiểu khối dùng chung.
+\tikzset{
+  box/.style={draw, rounded corners=3pt, align=center, minimum height=0.9cm, inner sep=5pt, fill=white},
+  soft/.style={box, fill=black!5},
+  group/.style={draw, dashed, rounded corners=6pt, inner sep=8pt},
+  flow/.style={-{Stealth[length=2.2mm]}, thick},
+  lbl/.style={font=\small, align=center},
+}
+
+\begin{document}
+
+% ---- Thông tin bìa: THAY các giá trị trong ngoặc vuông bằng thông tin thật --------
+\studentname{[Họ và tên sinh viên]}
+\title{Xây dựng nền tảng phân tích dữ liệu tương tác tích hợp trợ lý sinh truy vấn SQL}
+\documenttype{Đồ án tốt nghiệp đại học hệ chính quy}
+\major{Công nghệ thông tin}
+\year{2026}
+\supervisor{[Học hàm, học vị, họ và tên cán bộ hướng dẫn]}
+\makecovers
+
+% Từ đây các trang được đánh số: phần mở đầu bằng số La Mã, từ Chương 1 bằng số Ả Rập.
+\pagestyle{plain}
+
+\input{chapters/00-front}
+
+\begin{contentlisting}
+\tableofcontents
+\listoffigures
+\listoftables
+\listofcodelistings
+
+\begin{contentlistingsection}{Danh mục từ viết tắt}
+\begin{tabular}{@{}L{3.2cm}L{12.3cm}@{}}
+\textbf{Từ viết tắt} & \textbf{Ý nghĩa} \\
+API & Application Programming Interface -- giao diện lập trình ứng dụng \\
+CSV & Comma-Separated Values -- định dạng văn bản phân tách bằng dấu phẩy \\
+CSDL & Cơ sở dữ liệu \\
+EDA & Exploratory Data Analysis -- phân tích dữ liệu khám phá \\
+GCS & Google Cloud Storage \\
+IQR & Interquartile Range -- khoảng tứ phân vị \\
+JSON & JavaScript Object Notation \\
+LLM & Large Language Model -- mô hình ngôn ngữ lớn \\
+OLAP & Online Analytical Processing -- xử lí phân tích trực tuyến \\
+OLTP & Online Transaction Processing -- xử lí giao dịch trực tuyến \\
+REST & Representational State Transfer \\
+S3 & Amazon Simple Storage Service \\
+SPA & Single-Page Application -- ứng dụng web một trang \\
+SQL & Structured Query Language -- ngôn ngữ truy vấn có cấu trúc \\
+SSRF & Server-Side Request Forgery -- giả mạo yêu cầu phía máy chủ \\
+UI & User Interface -- giao diện người dùng \\
+WASM & WebAssembly \\
+\end{tabular}
+\end{contentlistingsection}
+\end{contentlisting}
+
+\input{chapters/01-gioi-thieu}
+\input{chapters/02-co-so-ly-thuyet}
+\input{chapters/03-phan-tich}
+\input{chapters/04-thiet-ke}
+\input{chapters/05-cai-dat}
+\input{chapters/06-kiem-thu}
+\input{chapters/07-ket-luan}
+
+\input{chapters/references}
+
+\appendix
+\input{chapters/appendix}
+
+\end{document}

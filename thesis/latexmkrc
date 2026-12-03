@@ -1,0 +1,5 @@
+# uetgraduation.cls needs LuaLaTeX.
+$pdf_mode = 4;
+$lualatex = 'lualatex %O %S';
+# Overleaf (and `latexmk -pdf`) call the pdflatex command; run LuaLaTeX there too.
+$pdflatex = 'lualatex %O %S';

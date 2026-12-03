@@ -1,0 +1,167 @@
+\chapter{Giới thiệu}
+
+\section{Đặt vấn đề}
+
+Dữ liệu ngày nay được sinh ra ở khắp nơi: hệ thống bán hàng ghi lại từng đơn hàng, ứng dụng di động ghi lại từng lượt
+chạm, các cơ quan nhà nước công bố dữ liệu mở dưới dạng tệp CSV hay bảng tính, còn cộng đồng học máy chia sẻ hàng trăm
+nghìn bộ dữ liệu trên HuggingFace. Trước khi có thể xây dựng một báo cáo, một mô hình dự báo hay một quyết định kinh
+doanh dựa trên những dữ liệu đó, người làm dữ liệu luôn phải đi qua một bước giống nhau: mở dữ liệu ra, xem nó gồm
+những cột gì, mỗi cột có kiểu gì, có bao nhiêu giá trị thiếu, giá trị nào bất thường, và các cột liên hệ với nhau ra
+sao. Bước này được Tukey gọi là \textit{phân tích dữ liệu khám phá} (Exploratory Data Analysis -- EDA)~\cite{tukey1977}
+và đến nay vẫn chiếm một phần lớn thời gian của người phân tích. Nghiên cứu phỏng vấn của Kandel và cộng sự trên các
+nhà phân tích dữ liệu doanh nghiệp cho thấy việc tìm, nạp, làm sạch và khám phá dữ liệu là những công việc tốn thời gian
+và gây nản lòng nhất trong quy trình phân tích~\cite{kandel2012}.
+
+Khó khăn không nằm ở chỗ thiếu công cụ mà ở chỗ có quá nhiều công cụ rời rạc. Một quy trình khám phá điển hình hiện
+nay thường diễn ra như sau: người phân tích tải tệp về máy và mở bằng Excel để nhìn qua dữ liệu; vì Excel chậm với tệp
+vài trăm nghìn dòng, họ nạp tệp vào một hệ quản trị cơ sở dữ liệu hoặc một công cụ như DBeaver để viết SQL; khi cần
+vẽ biểu đồ hay chạy một kiểm định thống kê, họ mở Jupyter Notebook và đọc lại tệp bằng pandas; và khi không nhớ cú pháp
+hay không biết bắt đầu từ đâu, họ chép tên cột sang một cửa sổ trò chuyện với mô hình ngôn ngữ lớn (LLM) để hỏi. Mỗi
+lần chuyển công cụ là một lần sao chép dữ liệu, một lần định nghĩa lại kiểu dữ liệu, và một lần đánh mất ngữ cảnh của
+bước trước. Hình~\ref{fig:fragmented} minh hoạ sự phân mảnh này.
+
+\begin{figure}[htbp]{Quy trình khám phá dữ liệu phân mảnh (trên) và quy trình trên một màn hình của VDAgent (dưới)}
+\centering
+\begin{tikzpicture}[node distance=0.95cm, every node/.append style={font=\small}]
+  \node[soft, minimum width=2.2cm] (file) {Tệp dữ liệu};
+  \node[box, right=of file, minimum width=2.2cm] (excel) {Bảng tính\\xem dữ liệu};
+  \node[box, right=of excel, minimum width=2.2cm] (sqltool) {Công cụ SQL\\truy vấn};
+  \node[box, right=of sqltool, minimum width=2.2cm] (jupyter) {Jupyter\\vẽ biểu đồ};
+  \node[box, right=of jupyter, minimum width=2.2cm] (chat) {Chatbot\\hỏi cách làm};
+  \draw[flow] (file) -- node[above=4mm, lbl] {\scriptsize sao chép} (excel);
+  \draw[flow] (excel) -- node[above=4mm, lbl] {\scriptsize nạp lại} (sqltool);
+  \draw[flow] (sqltool) -- node[above=4mm, lbl] {\scriptsize xuất tệp} (jupyter);
+  \draw[flow, dashed] (jupyter) -- node[above=4mm, lbl] {\scriptsize dán cột} (chat);
+
+  \node[soft, below=1.6cm of file, minimum width=2.2cm] (file2) {Nhiều nguồn\\tệp, web, CSDL};
+  \node[box, right=1.8cm of file2, minimum width=10cm, minimum height=1.7cm, fill=black!3] (wb) {};
+  \node[font=\small\bfseries, anchor=north, yshift=-2pt] at (wb.north) {VDAgent -- một bảng DuckDB dùng chung};
+  \node[box, anchor=south west, minimum width=2.2cm, minimum height=0.7cm] (p) at ($(wb.south west)+(0.25,0.15)$) {Preview};
+  \node[box, right=0.25cm of p, minimum width=2.2cm, minimum height=0.7cm] (s) {SQL};
+  \node[box, right=0.25cm of s, minimum width=2.2cm, minimum height=0.7cm] (n) {Notebook};
+  \node[box, right=0.25cm of n, minimum width=2.2cm, minimum height=0.7cm] (a) {Trợ lý};
+  \draw[flow] (file2) -- node[above=5mm, lbl] {\scriptsize nhập một lần} (wb);
+\end{tikzpicture}
+\label{fig:fragmented}
+\end{figure}
+
+Sự xuất hiện của các mô hình ngôn ngữ lớn như GPT~\cite{brown2020} đã mở ra một cách làm việc mới: người dùng có thể
+hỏi bằng tiếng Việt hay tiếng Anh và nhận về câu lệnh SQL tương ứng. Các bộ dữ liệu đánh giá như Spider~\cite{yu2018}
+và BIRD~\cite{li2023bird} cho thấy LLM đã có khả năng chuyển câu hỏi thành SQL khá tốt~\cite{rajkumar2022,gao2024}.
+Tuy vậy, khi dùng một chatbot thông thường, mô hình không nhìn thấy dữ liệu thật: nó đoán tên cột, đoán kiểu dữ liệu và
+đôi khi ``bịa'' ra cả con số trả lời. Ngược lại, nếu tải toàn bộ tệp lên dịch vụ của bên thứ ba để mô hình đọc, dữ
+liệu có thể rời khỏi tổ chức, điều không chấp nhận được với nhiều loại dữ liệu nghiệp vụ.
+
+Từ những quan sát trên, đồ án đặt ra câu hỏi: \textit{liệu có thể xây dựng một nền tảng mà ở đó người phân tích nhập dữ
+liệu một lần, rồi xem, kiểm tra chất lượng, truy vấn, lập trình và hỏi đáp trên cùng một bản dữ liệu, trong cùng một
+màn hình, với trợ lý chỉ trả lời bằng những con số đã thật sự được tính ra từ dữ liệu?}
+
+\section{Các hướng tiếp cận hiện có}
+
+Có thể chia các công cụ hiện nay thành bốn nhóm, mỗi nhóm giải quyết tốt một phần của bài toán.
+
+\textbf{Bảng tính} như Microsoft Excel hay Google Sheets thân thiện và phổ biến, nhưng giới hạn khoảng một triệu dòng
+mỗi trang tính, chậm rõ rệt với tệp vài chục megabyte, và các phép biến đổi khó lặp lại vì không được ghi thành mã.
+
+\textbf{Công cụ BI và trình soạn SQL} như Metabase, Apache Superset hay DBeaver mạnh về truy vấn và trực quan hoá
+nhưng giả định dữ liệu đã nằm sẵn trong một kho dữ liệu được quản trị. Việc ``thả một tệp vào và hỏi ngay'' không phải
+là kịch bản chính của chúng, và người dùng phải tự cài đặt, cấu hình kết nối.
+
+\textbf{Sổ tay tính toán} như Jupyter~\cite{kluyver2016} linh hoạt nhất, kết hợp mã Python, biểu đồ và văn bản, nhưng
+đòi hỏi người dùng biết lập trình, phải cài môi trường Python và quản lí thư viện, và mọi thao tác xem dữ liệu đều phải
+viết bằng mã.
+
+\textbf{Trợ lý AI cho dữ liệu}, gồm các chatbot có khả năng chạy mã và các công cụ phân tích dữ liệu ngay trong trình
+duyệt, rút ngắn đáng kể thời gian từ câu hỏi tới câu trả lời. Một số công cụ mã nguồn mở chọn cách xử lí toàn bộ dữ
+liệu ngay trong trình duyệt bằng DuckDB-WASM~\cite{kohn2022}. Hạn chế chung của nhóm này là trợ lý thường tách rời
+khỏi các khung nhìn khác, và kết quả do mô hình trình bày không phải lúc nào cũng gắn với câu lệnh đã sinh ra nó.
+
+Chương~2 sẽ phân tích kĩ hơn các nhóm công cụ này cùng với nền tảng lí thuyết và công nghệ liên quan.
+
+\section{Mục tiêu và phạm vi của đồ án}
+
+\subsection{Mục tiêu}
+Mục tiêu tổng quát của đồ án là thiết kế và cài đặt một nền tảng web phân tích dữ liệu tương tác, gọi là
+\textit{VDAgent}, với các mục tiêu cụ thể sau:
+
+\begin{enumerate}
+\item \textbf{Nhập dữ liệu một lần, dùng ở mọi nơi.} Hỗ trợ nhập tệp CSV, TSV, JSON, NDJSON, Parquet, Excel (kể cả
+tệp nén gzip), cả thư mục tệp, địa chỉ web công khai, Amazon S3, Google Cloud Storage, HuggingFace, Google Sheets và
+bảng trong cơ sở dữ liệu PostgreSQL hoặc SQL Server. Mọi nguồn đều trở thành bảng trong một cơ sở dữ liệu phân tích
+duy nhất của không gian làm việc.
+\item \textbf{Xem và kiểm tra chất lượng dữ liệu nhanh.} Hiển thị dữ liệu theo trang được tính phía máy chủ, kèm thống
+kê nhỏ ở đầu mỗi cột khi người dùng bật; cung cấp một bảng kiểm tra (Inspector) với điểm sức khoẻ dữ liệu, thống kê theo từng cột và danh
+sách vấn đề kèm câu lệnh SQL để xem hoặc sửa.
+\item \textbf{Truy vấn và lập trình trên cùng dữ liệu.} Cung cấp trình soạn SQL có tô màu cú pháp, phân trang kết quả,
+biểu đồ, lịch sử và lưu truy vấn; cung cấp sổ tay Python chạy trong trình duyệt có thể đọc và ghi các bảng của không
+gian làm việc.
+\item \textbf{Trợ lý trung thực.} Xây dựng trợ lý dữ liệu nhận câu hỏi bằng ngôn ngữ tự nhiên, sinh SQL, tự thực thi ở
+chế độ chỉ đọc và đặt kết quả thật dưới mỗi câu lệnh; trợ lý vẫn hoạt động khi chưa có khoá API của mô hình ngôn ngữ.
+\item \textbf{An toàn theo mặc định.} Người dùng được viết SQL tự do nhưng không thể đọc tệp hệ thống, truy cập mạng hay
+thay đổi cấu hình; chức năng nhập từ xa không thể bị lợi dụng để truy cập mạng nội bộ của máy chủ; thông tin đăng nhập
+cơ sở dữ liệu nguồn không bao giờ được lưu ở dạng rõ.
+\end{enumerate}
+
+\subsection{Phạm vi}
+Để tập trung vào phần cốt lõi, đồ án giới hạn phạm vi như sau:
+
+\begin{itemize}
+\item Hệ thống phục vụ \textbf{một người phân tích làm việc cục bộ} hoặc trong một nhóm nhỏ tin cậy, không có đăng nhập
+và phân quyền nhiều người dùng. Tuy vậy, lớp lưu trữ và API vẫn phân tách dữ liệu theo mã người dùng và mã không gian
+làm việc để có thể mở rộng về sau.
+\item Dữ liệu từ cơ sở dữ liệu nguồn được \textbf{sao chép} vào không gian làm việc thay vì truy vấn trực tiếp trên
+nguồn. Cách làm này đơn giản hoá việc đảm bảo chỉ đọc và cho phép kết hợp dữ liệu từ nhiều nguồn.
+\item Trợ lý chỉ \textbf{đọc} dữ liệu; mọi thao tác thay đổi dữ liệu do người dùng chủ động thực hiện qua SQL hoặc sổ tay.
+\item Đồ án không xây dựng mô hình ngôn ngữ riêng mà sử dụng các mô hình có giao diện tương thích OpenAI (OpenAI,
+DeepSeek, Ollama chạy cục bộ).
+\end{itemize}
+
+\section{Đóng góp của đồ án}
+
+Đồ án có những đóng góp chính sau:
+
+\begin{enumerate}
+\item Thiết kế kiến trúc ``một bảng, nhiều khung nhìn'': mỗi không gian làm việc có một tệp DuckDB được cô lập, là nguồn
+sự thật duy nhất cho khung xem trước, trình soạn SQL, sổ tay Python và trợ lý. Siêu dữ liệu được đối soát với DuckDB ở
+mỗi lần liệt kê, nên bảng tạo ra bằng SQL hay bằng sổ tay đều hiện ngay trên cây thư mục.
+\item Một cơ chế cô lập (sandbox) cho SQL tự do dựa trên các thiết lập của DuckDB, cùng cơ chế chống SSRF cho chức năng
+nhập từ xa và cơ chế kiểm tra quyền chỉ đọc cho nguồn PostgreSQL và SQL Server.
+\item Một quy trình trợ lý ``trả lời bằng SQL đã chạy'': mô hình chỉ thấy lược đồ và vài giá trị mẫu, câu lệnh được thực
+thi chỉ đọc, câu lệnh lỗi được gửi lại mô hình để sửa đúng một lần, và một lần gọi thứ hai tóm tắt kết quả thật. Kèm
+theo đó là một bộ lập kế hoạch dựng sẵn trả lời các câu hỏi phổ biến khi không có mô hình.
+\item Một thuật toán chấm điểm sức khoẻ dữ liệu đơn giản, giải thích được, gắn mỗi vấn đề với một câu lệnh SQL để
+xem hoặc sửa.
+\item Bộ kiểm thử tự động gồm kiểm thử API và kiểm thử đầu-cuối trên trình duyệt, cùng kết quả đo hiệu năng trên bảng
+tới một triệu dòng.
+\end{enumerate}
+
+\section{Quá trình thực hiện}
+
+Đồ án được phát triển theo hướng lặp. Phiên bản đầu tiên là một ``tác tử lập hồ sơ dữ liệu'' (data profiling agent)
+với luồng cấu hình nhiều bước, báo cáo chất lượng dữ liệu, kiểm định thống kê, phát hiện dữ liệu cá nhân và một trung
+tâm duyệt có con người tham gia. Khi đưa phiên bản này cho người dùng thử, phản hồi chung là luồng làm việc quá dài:
+người dùng phải cấu hình xong mới thấy được dữ liệu, và các báo cáo tĩnh khó dùng để tiếp tục khám phá.
+
+Dựa trên phản hồi đó và trên việc khảo sát các công cụ phân tích dữ liệu chạy trong trình duyệt, đồ án chuyển trọng tâm
+sang mô hình ``bàn làm việc dữ liệu'': dữ liệu hiện ra ngay khi được nhập, việc kiểm tra chất lượng trở thành một bảng
+Inspector luôn sẵn có thay vì một báo cáo phải chạy riêng, và trợ lý được gắn trực tiếp với các bảng. Phiên bản cuối
+cùng loại bỏ toàn bộ luồng lập hồ sơ cũ, đăng nhập và cơ chế nhiều không gian làm việc, giảm khoảng 28.000 dòng mã, để
+giữ lại một sản phẩm gọn và nhất quán. Phần còn lại của đồ án mô tả phiên bản cuối cùng này.
+
+\section{Cấu trúc của đồ án}
+
+Ngoài phần mở đầu, kết luận và phụ lục, đồ án gồm các chương sau:
+
+\begin{itemize}
+\item \textbf{Chương 2 -- Cơ sở lí thuyết và công nghệ} trình bày phân tích dữ liệu khám phá, chất lượng dữ liệu, hệ
+quản trị cơ sở dữ liệu phân tích dạng cột và DuckDB, bài toán chuyển ngôn ngữ tự nhiên sang SQL bằng LLM, WebAssembly
+và Pyodide, các vấn đề an toàn liên quan, và khảo sát các công cụ tương tự.
+\item \textbf{Chương 3 -- Phân tích yêu cầu} xác định tác nhân, ca sử dụng, yêu cầu chức năng và phi chức năng.
+\item \textbf{Chương 4 -- Thiết kế hệ thống} mô tả kiến trúc tổng thể, thiết kế dữ liệu, thiết kế API, thiết kế các
+thành phần backend và frontend, và thiết kế an toàn.
+\item \textbf{Chương 5 -- Cài đặt hệ thống} trình bày công nghệ sử dụng, các thuật toán và đoạn mã quan trọng, và giao
+diện của hệ thống.
+\item \textbf{Chương 6 -- Kiểm thử và đánh giá} trình bày chiến lược kiểm thử, kết quả kiểm thử tự động, kết quả đo hiệu
+năng, kiểm tra an toàn và so sánh với các công cụ khác.
+\item \textbf{Chương 7 -- Kết luận và hướng phát triển} tổng kết kết quả đạt được, hạn chế và hướng phát triển.
+\end{itemize}

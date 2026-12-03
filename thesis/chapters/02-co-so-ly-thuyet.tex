@@ -1,0 +1,339 @@
+\chapter{Cơ sở lí thuyết và công nghệ}
+
+Chương này trình bày các khái niệm và công nghệ làm nền tảng cho VDAgent. Mục~2.1 và~2.2 nói về phân tích dữ
+liệu khám phá và chất lượng dữ liệu, tức là \textit{bài toán} mà hệ thống phục vụ. Mục~2.3 và~2.4 trình bày hệ quản trị
+cơ sở dữ liệu phân tích dạng cột và DuckDB, là \textit{động cơ tính toán} của hệ thống. Mục~2.5 trình bày bài toán
+chuyển ngôn ngữ tự nhiên sang SQL bằng mô hình ngôn ngữ lớn, nền tảng của trợ lý. Mục~2.6 và~2.7 trình bày WebAssembly,
+Pyodide và kiến trúc ứng dụng web. Mục~2.8 trình bày các vấn đề an toàn, và Mục~2.9 khảo sát các công cụ tương tự.
+
+\section{Phân tích dữ liệu khám phá và lập hồ sơ dữ liệu}
+
+\subsection{Phân tích dữ liệu khám phá}
+Phân tích dữ liệu khám phá (EDA) được Tukey đề xuất như một cách tiếp cận bổ sung cho thống kê suy diễn: thay vì bắt
+đầu bằng một giả thuyết rồi kiểm định, người phân tích bắt đầu bằng việc \textit{nhìn} vào dữ liệu để phát hiện cấu
+trúc, xu hướng và điều bất thường~\cite{tukey1977}. Các công cụ của EDA thường rất đơn giản: tóm tắt năm số (nhỏ nhất,
+tứ phân vị thứ nhất, trung vị, tứ phân vị thứ ba, lớn nhất), biểu đồ hộp, biểu đồ tần suất, bảng tần số và biểu đồ
+phân tán. Giá trị của chúng nằm ở chỗ có thể tạo ra nhanh và lặp lại nhiều lần với những góc nhìn khác nhau.
+
+Trong thực tế, một vòng EDA thường gồm các bước: (1) nạp dữ liệu và xác định kiểu của từng cột; (2) xem một số dòng
+đầu để hiểu ý nghĩa; (3) tính thống kê mô tả cho từng cột; (4) phát hiện giá trị thiếu, trùng lặp, ngoại lai; (5) đặt
+câu hỏi nghiệp vụ và trả lời bằng các phép gom nhóm, lọc, kết nối; (6) trực quan hoá kết quả. Các bước này lặp đi lặp
+lại, và mỗi câu trả lời thường dẫn tới một câu hỏi mới. Vì vậy, độ trễ giữa câu hỏi và câu trả lời là yếu tố quyết định
+trải nghiệm: một công cụ trả lời trong vài trăm mili giây khuyến khích người dùng hỏi nhiều hơn, còn một công cụ bắt
+người dùng chờ hàng phút sẽ khiến họ bỏ qua những câu hỏi ``nhỏ'' nhưng quan trọng.
+
+\subsection{Lập hồ sơ dữ liệu}
+Lập hồ sơ dữ liệu (data profiling) là tập các hoạt động và quy trình nhằm xác định siêu dữ liệu của một tập dữ liệu
+cho trước~\cite{abedjan2015}. Abedjan, Golab và Naumann phân loại các tác vụ lập hồ sơ thành ba nhóm:
+
+\begin{itemize}
+\item \textbf{Đơn cột}: số giá trị, số giá trị rỗng, số giá trị phân biệt, kiểu dữ liệu, giá trị nhỏ nhất và lớn nhất,
+phân bố giá trị (histogram), các mẫu định dạng thường gặp.
+\item \textbf{Đa cột}: tương quan giữa các cột, luật kết hợp, phân cụm và phát hiện ngoại lai đa chiều.
+\item \textbf{Phụ thuộc}: khoá ứng viên, phụ thuộc hàm, phụ thuộc bao hàm (khoá ngoại) giữa các bảng.
+\end{itemize}
+
+Các tác vụ đơn cột có chi phí tuyến tính theo số dòng và có thể thực hiện bằng các truy vấn tổng hợp thông thường, nên
+phù hợp để chạy ngay khi dữ liệu được nạp. Các tác vụ phát hiện phụ thuộc có độ phức tạp tổ hợp theo số cột và thường
+chỉ chạy khi có yêu cầu. VDAgent tập trung vào nhóm đơn cột, cộng thêm phát hiện dòng trùng lặp và tương quan
+giữa các cột số, vì đây là những thông tin người phân tích cần ngay trong vài giây đầu tiên tiếp xúc với dữ liệu.
+
+\section{Chất lượng dữ liệu}
+
+\subsection{Các chiều chất lượng dữ liệu}
+Wang và Strong định nghĩa chất lượng dữ liệu là mức độ ``phù hợp để sử dụng'' (fitness for use) đối với người dùng dữ
+liệu, và đưa ra một khung gồm nhiều chiều chất lượng được nhóm lại thành bốn loại: nội tại, theo ngữ cảnh, khả năng
+biểu diễn và khả năng truy cập~\cite{wang1996}. Bảng~\ref{tab:dq-dimensions} liệt kê các chiều có thể đo tự động từ
+chính dữ liệu và cách VDAgent tiếp cận từng chiều.
+
+\begin{table}[htbp]{Các chiều chất lượng dữ liệu có thể đo tự động}
+\centering
+\begin{tabular}{|L{2.8cm}|L{5.4cm}|L{6.2cm}|}
+\hline
+\textbf{Chiều} & \textbf{Định nghĩa} & \textbf{Cách đo trong VDAgent} \\ \hline
+Đầy đủ (completeness) & Tỉ lệ giá trị không bị thiếu & $1 - \frac{\text{số ô rỗng}}{\text{tổng số ô}}$, tính trên toàn bảng \\ \hline
+Duy nhất (uniqueness) & Mức độ không trùng lặp giữa các bản ghi & $1 - \frac{\text{số dòng trùng}}{\text{tổng số dòng}}$, với dòng trùng là dòng giống hệt một dòng khác \\ \hline
+Nhất quán (consistency) & Giá trị tuân theo cùng một định dạng, kiểu và quy ước & Phạt các cột văn bản chứa số hoặc ngày, có khoảng trắng thừa, có chuỗi rỗng \\ \hline
+Chính xác (accuracy) & Giá trị phản ánh đúng thực tế & Không đo trực tiếp; gợi ý qua giá trị ngoại lai theo quy tắc IQR \\ \hline
+\end{tabular}
+\label{tab:dq-dimensions}
+\end{table}
+
+\subsection{Các vấn đề dữ liệu thường gặp}
+Rahm và Do phân loại vấn đề dữ liệu theo hai trục: vấn đề ở mức lược đồ hay mức thể hiện, và vấn đề trong một nguồn
+hay giữa nhiều nguồn~\cite{rahm2000}. Với dữ liệu nhập từ tệp, nơi không có lược đồ và ràng buộc nào được áp đặt, các
+vấn đề ở mức thể hiện trong một nguồn là phổ biến nhất:
+
+\begin{itemize}
+\item \textbf{Giá trị thiếu}: ô để trống, hoặc chứa các giá trị ``giả rỗng'' như chuỗi rỗng, ``N/A'', ``-''. Chuỗi rỗng
+đặc biệt nguy hiểm vì nó không phải \code{NULL}, nên thoát khỏi các phép kiểm tra giá trị thiếu.
+\item \textbf{Bản ghi trùng lặp}: cùng một bản ghi xuất hiện nhiều lần do xuất dữ liệu lặp hoặc ghép tệp.
+\item \textbf{Sai kiểu}: cột số hoặc cột ngày bị lưu dưới dạng văn bản, thường do một vài ô có định dạng khác làm bộ
+nhận diện kiểu phải lùi về kiểu chuỗi.
+\item \textbf{Khoảng trắng thừa}: ``North'' và `` North'' là hai giá trị khác nhau với máy tính, làm sai các phép gom
+nhóm.
+\item \textbf{Giá trị ngoại lai}: giá trị nằm xa phần lớn dữ liệu, có thể là lỗi nhập liệu hoặc là trường hợp đặc biệt
+cần chú ý.
+\end{itemize}
+
+\subsection{Phát hiện ngoại lai bằng khoảng tứ phân vị}
+Quy tắc khoảng tứ phân vị (IQR) của Tukey là phương pháp phát hiện ngoại lai đơn giản, không giả định phân phối chuẩn
+và ít bị ảnh hưởng bởi chính các ngoại lai~\cite{tukey1977}. Gọi $Q_1$ và $Q_3$ lần lượt là tứ phân vị thứ nhất và thứ
+ba của một cột số, khoảng tứ phân vị là
+\begin{equation}
+\mathrm{IQR} = Q_3 - Q_1 .
+\end{equation}
+Một giá trị $x$ được coi là ngoại lai nếu
+\begin{equation}
+x < Q_1 - 1{,}5 \cdot \mathrm{IQR} \quad \text{hoặc} \quad x > Q_3 + 1{,}5 \cdot \mathrm{IQR} .
+\end{equation}
+Hệ số $1{,}5$ là quy ước của Tukey: với phân phối chuẩn, khoảng này chứa khoảng $99{,}3\%$ dữ liệu. VDAgent dùng
+đúng quy tắc này trong bảng Inspector và sinh sẵn câu lệnh SQL liệt kê các dòng ngoại lai để người dùng xem xét.
+
+\section{Hệ quản trị cơ sở dữ liệu phân tích dạng cột}
+
+\subsection{Xử lí giao dịch và xử lí phân tích}
+Các hệ quản trị cơ sở dữ liệu truyền thống như PostgreSQL, MySQL hay SQLite được tối ưu cho \textit{xử lí giao dịch
+trực tuyến} (OLTP): mỗi truy vấn đọc hoặc ghi một vài bản ghi, nhiều truy vấn chạy đồng thời, và tính toàn vẹn của
+từng giao dịch là ưu tiên hàng đầu. Phân tích dữ liệu lại có đặc điểm ngược lại: mỗi truy vấn quét hàng triệu bản ghi
+nhưng chỉ đọc vài cột, thực hiện các phép tổng hợp như \code{SUM}, \code{COUNT}, \code{GROUP BY}, và hầu như không cập
+nhật từng bản ghi. Loại tải này được gọi là \textit{xử lí phân tích trực tuyến} (OLAP), với các hệ thống tiêu biểu như DuckDB,
+ClickHouse hay Snowflake.
+
+\subsection{Lưu trữ theo hàng và theo cột}
+Trong cách lưu trữ theo hàng, các giá trị của một bản ghi nằm cạnh nhau trên đĩa và trong bộ nhớ. Cách này thuận lợi
+khi cần đọc hoặc ghi cả bản ghi, nhưng lãng phí khi truy vấn chỉ cần một cột: để tính tổng doanh thu, hệ thống vẫn phải
+đọc toàn bộ các cột khác. Trong cách lưu trữ theo cột, mỗi cột được lưu liên tục (Hình~\ref{fig:row-column}). Truy vấn
+chỉ đọc đúng những cột cần thiết, các giá trị cùng kiểu nằm cạnh nhau nên nén tốt hơn nhiều, và bộ xử lí có thể áp dụng
+các lệnh SIMD trên cả một dải giá trị~\cite{abadi2013}.
+
+\begin{figure}[htbp]{Bố cục lưu trữ theo hàng (trái) và theo cột (phải) của cùng một bảng ba cột}
+\centering
+\begin{tikzpicture}[cell/.style={draw, minimum width=1.25cm, minimum height=0.55cm, font=\footnotesize, inner sep=1pt}]
+  \foreach \rr/\va/\vb/\vc in {0/1/North/10.5, 1/2/South/20.0, 2/3/East/7.2} {
+    \node[cell, fill=black!4] at (0, -\rr*0.75) {\va};
+    \node[cell, fill=black!4] at (1.25, -\rr*0.75) {\vb};
+    \node[cell, fill=black!4] at (2.5, -\rr*0.75) {\vc};
+  }
+  \node[font=\small\bfseries] at (1.25, 0.75) {Theo hàng};
+  \node[font=\scriptsize, align=center] at (1.25, -2.4) {mỗi khối = một bản ghi\\(id, region, amount)};
+
+  \foreach \rr/\vv in {0/1, 1/2, 2/3} { \node[cell, fill=black!12] at (6, -\rr*0.55) {\vv}; }
+  \foreach \rr/\vv in {0/North, 1/South, 2/East} { \node[cell, fill=black!4] at (7.6, -\rr*0.55) {\vv}; }
+  \foreach \rr/\vv in {0/10.5, 1/20.0, 2/7.2} { \node[cell, fill=black!20] at (9.2, -\rr*0.55) {\vv}; }
+  \node[font=\small\bfseries] at (7.6, 0.75) {Theo cột};
+  \node[font=\scriptsize] at (6, -1.6) {id};
+  \node[font=\scriptsize] at (7.6, -1.6) {region};
+  \node[font=\scriptsize] at (9.2, -1.6) {amount};
+  \node[font=\scriptsize, align=center] at (7.6, -2.4) {\code{SUM(amount)} chỉ đọc cột amount};
+\end{tikzpicture}
+\label{fig:row-column}
+\end{figure}
+
+\subsection{Thực thi vector hoá}
+Mô hình thực thi truyền thống ``Volcano'' xử lí từng bản ghi một: mỗi toán tử gọi \code{next()} lên toán tử con để lấy
+bản ghi tiếp theo. Chi phí gọi hàm và rẽ nhánh trên mỗi bản ghi trở thành nút thắt khi dữ liệu đã nằm trong bộ nhớ.
+MonetDB/X100 đề xuất \textit{thực thi vector hoá}: các toán tử trao đổi với nhau từng ``vector'' khoảng một nghìn giá
+trị, đủ nhỏ để nằm trong bộ nhớ đệm của CPU nhưng đủ lớn để chi phí gọi hàm trở nên không đáng kể~\cite{boncz2005}.
+Đây là mô hình mà DuckDB kế thừa.
+
+\section{DuckDB}
+
+\subsection{Cơ sở dữ liệu phân tích nhúng}
+DuckDB là một hệ quản trị cơ sở dữ liệu phân tích \textit{nhúng} (in-process): nó chạy ngay trong tiến trình của ứng
+dụng giống như SQLite, không cần cài đặt máy chủ riêng, nhưng được thiết kế cho tải OLAP với lưu trữ dạng cột và thực
+thi vector hoá~\cite{raasveldt2019}. Toàn bộ cơ sở dữ liệu nằm trong một tệp duy nhất. Những đặc điểm này làm DuckDB
+đặc biệt phù hợp với VDAgent:
+
+\begin{itemize}
+\item \textbf{Không cần vận hành thêm máy chủ}: mỗi không gian làm việc chỉ là một tệp \code{workspace.duckdb}, sao lưu
+hay xoá đều đơn giản.
+\item \textbf{Đọc trực tiếp nhiều định dạng}: các hàm \code{read\_csv}, \code{read\_json\_auto}, \code{read\_parquet}
+đọc tệp mà không cần định nghĩa lược đồ trước; bộ ``đánh hơi'' (sniffer) CSV tự nhận diện dấu phân cách, dòng tiêu đề,
+kiểu dữ liệu và định dạng ngày.
+\item \textbf{Phương ngữ SQL thân thiện cho phân tích}: \code{GROUP BY ALL}, \code{SUMMARIZE} trả về thống kê tóm tắt của
+mọi cột, \code{PIVOT}/\code{UNPIVOT}, \code{SELECT * EXCLUDE (...)}, các hàm \code{quantile\_cont},
+\code{approx\_count\_distinct}, \code{corr}.
+\item \textbf{API Python hoàn chỉnh}: có thể tách một kịch bản SQL thành các câu lệnh (\code{extract\_statements}), biết
+kiểu của từng câu lệnh trước khi thực thi, và ngắt một truy vấn đang chạy (\code{interrupt}).
+\item \textbf{Các thiết lập an toàn}: có thể tắt truy cập tệp và mạng bên ngoài (\code{enable\_external\_access}), chỉ
+cho phép một số thư mục (\code{allowed\_directories}), giới hạn bộ nhớ, số luồng, và khoá cấu hình để câu lệnh SQL không
+thể bật lại các quyền đã tắt (\code{lock\_configuration})~\cite{duckdbsecurity}.
+\end{itemize}
+
+\subsection{So sánh với các lựa chọn khác}
+Hai lựa chọn phổ biến khác cho động cơ tính toán là SQLite và PostgreSQL. SQLite cũng là cơ sở dữ liệu nhúng nhưng lưu
+theo hàng, thực thi từng bản ghi, không đọc trực tiếp CSV hay Parquet và có ít hàm thống kê. PostgreSQL có đầy đủ hàm
+phân tích và cô lập tốt qua phân quyền, nhưng cần vận hành một máy chủ riêng và vẫn lưu theo hàng. DuckDB kết hợp được
+ưu điểm của cả hai: nhúng như SQLite, mạnh về phân tích hơn PostgreSQL với tải OLAP, đọc trực tiếp nhiều định dạng tệp,
+và có thể cô lập ở cấp kết nối.
+
+Vì lí do đó, đồ án dùng DuckDB làm động cơ tính toán cho dữ liệu người dùng, còn dữ liệu quản trị của nền tảng (thư
+mục, kết nối đã lưu, lịch sử truy vấn) được lưu trong SQLite khi chạy cục bộ hoặc PostgreSQL khi triển khai, là những hệ
+thống mạnh về giao dịch nhỏ và đồng thời.
+
+\section{Mô hình ngôn ngữ lớn và bài toán chuyển ngôn ngữ tự nhiên sang SQL}
+
+\subsection{Mô hình ngôn ngữ lớn}
+Mô hình ngôn ngữ lớn là các mạng nơ-ron kiến trúc Transformer với hàng tỉ tham số, được huấn luyện trên lượng văn bản
+rất lớn để dự đoán từ tiếp theo. Brown và cộng sự cho thấy khi đủ lớn, các mô hình này có khả năng ``học trong ngữ
+cảnh'': chỉ cần mô tả nhiệm vụ và vài ví dụ trong lời nhắc (prompt), mô hình thực hiện được nhiệm vụ mới mà không cần
+huấn luyện lại~\cite{brown2020}. Các mô hình được huấn luyện thêm trên mã nguồn viết SQL khá thành thạo. Kĩ thuật
+``chuỗi suy luận'' (chain-of-thought) yêu cầu mô hình trình bày các bước trung gian, giúp cải thiện các bài toán nhiều
+bước~\cite{wei2022}, còn khuôn khổ ReAct xen kẽ suy luận với hành động gọi công cụ bên ngoài và quan sát kết quả trả
+về~\cite{yao2023}.
+
+\subsection{Bài toán Text-to-SQL}
+Bài toán Text-to-SQL nhận đầu vào là một câu hỏi bằng ngôn ngữ tự nhiên $q$ và lược đồ cơ sở dữ liệu $S$, và cần sinh
+ra câu lệnh SQL $y$ sao cho khi thực thi trên cơ sở dữ liệu $D$, kết quả trả lời đúng câu hỏi. Bộ dữ liệu
+Spider~\cite{yu2018} gồm hơn 10.000 câu hỏi trên 200 cơ sở dữ liệu thuộc nhiều lĩnh vực, đánh giá khả năng tổng quát
+hoá sang lược đồ chưa gặp. Bộ BIRD~\cite{li2023bird} bổ sung dữ liệu lớn, ``bẩn'' và kiến thức nghiệp vụ, gần với thực
+tế hơn; trên BIRD, độ chính xác thực thi của các mô hình tốt nhất vẫn thấp hơn đáng kể so với con người.
+
+Rajkumar và cộng sự đánh giá khả năng Text-to-SQL của Codex và chỉ ra rằng cách mô tả lược đồ trong lời nhắc ảnh hưởng
+lớn đến kết quả; việc đưa thêm câu lệnh \code{CREATE TABLE} và vài dòng dữ liệu mẫu giúp mô hình chọn đúng cột và đúng
+định dạng giá trị~\cite{rajkumar2022}. Gao và cộng sự (DAIL-SQL) so sánh có hệ thống các cách biểu diễn câu hỏi, cách
+chọn và sắp xếp ví dụ, và đạt kết quả hàng đầu trên Spider~\cite{gao2024}. DIN-SQL chia bài toán thành các bước nhỏ:
+liên kết lược đồ, phân loại độ khó, sinh SQL và \textit{tự sửa lỗi}~\cite{pourreza2023}.
+
+\subsection{Ảo giác và nguyên tắc ``trả lời bằng kết quả thực thi''}
+Một hạn chế cố hữu của LLM là \textit{ảo giác}: mô hình có thể sinh ra câu trả lời trôi chảy nhưng sai, chẳng hạn một
+con số doanh thu không có trong dữ liệu. Với bài toán phân tích dữ liệu, sai số kiểu này đặc biệt nguy hiểm vì người
+dùng thường tin vào con số cụ thể. Từ các nghiên cứu trên, đồ án rút ra ba nguyên tắc cho trợ lý:
+
+\begin{enumerate}
+\item \textbf{Cung cấp lược đồ và giá trị mẫu, không cung cấp toàn bộ dữ liệu.} Mô hình biết tên cột, kiểu và vài giá
+trị điển hình, đủ để viết SQL đúng mà không làm lộ toàn bộ bảng cho dịch vụ bên ngoài.
+\item \textbf{Mọi con số phải đến từ kết quả thực thi.} Câu lệnh SQL do mô hình viết được hệ thống chạy thật, kết quả
+được hiển thị nguyên vẹn dưới câu lệnh; phần lời giải thích chỉ được viết \textit{sau} khi đã có kết quả.
+\item \textbf{Tự sửa lỗi có giới hạn.} Khi câu lệnh lỗi, thông báo lỗi của cơ sở dữ liệu được gửi lại cho mô hình để
+sửa, theo tinh thần của DIN-SQL, nhưng chỉ một lần để tránh vòng lặp tốn kém.
+\end{enumerate}
+
+Hình~\ref{fig:t2sql} mô tả quy trình tổng quát này, là tiền đề cho thiết kế trợ lý ở Chương~4.
+
+\begin{figure}[htbp]{Quy trình Text-to-SQL có thực thi và tự sửa lỗi}
+\centering
+\begin{tikzpicture}[node distance=0.6cm and 0.9cm, every node/.append style={font=\small}]
+  \node[soft] (q) {Câu hỏi\\ngôn ngữ tự nhiên};
+  \node[box, right=of q] (ctx) {Lời nhắc:\\lược đồ + giá trị mẫu};
+  \node[box, right=of ctx] (llm) {LLM\\sinh SQL};
+  \node[box, below=1.1cm of llm] (exec) {Thực thi\\chỉ đọc};
+  \node[box, left=of exec] (fix) {Gửi lỗi về LLM\\sửa một lần};
+  \node[box, right=1.2cm of exec] (sum) {Tóm tắt từ\\kết quả thật};
+  \node[soft, above=1.1cm of sum] (ans) {Câu trả lời\\+ SQL + bảng};
+  \draw[flow] (q) -- (ctx);
+  \draw[flow] (ctx) -- (llm);
+  \draw[flow] (llm) -- (exec);
+  \draw[flow] (exec) -- node[above, lbl] {\scriptsize thành công} (sum);
+  \draw[flow, dashed] (exec) -- node[above, lbl] {\scriptsize lỗi} (fix);
+  \draw[flow, dashed] (fix) -| (ctx);
+  \draw[flow] (sum) -- (ans);
+\end{tikzpicture}
+\label{fig:t2sql}
+\end{figure}
+
+\section{WebAssembly, Pyodide và sổ tay tính toán}
+
+\subsection{Sổ tay tính toán}
+Jupyter Notebook là định dạng tài liệu kết hợp mã nguồn, kết quả thực thi và văn bản, trở thành công cụ tiêu chuẩn
+cho khoa học dữ liệu và nghiên cứu có thể tái lập~\cite{kluyver2016}. Một sổ tay gồm các ô (cell): ô mã được gửi tới một
+``nhân'' (kernel) để thực thi, kết quả (văn bản, bảng HTML, hình ảnh) được lưu ngay dưới ô. Định dạng tệp \code{.ipynb}
+là JSON nên dễ trao đổi giữa các công cụ. Trong hệ sinh thái Python, thư viện pandas cung cấp cấu trúc DataFrame cho
+dữ liệu dạng bảng~\cite{mckinney2010} và matplotlib dùng để vẽ biểu đồ.
+
+Mô hình kernel truyền thống đòi hỏi một tiến trình Python chạy trên máy chủ cho mỗi người dùng. Với một nền tảng web,
+điều này kéo theo chi phí tài nguyên và một bề mặt tấn công lớn: mã do người dùng viết chạy trên máy chủ với quyền của
+tiến trình.
+
+\subsection{WebAssembly và Pyodide}
+WebAssembly (WASM) là một định dạng mã máy ảo nhị phân, nhỏ gọn, được thiết kế để chạy trong trình duyệt với tốc độ gần
+mã gốc và trong một môi trường cô lập~\cite{haas2017}. Các ngôn ngữ như C, C++ và Rust có thể biên dịch sang WASM.
+Pyodide là bản phân phối CPython được biên dịch sang WebAssembly, kèm theo các gói khoa học phổ biến như numpy, pandas,
+matplotlib và scikit-learn đã được biên dịch sẵn, cùng cơ chế \code{micropip} để cài các gói Python thuần từ
+PyPI~\cite{pyodide}.
+
+Chạy Python bằng Pyodide trong trình duyệt mang lại hai lợi ích lớn cho VDAgent. Thứ nhất, mã của người dùng chạy
+trên máy của chính họ, trong hộp cát của trình duyệt, nên máy chủ không phải thực thi mã tuỳ ý. Thứ hai, không cần quản
+lí tiến trình kernel phía máy chủ. Đổi lại, lần tải đầu tiên mất vài giây để tải trình thông dịch và các gói, và bộ nhớ
+bị giới hạn bởi trình duyệt. Để không làm đơ giao diện, Pyodide được chạy trong một \textit{Web Worker}, là một luồng
+riêng của trình duyệt giao tiếp với trang bằng thông điệp.
+
+\section{Kiến trúc ứng dụng web}
+
+\subsection{Kiến trúc REST và ứng dụng một trang}
+Kiến trúc REST do Fielding đề xuất mô tả hệ thống phân tán gồm các tài nguyên được định danh bằng URI và thao tác qua
+một tập phương thức thống nhất, với giao tiếp phi trạng thái giữa máy khách và máy chủ~\cite{fielding2000}. Các API web
+hiện đại thường theo phong cách này, dùng JSON làm định dạng trao đổi. Phía giao diện, mô hình \textit{ứng dụng một
+trang} (SPA) tải mã JavaScript một lần, sau đó chỉ trao đổi dữ liệu với API và tự vẽ lại giao diện. React là thư viện
+xây dựng giao diện theo thành phần (component), trong đó giao diện được mô tả như một hàm của trạng thái~\cite{react}.
+
+\subsection{FastAPI và Pydantic}
+FastAPI là một khung ứng dụng web Python dựa trên chuẩn ASGI, hỗ trợ lập trình bất đồng bộ và sinh tài liệu OpenAPI tự
+động từ chú thích kiểu~\cite{fastapi}. Mỗi điểm cuối được khai báo bằng một hàm Python; tham số đường dẫn, tham số truy
+vấn và thân yêu cầu được kiểm tra bằng các mô hình Pydantic. Nhờ đó, mọi dữ liệu không hợp lệ bị từ chối với mã lỗi 422
+trước khi đến được logic nghiệp vụ, và tài liệu API luôn khớp với mã.
+
+\section{Các vấn đề an toàn}
+
+\subsection{Thực thi SQL tự do}
+Cho phép người dùng viết SQL tự do là cần thiết cho một công cụ phân tích, nhưng SQL của các hệ quản trị hiện đại mạnh
+hơn nhiều so với việc đọc bảng: DuckDB có thể đọc tệp bất kì trên đĩa (\code{read\_csv('/etc/passwd')}), ghi tệp bằng
+\code{COPY}, tải dữ liệu qua HTTP, gắn một cơ sở dữ liệu khác bằng \code{ATTACH} và cài phần mở rộng. Trên một máy chủ
+dùng chung, mỗi khả năng này là một lỗ hổng. Nguyên tắc \textit{đặc quyền tối thiểu} yêu cầu kết nối mà người dùng sử
+dụng chỉ có đúng những quyền cần cho việc phân tích: đọc và ghi các bảng của chính không gian làm việc đó.
+
+\subsection{Giả mạo yêu cầu phía máy chủ}
+Tấn công giả mạo yêu cầu phía máy chủ (SSRF) xảy ra khi ứng dụng tải một tài nguyên theo địa chỉ do người dùng cung cấp
+mà không kiểm tra đích đến. Kẻ tấn công có thể dùng máy chủ làm bàn đạp để truy cập dịch vụ nội bộ như
+\code{http://127.0.0.1}, mạng riêng \code{10.0.0.0/8} hay dịch vụ siêu dữ liệu đám mây \code{169.254.169.254}, nơi thường
+chứa thông tin xác thực. SSRF nằm trong danh sách OWASP Top 10 năm 2021~\cite{owasp2021}. Biện pháp phòng chống gồm:
+phân giải tên miền và kiểm tra địa chỉ IP đích là địa chỉ công cộng, kiểm tra lại ở \textit{mỗi} lần chuyển hướng, giới
+hạn kích thước và thời gian tải.
+
+\subsection{Lưu trữ thông tin xác thực}
+Khi lưu kết nối tới cơ sở dữ liệu nguồn, mật khẩu không được lưu ở dạng rõ. Fernet là một đặc tả mã hoá đối xứng có xác
+thực, kết hợp AES-128 ở chế độ CBC với HMAC-SHA256, được cài đặt trong thư viện \code{cryptography} của
+Python~\cite{fernet}. Một bản mã Fernet không thể bị sửa đổi mà không bị phát hiện, và chỉ giải mã được khi có khoá bí
+mật cấu hình trên máy chủ.
+
+\section{Khảo sát các công cụ tương tự}
+
+Bảng~\ref{tab:tools} so sánh VDAgent với các nhóm công cụ đã nêu ở Chương~1 theo các tiêu chí đồ án quan tâm.
+Excel đại diện cho bảng tính; Jupyter cho sổ tay; Metabase cho công cụ BI~\cite{metabase}; cột ``Trình duyệt'' đại
+diện cho nhóm công cụ phân tích chạy hoàn toàn trong trình duyệt trên nền DuckDB-WASM~\cite{kohn2022}, đánh giá theo
+khả năng chung của nhóm.
+
+\begin{table}[htbp]{So sánh VDAgent với các công cụ tương tự}
+\centering
+\small
+\begin{tabular}{|L{3.9cm}|C{1.7cm}|C{1.7cm}|C{1.7cm}|C{1.7cm}|C{2.1cm}|}
+\hline
+\textbf{Tiêu chí} & \textbf{Excel} & \textbf{Jupyter} & \textbf{Metabase} & \textbf{Trình duyệt} & \textbf{VDAgent} \\ \hline
+Nhập tệp nhanh, không cấu hình & Có & Viết mã & Hạn chế & Có & Có \\ \hline
+Bảng $\geq$ 1 triệu dòng & Không & Có & Có & Có & Có \\ \hline
+Trình soạn SQL & Không & Qua thư viện & Có & Có & Có \\ \hline
+Python & Hạn chế & Có & Không & Một số & Có (trình duyệt) \\ \hline
+Kiểm tra chất lượng tự động & Không & Viết mã & Không & Thống kê cột & Có, kèm SQL sửa \\ \hline
+Trợ lý sinh SQL có thực thi & Hạn chế & Tiện ích & Có & Một số & Có, có dự phòng \\ \hline
+Nhập từ CSDL & Có & Viết mã & Có & Hạn chế & Có (chỉ đọc) \\ \hline
+Xử lí dữ liệu ở & Máy cục bộ & Máy chủ/cục bộ & Máy chủ & Trình duyệt & Máy chủ \\ \hline
+\end{tabular}
+\label{tab:tools}
+\end{table}
+
+Có thể thấy không công cụ nào kết hợp được đồng thời việc nhập nhanh, kiểm tra chất lượng có hướng dẫn sửa, SQL, Python
+và trợ lý dựa trên kết quả thực thi trong cùng một màn hình mà không cần cấu hình. Đây là khoảng trống mà VDAgent
+hướng tới. Khác với nhóm công cụ chạy trong trình duyệt, VDAgent xử lí dữ liệu phía máy chủ: cách này đổi lấy khả
+năng làm việc với bảng lớn
+hơn bộ nhớ trình duyệt và khả năng dùng chung dữ liệu giữa các khung nhìn và trợ lý, nhưng đòi hỏi cơ chế cô lập phía
+máy chủ chặt chẽ như đã trình bày ở Mục~2.8.
+
+\section{Kết chương}
+
+Chương này đã trình bày các cơ sở lí thuyết cho bài toán: phân tích dữ liệu khám phá và lập hồ sơ dữ liệu xác định
+\textit{cái cần tính}; các chiều chất lượng dữ liệu và quy tắc IQR xác định \textit{cách đánh giá}; DuckDB với lưu trữ
+dạng cột và thực thi vector hoá cung cấp \textit{cách tính nhanh}; các nghiên cứu Text-to-SQL cung cấp \textit{cách hỏi
+bằng ngôn ngữ tự nhiên}; Pyodide cho phép \textit{lập trình an toàn trong trình duyệt}; và các nguyên tắc an toàn xác
+định \textit{giới hạn} cho tất cả những điều trên. Chương tiếp theo sẽ dựa trên các cơ sở này để phân tích yêu cầu của
+hệ thống.

@@ -1,0 +1,89 @@
+\chapter{Danh sách API và cấu hình}
+
+\section{Các điểm cuối của API}
+
+Mọi điểm cuối nằm dưới tiền tố \code{/api/v1}; riêng \code{GET /health} nằm ngoài tiền tố. Tài liệu OpenAPI tương tác được
+sinh tự động tại \code{/docs}. Các tham số \code{user\_id} và \code{workspace\_id} được truyền qua chuỗi truy vấn với yêu
+cầu \code{GET}/\code{DELETE} và qua thân yêu cầu với \code{POST}/\code{PUT}/\code{PATCH}.
+
+\begin{table}[htbp]{Các điểm cuối của không gian làm việc dữ liệu (\code{/data})}
+\centering
+\small
+\begin{tabular}{|C{1.4cm}|L{5.4cm}|L{7.7cm}|}
+\hline
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Chức năng} \\ \hline
+GET & \code{/data/tree} & Bảng, truy vấn đã lưu, sổ tay (đã đối soát với DuckDB) \\ \hline
+GET & \code{/data/datasets} & Danh sách bảng \\ \hline
+GET & \code{/data/datasets/\{id\}} & Chi tiết một bảng \\ \hline
+PATCH & \code{/data/datasets/\{id\}} & Đổi tên (đổi cả tên bảng DuckDB), chuyển thư mục \\ \hline
+DELETE & \code{/data/datasets/\{id\}} & Xoá bảng \\ \hline
+POST & \code{/data/import/files} & Nhập tệp (multipart, nhiều tệp) \\ \hline
+POST & \code{/data/import/remote} & Nhập từ URL, S3, GCS, HuggingFace, Google Sheets \\ \hline
+POST & \code{/data/import/database} & Nhập bảng hoặc truy vấn từ kết nối đã lưu \\ \hline
+GET & \code{/data/samples} & Danh sách dữ liệu mẫu \\ \hline
+POST & \code{/data/import/sample} & Nhập một bộ dữ liệu mẫu \\ \hline
+GET & \code{/data/datasets/\{id\}/rows} & Một trang dữ liệu: \code{offset}, \code{limit}, \code{sort}, \code{direction}, \code{search} \\ \hline
+GET & \code{/data/datasets/\{id\}/column-stats} & Thống kê đầu cột \\ \hline
+GET & \code{/data/datasets/\{id\}/inspect} & Điểm sức khoẻ, thống kê chi tiết, vấn đề và SQL sửa \\ \hline
+GET & \code{/data/datasets/\{id\}/export} & Tải bảng: \code{format} = csv, json, parquet, xlsx; \code{limit} \\ \hline
+POST & \code{/data/query} & Chạy kịch bản SQL, phân trang kết quả câu lệnh cuối \\ \hline
+POST & \code{/data/query/save-table} & Lưu kết quả một câu \code{SELECT} thành bảng \\ \hline
+POST & \code{/data/query/export} & Xuất toàn bộ kết quả một truy vấn chỉ đọc \\ \hline
+GET, DELETE & \code{/data/query/history} & Xem, xoá lịch sử truy vấn \\ \hline
+GET, POST & \code{/data/saved-queries} & Danh sách, tạo truy vấn đã lưu \\ \hline
+PUT, DELETE & \code{/data/saved-queries/\{id\}} & Cập nhật, xoá truy vấn đã lưu \\ \hline
+POST & \code{/data/notebooks} & Tạo sổ tay \\ \hline
+GET, PUT, DELETE & \code{/data/notebooks/\{id\}} & Đọc, cập nhật, xoá sổ tay \\ \hline
+GET & \code{/data/assistant/status} & Nhà cung cấp mô hình được cấu hình và được phép \\ \hline
+POST & \code{/data/assistant} & Hỏi trợ lý \\ \hline
+\end{tabular}
+\label{tab:api-data}
+\end{table}
+
+\begin{table}[htbp]{Các điểm cuối của thư mục và kết nối}
+\centering
+\small
+\begin{tabular}{|C{1.4cm}|L{5.4cm}|L{7.7cm}|}
+\hline
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Chức năng} \\ \hline
+GET & \code{/folders} & Danh sách thư mục, thư mục mặc định đứng đầu \\ \hline
+POST & \code{/folders} & Tạo thư mục; 409 nếu trùng tên (không phân biệt hoa thường) \\ \hline
+PUT & \code{/folders/\{id\}} & Đổi tên thư mục \\ \hline
+DELETE & \code{/folders/\{id\}} & Xoá thư mục; nội dung chuyển về thư mục mặc định \\ \hline
+GET & \code{/connections} & Danh sách kết nối đã lưu \\ \hline
+GET & \code{/connections/capabilities} & Máy chủ có lưu được mật khẩu (đã cấu hình khoá mã hoá) không \\ \hline
+POST & \code{/connections} & Kiểm tra rồi lưu kết nối \\ \hline
+POST & \code{/connections/\{id\}/test} & Kiểm tra lại kết nối, có thể kèm mật khẩu \\ \hline
+POST & \code{/connections/\{id\}/tables} & Liệt kê các bảng đọc được \\ \hline
+DELETE & \code{/connections/\{id\}} & Xoá kết nối \\ \hline
+\end{tabular}
+\label{tab:api-sources}
+\end{table}
+
+\section{Biến cấu hình}
+
+Máy chủ đọc cấu hình từ biến môi trường hoặc tệp \code{.env} (Bảng~\ref{tab:config}). Giao diện chỉ có một biến lúc
+đóng gói là \code{VITE\_API\_BASE\_URL}; địa chỉ API cũng có thể đổi trong trang cài đặt.
+
+\begin{table}[htbp]{Các biến cấu hình của máy chủ}
+\centering
+\small
+\begin{tabular}{|L{5.4cm}|L{2.6cm}|L{6.5cm}|}
+\hline
+\textbf{Biến} & \textbf{Mặc định} & \textbf{Ý nghĩa} \\ \hline
+\code{APP\_ENV} & development & Môi trường: development, production, test \\ \hline
+\code{CORS\_ORIGINS} & các cổng 3000, 5173, 5174 cục bộ & Danh sách nguồn trình duyệt được phép, phân tách bằng dấu phẩy \\ \hline
+\code{DATABASE\_URL} & SQLite trong \code{./data} & SQLite hoặc PostgreSQL cho dữ liệu quản trị \\ \hline
+\code{APP\_DATA\_PATH} & \code{./data} & Thư mục chứa tệp DuckDB và thư mục tạm \\ \hline
+\code{CONNECTION\_SECRET\_KEY} & (trống) & Khoá mã hoá mật khẩu CSDL nguồn; trống thì không lưu mật khẩu \\ \hline
+\code{LLM\_PROVIDER} & openai & Nhà cung cấp mặc định: openai hoặc deepseek \\ \hline
+\code{OPENAI\_API\_KEY}, \code{MODEL\_NAME} & (trống), gpt-4o-mini & Khoá và mô hình OpenAI \\ \hline
+\code{DEEPSEEK\_API\_KEY}, \code{DEEPSEEK\_MODEL} & (trống), deepseek-chat & Khoá và mô hình DeepSeek \\ \hline
+\code{DATA\_MAX\_UPLOAD\_MB} & 200 & Kích thước tệp tải lên tối đa \\ \hline
+\code{DATA\_MEMORY\_LIMIT} & 1GB & Giới hạn bộ nhớ của mỗi kết nối DuckDB \\ \hline
+\code{DATA\_ALLOW\_PRIVATE\_URLS} & false & Cho phép nhập từ địa chỉ nội bộ (chỉ dùng cục bộ) \\ \hline
+\code{DATA\_ALLOW\_CUSTOM\_LLM\_ENDPOINTS} & false & Cho phép Ollama và địa chỉ mô hình tuỳ chỉnh \\ \hline
+\code{OLLAMA\_BASE\_URL} & \code{http://localhost:11434/v1} & Địa chỉ Ollama khi được phép \\ \hline
+\end{tabular}
+\label{tab:config}
+\end{table}
