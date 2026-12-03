@@ -10,6 +10,7 @@ import {
   AlertCircle,
   BarChart3,
   Clock,
+  Database,
   Download,
   History,
   Maximize2,
@@ -228,7 +229,7 @@ export function SqlWorkspace({
       {schemaOpen ? (
         <aside className="wb-sql-schema">
           <header>
-            <strong>Tables</strong>
+            <strong><Database size={14} /> Schema Browser</strong>
             <button type="button" className="wb-icon-button" onClick={() => setSchemaOpen(false)} aria-label="Hide tables"><PanelLeftClose size={14} /></button>
           </header>
           <SchemaBrowser
@@ -334,7 +335,7 @@ export function SqlWorkspace({
             ) : null}
             {!result && !error && !running ? (
               <div className="wb-sql-hint">
-                <p>Run a query to see its results here.</p>
+                <p>Execute a query to see results.</p>
                 <p className="wb-muted">
                   <Kbd>{MOD_KEY} ↵</Kbd> runs the selection, or everything. Double-click a table on the left to query it. Statements run in
                   order; tables you create appear under Temporary Tables.

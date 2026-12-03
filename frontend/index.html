@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Data Workbench</title>
+    <title>VDAgent</title>
     <!-- Manrope carries the interface, Space Grotesk the headings and JetBrains
          Mono code and numbers. The token stacks fall back to system fonts if the
          request never lands. -->
@@ -15,11 +15,11 @@
     />
   </head>
   <body>
-    <div id="root">Loading Data Workbench...</div>
+    <div id="root">Loading VDAgent...</div>
     <script>
       /* Only while the app is still booting: once it renders, errors are its own to show. */
       function booting(root) {
-        return root && /^(Loading|Starting) Data Workbench/.test(root.textContent);
+        return root && /^(Loading|Starting) VDAgent/.test(root.textContent);
       }
       window.addEventListener("error", function (event) {
         var root = document.getElementById("root");

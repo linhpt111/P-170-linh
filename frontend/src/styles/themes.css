@@ -55,7 +55,7 @@
   --wb-hist: color-mix(in srgb, var(--fd-accent) 70%, var(--fd-bg-panel));
   --wb-glow: 0 0 0 1px color-mix(in srgb, var(--fd-accent) 45%, transparent),
     0 0 14px color-mix(in srgb, var(--fd-accent) 22%, transparent);
-  --wb-topbar-height: 56px;
+  --wb-topbar-height: 60px;
   color-scheme: light;
 }
 

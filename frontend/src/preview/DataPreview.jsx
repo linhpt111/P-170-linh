@@ -1,8 +1,8 @@
 /* Preview: the rows of one table, a page at a time, with the Inspector beside it.
  *
  * Paging, sorting and search run on the server, so a table of millions of rows
- * costs the browser one page. Column headers carry a small distribution drawn
- * from one stats request per table. */
+ * costs the browser one page. With stats shown, column headers carry a small
+ * distribution drawn from one stats request per table. */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Filter, Rows3, Search, X } from "lucide-react";
@@ -16,7 +16,7 @@ import { Spinner, useConfirm, useContextMenu, usePrompt, useResizer } from "../w
 import { quoteIdent } from "../sql/sqlText.js";
 
 const PAGE_SIZES = [100, 500, 1000, 5000];
-const DEFAULT_WIDTH = 168;
+const DEFAULT_WIDTH = 128;
 
 export function DataPreview({
   apiBase,
@@ -26,6 +26,7 @@ export function DataPreview({
   onPageSizeChange,
   searchOpen,
   onCloseSearch,
+  statsOpen = false,
   inspectorOpen,
   onCloseInspector,
   onOpenSql,
@@ -101,13 +102,14 @@ export function DataPreview({
   }, [apiBase, userId, dataset.id, page, pageSize, sort, search, refreshKey]);
 
   useEffect(() => {
-    const controller = new AbortController();
     setStats({});
+    if (!statsOpen) return undefined;
+    const controller = new AbortController();
     fetchColumnStats(apiBase, dataset.id, userId, controller.signal)
       .then((items) => setStats(Object.fromEntries(items.map((item) => [item.name, item]))))
       .catch(() => {});
     return () => controller.abort();
-  }, [apiBase, userId, dataset.id, refreshKey]);
+  }, [apiBase, userId, dataset.id, refreshKey, statsOpen]);
 
   const columns = data?.columns || dataset.columns || [];
   const total = data?.total_rows ?? dataset.row_count;
@@ -210,7 +212,7 @@ export function DataPreview({
           </div>
         ) : null}
 
-        <div className={`wb-grid-wrap ${loading ? "loading" : ""}`}>
+        <div className={`wb-grid-wrap ${loading ? "loading" : ""} ${statsOpen ? "with-stats" : ""}`}>
           {error ? (
             <div className="wb-grid-error">{error}</div>
           ) : (
@@ -222,6 +224,7 @@ export function DataPreview({
                     <ColumnHeader
                       key={column.name}
                       column={column}
+                      showStats={statsOpen}
                       stats={stats[column.name]}
                       sort={sort}
                       onSort={toggleSort}

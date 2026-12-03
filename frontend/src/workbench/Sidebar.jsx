@@ -39,7 +39,7 @@ import { formatBytes, formatCount } from "./useDataTree.js";
 import { IconButton, Spinner, useContextMenu } from "./primitives.jsx";
 import { Modal } from "../shared/ui.jsx";
 
-const EXPANDED_KEY = "data-workbench.tree.expanded";
+const EXPANDED_KEY = "vdagent.tree.expanded";
 const SOURCE_ICONS = {
   file: FileSpreadsheet,
   sample: FileSpreadsheet,
@@ -125,7 +125,7 @@ export function Sidebar({
     <aside className="wb-sidebar" style={{ width }} aria-label="Workspace">
       <div className="wb-sidebar-head">
         <div className="wb-brand">
-          <span className="wb-brand-name">Data Workbench</span>
+          <span className="wb-brand-name">VDAgent</span>
         </div>
         <IconButton icon={ChevronsLeft} label="Collapse sidebar" onClick={onToggleCollapsed} />
       </div>
@@ -170,7 +170,7 @@ export function Sidebar({
                 onContextMenu={(event) => menus.openAt(event, folderMenu(folder), folder.name)}
               >
                 {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                {open ? <FolderOpen size={15} /> : <Folder size={15} />}
+                {open ? <FolderOpen size={15} className="wb-folder-open" /> : <Folder size={15} />}
                 <span className="wb-tree-label">{folder.name}</span>
                 {folder.is_default ? <span className="wb-tree-tag">Draft</span> : null}
                 <button

@@ -1,7 +1,7 @@
 /* Breadcrumb, view switcher and the per-view actions above the canvas. */
 
 import React from "react";
-import { BarChart3, ChevronRight, Code2, Eye, MessageSquare, NotebookPen, Search } from "lucide-react";
+import { BarChart3, ChevronRight, ClipboardCheck, Code2, Eye, NotebookPen, Search } from "lucide-react";
 import { IconButton, MOD_KEY } from "./primitives.jsx";
 
 export const VIEW_MODES = [
@@ -15,6 +15,9 @@ export function TopBar({
   viewMode,
   onViewModeChange,
   showModes,
+  tableActions = true,
+  statsOpen,
+  onToggleStats,
   inspectorOpen,
   onToggleInspector,
   searchOpen,
@@ -31,7 +34,7 @@ export function TopBar({
         ) : (
           crumbs.map((crumb, index) => (
             <React.Fragment key={`${crumb}-${index}`}>
-              {index ? <ChevronRight size={13} className="wb-crumb-sep" /> : null}
+              {index ? <ChevronRight size={12} className="wb-crumb-sep" /> : null}
               <span className={`wb-crumb ${index === crumbs.length - 1 ? "current" : ""}`} title={crumb}>{crumb}</span>
             </React.Fragment>
           ))
@@ -51,7 +54,7 @@ export function TopBar({
               onClick={() => onViewModeChange(mode.id)}
               title={mode.description}
             >
-              <mode.icon size={15} />
+              <mode.icon size={14} />
               <span>{mode.label}</span>
             </button>
           ))}
@@ -59,10 +62,16 @@ export function TopBar({
       ) : <div />}
 
       <div className="wb-topbar-actions">
-        {showModes && viewMode === "preview" ? (
+        {showModes && tableActions && viewMode === "preview" ? (
           <>
-            <IconButton icon={BarChart3} label="Inspector" active={inspectorOpen} onClick={onToggleInspector} />
+            <IconButton
+              icon={BarChart3}
+              label={statsOpen ? "Hide stats" : "Show stats"}
+              active={statsOpen}
+              onClick={onToggleStats}
+            />
             <IconButton icon={Search} label="Search rows" active={searchOpen} onClick={onToggleSearch} kbd={`${MOD_KEY} F`} />
+            <IconButton icon={ClipboardCheck} label="Inspector" active={inspectorOpen} onClick={onToggleInspector} />
           </>
         ) : null}
         <button
@@ -73,9 +82,7 @@ export function TopBar({
           aria-pressed={assistantOpen}
           aria-label="Assistant"
         >
-          <MessageSquare size={14} />
-          <span>Assistant</span>
-          <kbd className="wb-kbd">{MOD_KEY} K</kbd>
+          <kbd className="wb-kbd">{MOD_KEY === "⌘" ? "⌘K" : `${MOD_KEY} K`}</kbd>
         </button>
       </div>
     </header>

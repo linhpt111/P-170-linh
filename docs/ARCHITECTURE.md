@@ -1,4 +1,4 @@
-# Data Workbench — Architecture
+# VDAgent — Architecture
 
 ## The shape of the product
 

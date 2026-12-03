@@ -1,11 +1,12 @@
-/* A grid column header: type, name, sort, and a glance at the distribution. */
+/* A grid column header: type, name, sort and, with stats shown, a glance at
+ * the distribution. */
 
 import React from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Braces, Calendar, Hash, ToggleLeft, Type } from "lucide-react";
 
 export const KIND_ICONS = { numeric: Hash, text: Type, date: Calendar, boolean: ToggleLeft, other: Braces };
 
-export function ColumnHeader({ column, stats, sort, onSort, width, onResizeStart, onMenu }) {
+export function ColumnHeader({ column, showStats = false, stats, sort, onSort, width, onResizeStart, onMenu }) {
   const Icon = KIND_ICONS[column.kind] || Braces;
   const active = sort?.column === column.name;
   const SortIcon = active ? (sort.direction === "desc" ? ArrowDown : ArrowUp) : ArrowUpDown;
@@ -23,20 +24,24 @@ export function ColumnHeader({ column, stats, sort, onSort, width, onResizeStart
           <SortIcon size={12} />
         </button>
       </div>
-      <div className="wb-head-chart">
-        {stats ? <MiniDistribution stats={stats} /> : <span className="wb-head-chart-placeholder" />}
-      </div>
-      <div className="wb-head-foot">
-        {stats ? (
-          <>
-            <span title="Distinct values">uniq: {compact(stats.unique_count)}</span>
-            {stats.mean !== null && stats.mean !== undefined ? <span title="Mean">μ: {compact(stats.mean)}</span> : null}
-            {stats.null_count ? <span className="wb-head-null" title="Missing values">∅ {compact(stats.null_count)}</span> : null}
-          </>
-        ) : (
-          <span className="wb-muted">…</span>
-        )}
-      </div>
+      {showStats ? (
+        <>
+          <div className="wb-head-chart">
+            {stats ? <MiniDistribution stats={stats} /> : <span className="wb-head-chart-placeholder" />}
+          </div>
+          <div className="wb-head-foot">
+            {stats ? (
+              <>
+                <span title="Distinct values">uniq: {compact(stats.unique_count)}</span>
+                {stats.mean !== null && stats.mean !== undefined ? <span title="Mean">μ: {compact(stats.mean)}</span> : null}
+                {stats.null_count ? <span className="wb-head-null" title="Missing values">∅ {compact(stats.null_count)}</span> : null}
+              </>
+            ) : (
+              <span className="wb-muted">…</span>
+            )}
+          </div>
+        </>
+      ) : null}
       <span className="wb-col-resizer" onMouseDown={onResizeStart} role="separator" aria-label={`Resize ${column.name}`} />
     </th>
   );

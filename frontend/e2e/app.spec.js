@@ -40,7 +40,7 @@ test("the workbench opens straight away, with one file tree and no sign-in", asy
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Bring in your data" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get started with VDAgent" })).toBeVisible();
   await expect(page.getByText("Sign in")).toHaveCount(0);
   await ensureSidebar(page);
   await expect(page.locator(".wb-tree-row.folder", { hasText: "General" })).toBeVisible();
@@ -86,9 +86,14 @@ test("a sample imports into the workspace and opens in the preview with the insp
   await expect(page.locator(".wb-tree-row.item.selected")).toContainText("ui_flow.csv");
   await closeOverlaySidebar(page);
   await expect(page.locator(".wb-grid-head").first()).toContainText("score");
+  // Column stats stay out of the headers until asked for.
+  await expect(page.locator(".wb-head-foot")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page.locator(".wb-head-foot").first()).toContainText("uniq: 4");
+  await page.getByRole("button", { name: "Hide stats" }).click();
+  await expect(page.locator(".wb-head-foot")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Inspector" }).click();
+  await page.getByRole("button", { name: "Inspector", exact: true }).click();
   await expect(page.locator(".wb-health-score")).toContainText("100");
   expect(runtimeErrors).toEqual([]);
 });

@@ -1,5 +1,5 @@
 const rootElement = document.getElementById("root");
-rootElement.textContent = "Starting Data Workbench...";
+rootElement.textContent = "Starting VDAgent...";
 
 Promise.all([
   import("react"),

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "P-170"
 version = "2.0.0"
-description = "Data workbench: import tables, preview, SQL, notebooks and a SQL assistant."
+description = "VDAgent: import tables, preview, SQL, notebooks and a SQL assistant."
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}

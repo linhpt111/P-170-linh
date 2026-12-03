@@ -69,13 +69,13 @@ uvicorn src.main:app --reload --port 8000
 # Mở Swagger UI
 # http://localhost:8000/docs
 
-# Chạy giao diện Data Workbench (một terminal khác)
+# Chạy giao diện VDAgent (một terminal khác)
 cd frontend
 npm install
 npm run dev          # http://localhost:5173, gọi API tại VITE_API_BASE_URL (mặc định http://localhost:8000/api/v1)
 ```
 
-Ứng dụng là một **Data Workbench** một màn hình, không cần đăng nhập: nhập bảng
+Ứng dụng **VDAgent** là bàn làm việc dữ liệu một màn hình, không cần đăng nhập: nhập bảng
 (file, thư mục, URL, S3/GCS, HuggingFace, Google Sheets, PostgreSQL/SQL Server, dữ
 liệu mẫu) vào một cây thư mục, rồi xem ở **Preview** (kèm Inspector), viết **SQL**,
 phân tích bằng **Notebook** Python chạy trong trình duyệt, và hỏi **Assistant** —

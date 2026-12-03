@@ -1,4 +1,4 @@
-# Data Workbench UI Design System
+# VDAgent UI Design System
 
 ## Direction
 
@@ -59,8 +59,13 @@ available in Settings → Appearance.
 
 ## Tables
 
-- The data grid pages server-side; headers carry the type icon, a mini
-  distribution and `uniq` / mean, and stay fixed while scrolling.
+- The data grid pages server-side and sits in a framed area with a 24px gutter
+  (8px on phones). Headers are one line (type icon, name, sort) and stay fixed
+  while scrolling; the stats button in the top bar adds a mini distribution and
+  `uniq` / mean, fetched only while shown.
+- The top bar reads folder › table on the left, the labelled Preview / SQL /
+  Notebook switch in the middle, and the view's tools plus the `Ctrl K`
+  assistant button on the right.
 - Numbers are right-aligned in the mono font; long values truncate with a tooltip.
 - Column and table detail belongs in the Inspector, not in the grid.
 

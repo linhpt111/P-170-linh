@@ -40,7 +40,7 @@ PREVIEW_ROWS = 200
 RESULT_ROWS_FOR_SUMMARY = 20
 SQL_BLOCK = re.compile(r"```(?:sql|duckdb)\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
-SYSTEM_PROMPT = """You are the data assistant of a data workbench. You answer questions \
+SYSTEM_PROMPT = """You are the data assistant of VDAgent, a data workbench. You answer questions \
 about the user's tables by writing DuckDB SQL; the application runs every query you write and shows \
 its result directly under it.
 

@@ -56,7 +56,9 @@ const SqlWorkspace = named(() => import("../sql/SqlWorkspace.jsx"), "SqlWorkspac
 const NotebookWorkspace = named(() => import("../notebook/NotebookWorkspace.jsx"), "NotebookWorkspace");
 const SettingsView = named(() => import("../settings/SettingsView.jsx"), "SettingsView");
 
-const UI_KEY = "data-workbench.layout";
+const UI_KEY = "vdagent.layout";
+// Bumped when the default panel widths change, so old saved widths are dropped.
+const LAYOUT_VERSION = 2;
 /* Tables, notebooks and queries are kept per user id; this local build has one. */
 const USER_ID = "da_analyst";
 
@@ -87,11 +89,14 @@ export function Workbench() {
   const [visitedModes, setVisitedModes] = useState({ [viewMode]: true });
   // On a narrow screen the assistant covers the canvas, so it starts closed there.
   const [assistantOpen, setAssistantOpen] = useState(stored.assistantOpen ?? window.innerWidth >= 1100);
-  const [assistantWidth, setAssistantWidth] = useState(stored.assistantWidth || 420);
+  // Panel widths saved before the current layout used other defaults; drop them.
+  const storedWidths = stored.layout === LAYOUT_VERSION ? stored : {};
+  const [assistantWidth, setAssistantWidth] = useState(storedWidths.assistantWidth || 400);
+  const [statsOpen, setStatsOpen] = useState(Boolean(stored.statsOpen));
   const [inspectorOpen, setInspectorOpen] = useState(Boolean(stored.inspectorOpen));
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(stored.sidebarCollapsed ?? window.innerWidth < 900);
-  const [sidebarWidth, setSidebarWidth] = useState(stored.sidebarWidth || 280);
+  const [sidebarWidth, setSidebarWidth] = useState(storedWidths.sidebarWidth || 232);
   const [importDialog, setImportDialog] = useState(null);
   const [connections, setConnections] = useState([]);
   const [sqlCommand, setSqlCommand] = useState(null);
@@ -109,16 +114,18 @@ export function Workbench() {
 
   useEffect(() => {
     saveUi({
+      layout: LAYOUT_VERSION,
       selection,
       contextDatasetId,
       viewMode,
       assistantOpen,
       assistantWidth,
+      statsOpen,
       inspectorOpen,
       sidebarCollapsed,
       sidebarWidth,
     });
-  }, [selection, contextDatasetId, viewMode, assistantOpen, assistantWidth, inspectorOpen, sidebarCollapsed, sidebarWidth]);
+  }, [selection, contextDatasetId, viewMode, assistantOpen, assistantWidth, statsOpen, inspectorOpen, sidebarCollapsed, sidebarWidth]);
 
   const reloadConnections = useCallback(async () => {
     try {
@@ -490,22 +497,21 @@ export function Workbench() {
     };
   });
 
-  const resizeSidebar = useResizer({ value: sidebarWidth, onChange: setSidebarWidth, min: 220, max: 460 });
+  const resizeSidebar = useResizer({ value: sidebarWidth, onChange: setSidebarWidth, min: 200, max: 460 });
 
   /* ---- render ------------------------------------------------------------------- */
 
-  const crumbs = ["Workspace"];
+  // Folder › item, whatever the view: the table being worked on stays in sight.
+  const crumbs = [];
   const selectedItem = [...tree.folders.flatMap((folder) => folder.items), ...tree.temporary].find((item) => sameItem(item, selection));
-  if (viewMode === "preview") {
-    if (activeDataset) {
-      const owner = tree.temporary.some((item) => item.id === activeDataset.id) ? "Temporary Tables" : selectedFolder?.name;
-      if (owner) crumbs.push(owner);
-      crumbs.push(activeDataset.name);
-    }
-  } else if (selectedItem && (selectedItem.type === "notebook" || selectedItem.type === "query")) {
+  if (viewMode !== "preview" && selectedItem && (selectedItem.type === "notebook" || selectedItem.type === "query")) {
     crumbs.push(selectedFolder?.name, selectedItem.name);
+  } else if (activeDataset) {
+    const owner = tree.temporary.some((item) => item.id === activeDataset.id) ? "Temporary Tables" : selectedFolder?.name;
+    if (owner) crumbs.push(owner);
+    crumbs.push(activeDataset.name);
   } else {
-    crumbs.push(viewMode === "query" ? "SQL" : "Notebook");
+    crumbs.push(selectedFolder?.name || "Workspace");
   }
 
   const pageTitle = page === "settings" ? "Settings" : null;
@@ -550,6 +556,9 @@ export function Workbench() {
             setViewMode(mode);
           }}
           showModes={!page}
+          tableActions={Boolean(activeDataset)}
+          statsOpen={statsOpen}
+          onToggleStats={() => setStatsOpen((value) => !value)}
           inspectorOpen={inspectorOpen}
           onToggleInspector={() => setInspectorOpen((value) => !value)}
           searchOpen={searchOpen}
@@ -592,6 +601,7 @@ export function Workbench() {
                 onPageSizeChange={(size) => updatePreferences({ previewPageSize: size })}
                 searchOpen={searchOpen}
                 onCloseSearch={() => setSearchOpen(false)}
+                statsOpen={statsOpen}
                 inspectorOpen={inspectorOpen}
                 onCloseInspector={() => setInspectorOpen(false)}
                 onOpenSql={openSql}
@@ -610,6 +620,7 @@ export function Workbench() {
                 importing={data.importing}
                 folderName={selectedFolder?.name}
                 onFiles={(files) => uploadInto(files, selectedFolder?.id)}
+                onFolder={importFolder}
                 onOpenImport={(provider) => setImportDialog({ provider, folderId: selectedFolder?.id })}
                 onImportSample={async (sampleId) => {
                   const created = await data.importFromSample(sampleId, selectedFolder?.id === defaultFolderId ? null : selectedFolder?.id);

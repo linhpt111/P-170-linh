@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Data Workbench",
+    title="VDAgent",
     description="Import, preview, query and analyse tables; ask an assistant that answers with SQL.",
     version="2.0.0",
     lifespan=lifespan,

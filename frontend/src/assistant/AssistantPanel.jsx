@@ -1,8 +1,8 @@
 /* The assistant beside every view.
  *
  * It answers questions about the workspace tables with SQL it actually ran
- * (and the results). The context pill says which tables it can see; it
- * follows the selected table. */
+ * (and the results). The context pill above the message box says which
+ * tables it can see; it follows the selected table. */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,8 +10,8 @@ import {
   Check,
   ChevronDown,
   Cpu,
+  FileText,
   Lightbulb,
-  MessageSquare,
   RefreshCw,
   Send,
   Settings,
@@ -208,13 +208,7 @@ export function AssistantPanel({
     <aside className="wb-assistant" style={{ width }} aria-label="Assistant">
       <div className="wb-panel-resizer left" onMouseDown={resize} role="separator" aria-label="Resize assistant" />
       <header className="wb-assistant-head">
-        <MessageSquare size={15} />
         <strong>Assistant</strong>
-        <button type="button" className="wb-context-pill" onClick={chooseTables} title="Choose the tables in context">
-          <Table2 size={12} />
-          {contextTables.length ? `${contextTables[0].table_name}${contextTables.length > 1 ? ` +${contextTables.length - 1}` : ""}` : "All tables"}
-          <ChevronDown size={11} />
-        </button>
         <span className="wb-pane-spacer" />
         <button type="button" className="wb-model-pill" onClick={chooseModel} title="Model">
           <Sparkles size={12} /> {modelLabel} <ChevronDown size={11} />
@@ -278,6 +272,14 @@ export function AssistantPanel({
         ) : null}
       </div>
 
+      <div className="wb-assistant-context">
+        <button type="button" className="wb-context-pill" onClick={chooseTables} title="Choose the tables in context">
+          {contextTables.length ? <FileText size={13} /> : <Table2 size={13} />}
+          <span>{contextTables.length ? `${contextTables[0].table_name}${contextTables.length > 1 ? ` +${contextTables.length - 1}` : ""}` : "All tables"}</span>
+          <ChevronDown size={11} />
+        </button>
+      </div>
+
       <form
         className="wb-assistant-input"
         onSubmit={(event) => {
@@ -296,11 +298,11 @@ export function AssistantPanel({
               send();
             }
           }}
-          placeholder={messages.length ? "Ask a follow-up question…" : "Ask about your data…"}
+          placeholder={messages.length ? "Ask a follow-up question" : "Ask about your data"}
           aria-label="Message"
         />
         <div className="wb-assistant-send">
-          <span className="wb-muted wb-small">Enter to send · Shift+Enter for a new line</span>
+          <kbd className="wb-kbd" title="Enter to send · Shift+Enter for a new line">↵</kbd>
           {busy ? (
             <button type="button" className="wb-send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop"><Square size={13} /></button>
           ) : (

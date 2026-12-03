@@ -37,7 +37,7 @@ try {
     }
 
     await page.getByRole("tab", { name: "Preview", exact: true }).click();
-    await page.getByRole("button", { name: "Inspector" }).click();
+    await page.getByRole("button", { name: "Inspector", exact: true }).click();
     await page.locator(".wb-health").waitFor({ timeout: 30000 }).catch(() => console.warn("Inspector did not load in 30 s."));
     await page.screenshot({ path: path.join(outputDir, `${device}-inspector.png`) });
     await page.getByRole("button", { name: "Close inspector" }).click();
