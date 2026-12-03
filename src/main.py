@@ -4,7 +4,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.api.routes import router
-from src.api.workspace_routes import router as workspace_router
 from src.config import get_settings
 
 
@@ -17,9 +16,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="AI20K Agent",
-    description="AI Agent built with LangGraph",
-    version="1.0.0",
+    title="Data Workbench",
+    description="Import, preview, query and analyse tables; ask an assistant that answers with SQL.",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
@@ -33,7 +32,6 @@ app.add_middleware(
 )
 
 app.include_router(router, prefix="/api/v1")
-app.include_router(workspace_router, prefix="/api/v1")
 
 
 @app.get("/health")

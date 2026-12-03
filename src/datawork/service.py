@@ -9,6 +9,7 @@ tables directly — so every listing reconciles the metadata against it.
 from __future__ import annotations
 
 import csv
+import re
 import time
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -18,7 +19,6 @@ from uuid import uuid4
 import duckdb
 from fastapi import HTTPException
 
-from src.agents.persistence import agent_repository
 from src.datawork import remote
 from src.datawork.engine import (
     DataworkEngine,
@@ -42,6 +42,7 @@ from src.models.datawork import (
     SampleDataset,
     WorkspaceDataTree,
 )
+from src.storage.repository import repository as default_repository
 
 CSV_EXTENSIONS = (".csv", ".tsv", ".txt", ".csv.gz", ".tsv.gz")
 JSON_EXTENSIONS = (".json", ".jsonl", ".ndjson", ".json.gz", ".jsonl.gz")
@@ -70,7 +71,7 @@ def _statement_type(statement: Any) -> str:
 class DataworkService:
     def __init__(self, engine: DataworkEngine | None = None, repository=None) -> None:
         self.engine = engine or default_engine
-        self.repository = repository or agent_repository
+        self.repository = repository or default_repository
 
     # ---- listing ----------------------------------------------------------
 
@@ -159,6 +160,8 @@ class DataworkService:
                 detail=f"'{display_name}' is not a supported file. Use CSV, TSV, JSON, Parquet or Excel (.xlsx).",
             )
         size = path.stat().st_size
+        if not size:
+            raise HTTPException(status_code=400, detail=f"'{display_name}' is empty.")
         created: list[Dataset] = []
         with self.engine.session(user_id, workspace_id) as cursor:
             existing = {table["name"] for table in self.engine.list_tables(cursor)}
@@ -214,7 +217,7 @@ class DataworkService:
     def import_database(self, *, user_id: str, workspace_id: str, folder_id: str | None, connection_id: str,
                         password: str | None, access_token: str | None, schema_name: str | None,
                         table_name: str | None, query: str | None, limit: int, name: str | None) -> Dataset:
-        from src.profiling.executors.database.executor import DatabaseProfileExecutor
+        from src.sources.database import DatabaseSource, friendly_error
 
         config = self.repository.resolve_connection_config(
             connection_id, user_id, password=password, access_token=access_token
@@ -224,14 +227,9 @@ class DataworkService:
         if not table_name and not (query and query.strip()):
             raise HTTPException(status_code=422, detail="Choose a table or write a query to import.")
         saved = next((item for item in self.repository.list_saved_connections(user_id) if item.id == connection_id), None)
-        executor = DatabaseProfileExecutor(config)
+        source = DatabaseSource(config)
         if table_name:
-            reference = executor.query_builder.table_reference(table_name, schema_name)
-            select = (
-                f"SELECT TOP ({int(limit)}) * FROM {reference}"
-                if config.type == "sql_server"
-                else f"SELECT * FROM {reference} LIMIT {int(limit)}"
-            )
+            select = source.select_table(table_name, schema_name, limit)
             label = f"{schema_name}.{table_name}" if schema_name else table_name
         else:
             select = query.strip().rstrip(";")
@@ -239,8 +237,8 @@ class DataworkService:
         display = (name or "").strip() or (table_name or "query_result")
         with self.engine.staging_file(user_id, workspace_id, "database_extract.csv") as target:
             try:
-                with executor.engine.connect() as connection, target.open("w", newline="", encoding="utf-8") as handle:
-                    result = connection.execution_options(stream_results=True).execute(executor.text(select))
+                with source.engine.connect() as connection, target.open("w", newline="", encoding="utf-8") as handle:
+                    result = connection.execution_options(stream_results=True).execute(source.text(select))
                     writer = csv.writer(handle)
                     writer.writerow(list(result.keys()))
                     written = 0
@@ -253,7 +251,7 @@ class DataworkService:
             except HTTPException:
                 raise
             except Exception as error:
-                raise HTTPException(status_code=400, detail=f"Could not read from the database: {error}") from error
+                raise HTTPException(status_code=400, detail=f"Could not read from the database: {friendly_error(error)}") from error
             datasets = self.import_file(
                 user_id=user_id,
                 workspace_id=workspace_id,
@@ -545,9 +543,15 @@ def _describe(result) -> list[DatasetColumn]:
     ]
 
 
+ABSOLUTE_PATH = re.compile(r"(?:[A-Za-z]:[\\/]|/)(?:[^\"'\s\\/]+[\\/])+([^\"'\s\\/]+)")
+
+
 def _clean_error(error: Exception) -> str:
+    """DuckDB's message without its SQL excerpt, and without server paths: a
+    staged file is named by its file name only."""
     text = str(error).strip()
-    return text.split("\n\nLINE")[0] if "\n\nLINE" in text else text
+    text = text.split("\n\nLINE")[0] if "\n\nLINE" in text else text
+    return ABSOLUTE_PATH.sub(lambda match: match.group(1), text)
 
 
 def _extension(lower_name: str) -> str:
@@ -569,16 +573,22 @@ def _create_table(cursor, table: str, path: Path, extension: str) -> None:
             f"read_csv({source}, auto_detect=true)",
             f"read_csv({source}, auto_detect=true, sample_size=-1)",
             f"read_csv({source}, auto_detect=true, all_varchar=true)",
+            # Files saved by older spreadsheet tools are often Latin-1, not UTF-8.
+            f"read_csv({source}, auto_detect=true, encoding='latin-1')",
         ]
-    last_error: Exception | None = None
+    # The first reader's complaint is the one that describes the file; the
+    # fallbacks' errors only say why a looser reading failed too.
+    first_error: Exception | None = None
     for reader in attempts:
         try:
             cursor.execute(f"CREATE TABLE {target} AS SELECT * FROM {reader}")
             return
         except duckdb.Error as error:
-            last_error = error
+            first_error = first_error or error
             cursor.execute(f"DROP TABLE IF EXISTS {target}")
-    raise HTTPException(status_code=400, detail=f"Could not read {path.name}: {_clean_error(last_error)}")
+    # DuckDB follows the reason with pages of sniffer settings; two lines say it.
+    reason = " ".join(_clean_error(first_error).splitlines()[:2])
+    raise HTTPException(status_code=400, detail=f"Could not read {path.name}: {reason}")
 
 
 def _excel_to_csv(path: Path) -> list[tuple[str, Path]]:

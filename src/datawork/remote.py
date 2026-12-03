@@ -27,7 +27,7 @@ from src.config import get_settings
 MAX_DOWNLOAD_BYTES = 300 * 1024 * 1024
 DOWNLOAD_TIMEOUT_SECONDS = 60
 MAX_REDIRECTS = 5
-USER_AGENT = "profiling-agent-datawork/1.0"
+USER_AGENT = "data-workbench/2.0"
 SUPPORTED_EXTENSIONS = (".csv", ".tsv", ".txt", ".json", ".jsonl", ".ndjson", ".parquet", ".xlsx")
 
 

@@ -17,7 +17,6 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from src.agents.db.rows import DEFAULT_WORKSPACE_ID
 from src.api.uploads import save_upload_limited, validate_zip_archive
 from src.config import get_settings
 from src.datawork.assistant import AssistantUnavailableError, DataAssistant
@@ -46,6 +45,7 @@ from src.models.datawork import (
     SaveQueryAsTableRequest,
     WorkspaceDataTree,
 )
+from src.storage.folders import DEFAULT_WORKSPACE_ID
 
 router = APIRouter(prefix="/data", tags=["data workspace"])
 assistant = DataAssistant(dataset_service)
@@ -240,7 +240,7 @@ async def export_dataset(
     format: str = Query(default="csv", pattern="^(csv|json|parquet|xlsx)$"),
     limit: int | None = Query(default=None, ge=1, le=10_000_000),
 ) -> FileResponse:
-    """Download a table. `limit` returns its first rows only (used to profile a sample)."""
+    """Download a table. `limit` returns its first rows only."""
     dataset = dataset_service.get_dataset(user_id, dataset_id)
     return await _export_response(
         user_id,

@@ -7,16 +7,11 @@ python-dotenv>=1.0.0
 python-multipart>=0.0.20
 duckdb>=1.1.0
 openpyxl>=3.1.0
-scipy>=1.14.0
-reportlab>=4.0.0
-sqlglot>=27.0.0
-# Requirement documents: pypdf reads PDFs (DOCX uses the stdlib zip/XML path).
-pypdf>=5.1.0
 # Encrypts saved source-database passwords at rest.
 cryptography>=43.0.0
-langchain>=0.3.0
+# The SQL assistant talks to OpenAI-compatible chat models (OpenAI, DeepSeek, Ollama).
+langchain-core>=0.3.0
 langchain-openai>=0.3.0
-langgraph>=0.2.0
 
 # Dev dependencies
 ruff>=0.8.0

@@ -40,7 +40,7 @@ PREVIEW_ROWS = 200
 RESULT_ROWS_FOR_SUMMARY = 20
 SQL_BLOCK = re.compile(r"```(?:sql|duckdb)\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
-SYSTEM_PROMPT = """You are the data assistant of a data profiling workspace. You answer questions \
+SYSTEM_PROMPT = """You are the data assistant of a data workbench. You answer questions \
 about the user's tables by writing DuckDB SQL; the application runs every query you write and shows \
 its result directly under it.
 
@@ -335,6 +335,9 @@ class DataAssistant:
                 model="rules",
                 notice=notice,
             )
+        failure = explain_failed_sql(request.message)
+        if failure:
+            return AssistantResponse(reply=failure, mode="builtin", provider="builtin", model="rules", notice=notice)
         dataset = datasets[0]
         plan = plan_builtin(request.message, dataset)
         queries = [
@@ -386,6 +389,33 @@ ID_COLUMN = re.compile(r"(^|_)(id|key|code)$|^id_", re.IGNORECASE)
 PATTERN_WORDS = ("pattern", "correlat", "tuong quan", "xu huong", "trend", "relationship", "lien quan")
 
 
+# \bError: so a Python "ZeroDivisionError:" from a notebook cell is not taken for SQL.
+FAILED_SQL = re.compile(r"```(?:sql)?\s*\n(?P<sql>.*?)```.*?\bError:\s*(?P<error>.+)", re.DOTALL | re.IGNORECASE)
+CANDIDATES = re.compile(r"Candidate (?:bindings|tables|functions):\s*(?P<names>[^\n]+)", re.IGNORECASE)
+MISSING_NAME = re.compile(r'Referenced (column|table) "?(?P<name>[^"\s]+)"? not found', re.IGNORECASE)
+
+
+def explain_failed_sql(message: str) -> str | None:
+    """Explain a pasted failing query from DuckDB's own message. DuckDB already
+    names the missing column or table and the closest ones that exist, which
+    answers most "why did this fail" questions without a model."""
+    match = FAILED_SQL.search(message)
+    if not match:
+        return None
+    error = match.group("error").strip().split("\n")[0]
+    lines = ["**Why it failed**", "", f"DuckDB reported: `{error[:400]}`", ""]
+    missing = MISSING_NAME.search(error)
+    candidates = CANDIDATES.search(match.group("error"))
+    if missing:
+        lines.append(f"There is no {missing.group(1)} called `{missing.group('name')}` where the query looks for it.")
+    if candidates:
+        names = candidates.group("names").strip()
+        lines.append(f"The closest names that do exist: {names}. Replace the name and run it again.")
+    elif not missing:
+        lines.append("Check the part of the query the message points at; open it in the SQL editor to edit and rerun.")
+    return "\n".join(lines)
+
+
 def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
     """Map a question to one or two canned analyses of `dataset`, each with its own one-line answer."""
     text = _fold(message)
@@ -395,8 +425,8 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
     numeric = [col.name for col in dataset.columns if col.kind == "numeric" and not ID_COLUMN.search(col.name)]
     steps: list[BuiltinStep] = []
 
-    wants_quality = any(word in text for word in QUALITY_WORDS)
-    if wants_quality or any(word in text for word in MISSING_WORDS):
+    wants_quality = _mentions(text, QUALITY_WORDS)
+    if wants_quality or _mentions(text, MISSING_WORDS):
         steps.append(BuiltinStep(
             "Missing values per column",
             "SELECT column_name, column_type,\n"
@@ -405,7 +435,7 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
             f"FROM (SUMMARIZE {table})\nORDER BY missing_pct DESC;",
             _summarize_missing,
         ))
-    if wants_quality or any(word in text for word in DUPLICATE_WORDS):
+    if wants_quality or _mentions(text, DUPLICATE_WORDS):
         steps.append(BuiltinStep(
             "Duplicate rows",
             "SELECT count(*) AS total_rows,\n"
@@ -416,7 +446,7 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
     if steps:
         return steps
 
-    if column and any(word in text for word in TOP_WORDS):
+    if column and _mentions(text, TOP_WORDS):
         ident = quote_ident(column)
         return [BuiltinStep(
             f"Most common values of {column}",
@@ -425,7 +455,7 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
             f"FROM {table}\nGROUP BY ALL\nORDER BY n DESC\nLIMIT 20;",
             _summarize_top,
         )]
-    if column and any(word in text for word in STAT_WORDS):
+    if column and _mentions(text, STAT_WORDS):
         ident = quote_ident(column)
         return [BuiltinStep(
             f"Statistics of {column}",
@@ -434,7 +464,7 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
             f"FROM {table};",
             _summarize_stats(column),
         )]
-    if any(word in text for word in STATS_WORDS) and numeric:
+    if _mentions(text, STATS_WORDS) and numeric:
         return [BuiltinStep(
             "Statistics of the numeric columns",
             "SELECT column_name, min, max,\n"
@@ -443,7 +473,7 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
             f"FROM (SUMMARIZE {table})\nWHERE TRY_CAST(avg AS DOUBLE) IS NOT NULL;",
             _summarize_numeric,
         )]
-    if any(word in text for word in PATTERN_WORDS) and len(numeric) >= 2:
+    if _mentions(text, PATTERN_WORDS) and len(numeric) >= 2:
         pairs = [(a, b) for i, a in enumerate(numeric[:6]) for b in numeric[i + 1:6]]
         sql = "\nUNION ALL\n".join(
             f"SELECT {sql_literal(a)} AS column_a, {sql_literal(b)} AS column_b, "
@@ -451,7 +481,7 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
             for a, b in pairs
         ) + "\nORDER BY abs(correlation) DESC NULLS LAST;"
         return [BuiltinStep("Correlation between numeric columns", sql, _summarize_correlation)]
-    if any(word in text for word in COUNT_WORDS) and not any(word in text for word in ("overview", "tong quan")):
+    if _mentions(text, COUNT_WORDS) and not _mentions(text, ("overview", "tong quan")):
         return [BuiltinStep(
             "Row count",
             f"SELECT count(*) AS rows FROM {table};",
@@ -461,6 +491,13 @@ def plan_builtin(message: str, dataset: Dataset) -> list[BuiltinStep]:
         BuiltinStep("Column overview", f"SUMMARIZE {table};", _summarize_overview),
         BuiltinStep("Sample rows", f"SELECT *\nFROM {table}\nLIMIT 10;"),
     ]
+
+
+def _mentions(folded_text: str, words) -> bool:
+    """Whether a keyword starts a word of the text. Matching from a word start
+    keeps short Vietnamese keys out of English words ("rong" in "wrong") while
+    still letting stems match ("correlat" in "correlation")."""
+    return any(re.search(rf"\b{re.escape(word)}", folded_text) for word in words)
 
 
 def _index(result, name: str) -> int:

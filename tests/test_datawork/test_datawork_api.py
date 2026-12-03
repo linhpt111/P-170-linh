@@ -280,3 +280,42 @@ async def test_assistant_queries_are_read_only(client, user):
     with pytest.raises(QueryError):
         dataset_service.run_query(user, WORKSPACE, "DROP TABLE orders", read_only=True)
     assert dataset_service.run_query(user, WORKSPACE, "SUMMARIZE orders", read_only=True).total_rows == 5
+
+
+@pytest.mark.asyncio
+async def test_latin1_files_import_and_bad_files_explain_without_server_paths(client, user):
+    [dataset] = await _upload(client, user, name="latin1.csv", content="name,city\nJosé,São Paulo\n".encode("latin-1"))
+    rows = (await client.get(f"/api/v1/data/datasets/{dataset['id']}/rows", params={"user_id": user})).json()["rows"]
+    assert rows == [["José", "São Paulo"]]
+
+    empty = await client.post(
+        "/api/v1/data/import/files",
+        data={"user_id": user, "workspace_id": WORKSPACE},
+        files=[("files", ("empty.csv", io.BytesIO(b"")))],
+    )
+    assert empty.status_code == 400 and "empty" in empty.json()["detail"]
+
+    broken = await client.post(
+        "/api/v1/data/import/files",
+        data={"user_id": user, "workspace_id": WORKSPACE},
+        files=[("files", ("broken.csv", io.BytesIO(bytes(range(256)) * 40)))],
+    )
+    assert broken.status_code == 400
+    assert "datawork" not in broken.json()["detail"] and "stage" not in broken.json()["detail"]
+
+
+def test_builtin_keywords_match_whole_words_and_failed_sql_is_explained():
+    from src.datawork.assistant import _fold, _mentions, explain_failed_sql
+
+    assert not _mentions(_fold("What is wrong with this?"), ("rong",))
+    assert _mentions(_fold("Cột nào bị rỗng?"), ("rong",))
+    assert _mentions(_fold("any correlation here"), ("correlat",))
+
+    message = (
+        "This SQL failed:\n\n```sql\nSELECT nope FROM orders\n```\n\n"
+        'Error: Binder Error: Referenced column "nope" not found in FROM clause!\n'
+        'Candidate bindings: "amount", "region"\n\nWhat is wrong?'
+    )
+    answer = explain_failed_sql(message)
+    assert "`nope`" in answer and '"amount", "region"' in answer
+    assert explain_failed_sql("```python\n1/0\n```\n\nZeroDivisionError: division by zero") is None

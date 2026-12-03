@@ -1,8 +1,8 @@
 """Copy the application metadata tables from a SQLite file into PostgreSQL.
 
-Run this once before switching a deployed app's ``DATABASE_URL``. Dataset CSVs
-and generated PDFs remain in ``APP_DATA_PATH`` and are intentionally not copied
-by this metadata migration.
+Run this once before switching a deployed app's ``DATABASE_URL``. The imported
+tables themselves live in DuckDB files under ``APP_DATA_PATH`` and are
+intentionally not copied by this metadata migration.
 """
 
 from __future__ import annotations
@@ -11,30 +11,23 @@ import argparse
 import sqlite3
 from pathlib import Path
 
-from src.agents.persistence import AgentRepository
+from src.storage.repository import Repository
 
 TABLES = (
     "workspaces",
     "workspace_folders",
-    "agent_runs",
-    "trace_events",
-    "hitl_records",
-    "conversations",
-    "chat_messages",
-    "profile_reports",
-    "report_comments",
-    "user_workspaces",
-    "knowledge_documents",
-    "profiling_plans",
-    "user_rules",
-    "workspace_artifacts",
+    "saved_connections",
+    "data_datasets",
+    "data_saved_queries",
+    "data_query_history",
+    "data_notebooks",
 )
 
 
 def migrate(source_path: Path, target_url: str) -> dict[str, int]:
     source = sqlite3.connect(source_path)
     source.row_factory = sqlite3.Row
-    target = AgentRepository(target_url)
+    target = Repository(target_url)
     copied: dict[str, int] = {}
     try:
         with target._write() as destination:  # noqa: SLF001 - controlled migration utility

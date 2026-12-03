@@ -1,8 +1,7 @@
 """Schemas for the data workspace: imported tables, SQL, notebooks and the assistant.
 
-Kept apart from schemas.py, which describes the profiling report. These describe
-the interactive surface around it — the tables an analyst loads, the queries they
-run against them and the notebooks they keep.
+The tables an analyst loads, the queries they run against them and the notebooks
+they keep.
 """
 
 from __future__ import annotations

@@ -1,10 +1,21 @@
-from unittest.mock import AsyncMock
+import os
+import tempfile
+from pathlib import Path
 
-import pytest
-import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
+# Point state and imported tables at a throwaway directory before the app reads
+# its settings, so tests never touch the development database or data folder.
+_TEST_DATA = Path(tempfile.mkdtemp(prefix="workbench-tests-"))
+os.environ["APP_DATA_PATH"] = str(_TEST_DATA)
+os.environ["DATABASE_URL"] = f"sqlite:///{(_TEST_DATA / 'state.db').as_posix()}"
+os.environ["APP_ENV"] = "test"
+# Empty values override any key in .env, so the assistant runs its built-in planner.
+os.environ["OPENAI_API_KEY"] = ""
+os.environ["DEEPSEEK_API_KEY"] = ""
 
-from src.main import app
+import pytest_asyncio  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+
+from src.main import app  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -13,17 +24,3 @@ async def client():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
-
-
-@pytest.fixture
-def mock_llm():
-    """Mock LLM to avoid calling OpenAI during tests.
-
-    Usage in test:
-        def test_something(mock_llm):
-            # LLM calls will return mock response instead of hitting OpenAI
-            ...
-    """
-    mock = AsyncMock()
-    mock.ainvoke.return_value = AsyncMock(content="Mocked LLM response")
-    return mock

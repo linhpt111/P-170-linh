@@ -39,7 +39,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 
 # Cài dependencies
-pip install -e ".[dev]"
+pip install -e ".[dev,db]"   # db: SQLAlchemy and drivers for PostgreSQL / SQL Server sources
 
 # Cấu hình API keys
 cp .env.example .env
@@ -68,7 +68,19 @@ uvicorn src.main:app --reload --port 8000
 
 # Mở Swagger UI
 # http://localhost:8000/docs
+
+# Chạy giao diện Data Workbench (một terminal khác)
+cd frontend
+npm install
+npm run dev          # http://localhost:5173, gọi API tại VITE_API_BASE_URL (mặc định http://localhost:8000/api/v1)
 ```
+
+Ứng dụng là một **Data Workbench** một màn hình, không cần đăng nhập: nhập bảng
+(file, thư mục, URL, S3/GCS, HuggingFace, Google Sheets, PostgreSQL/SQL Server, dữ
+liệu mẫu) vào một cây thư mục, rồi xem ở **Preview** (kèm Inspector), viết **SQL**,
+phân tích bằng **Notebook** Python chạy trong trình duyệt, và hỏi **Assistant** —
+trợ lý trả lời bằng chính câu SQL nó đã chạy. Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/doc-api.md](docs/doc-api.md).
 
 ### Bước 5: Đọc hướng dẫn
 
@@ -78,21 +90,20 @@ uvicorn src.main:app --reload --port 8000
 
 ```
 ├── src/
-│   ├── agents/           # 🧠 LangGraph Agent
-│   │   ├── graph.py      #    State graph (nodes + edges)
-│   │   ├── state.py      #    State schema (TypedDict)
-│   │   ├── nodes/        #    Node functions
-│   │   └── tools/        #    Agent tools (@tool)
-│   ├── api/              # 🌐 FastAPI Backend
-│   │   └── routes.py     #    API endpoints
+│   ├── api/              # 🌐 FastAPI routes: data workspace, folders, connections
+│   ├── datawork/         # 🦆 DuckDB workspace: imports, SQL sandbox, inspection, assistant
+│   ├── sources/          # 🔌 Read-only PostgreSQL / SQL Server sources
+│   ├── storage/          # 🗄 Platform state (SQLite / PostgreSQL)
 │   ├── models/           # 📋 Pydantic schemas
-│   ├── services/         # 🔧 Business logic (LLM, etc.)
+│   ├── services/         # 🔧 Secret encryption
 │   ├── config.py         # ⚙️ Pydantic Settings
 │   └── main.py           # 🚀 App entry point
+├── frontend/             # 🖥 React + Vite workbench (Preview / SQL / Notebook / Assistant)
+│   └── e2e/              #    Playwright tests
 ├── tests/                # 🧪 pytest suite
-│   ├── test_agents/      #    Agent/graph tests
-│   └── test_api/         #    API endpoint tests
-├── scripts/              # 🔌 AI Logging Hooks
+│   ├── test_api/         #    Folders, connections, upload guard
+│   └── test_datawork/    #    Data workspace end to end
+├── scripts/              # 🔌 AI Logging Hooks + SQLite → PostgreSQL migration
 │   ├── log_hook.py       #    Auto-log cho Claude/Cursor/Codex/Gemini/Copilot
 │   ├── log_antigravity.py#    Antigravity IDE prompt scanner
 │   ├── log_manual.py     #    Manual log cho ChatGPT / web tools
@@ -101,9 +112,7 @@ uvicorn src.main:app --reload --port 8000
 ├── .claude/ .codex/ .cursor/ .gemini/  # Per-tool hook configs
 ├── .agents/              # Antigravity rules + workflows
 ├── .ai-log/              # 📊 AI usage logs (auto-generated)
-├── docs/
-│   ├── guide/            # 📖 Technical Guidebook (10 chapters)
-│   └── architecture_diagram.md
+├── docs/                 # 📖 Architecture, API, design system
 ├── eval/                 # 📊 Evaluation results
 ├── presentation/         # 🎤 Demo Day slides
 ├── .github/workflows/    # ⚡ CI/CD (GitHub Actions)
@@ -149,10 +158,11 @@ uvicorn src.main:app --reload --port 8000
 
 | Layer | Technology | Version |
 |-------|-----------|---------|
-| AI Agent | LangGraph + LangChain | Latest |
+| Assistant | LangChain (OpenAI-compatible) + built-in planner | Latest |
 | Backend | FastAPI + Uvicorn | 0.100+ |
-| LLM | OpenAI GPT-4o-mini | API |
-| Frontend | Next.js / Streamlit | 14+ / 1.30+ |
+| Data engine | DuckDB (sandboxed, one file per workspace) | 1.1+ |
+| LLM | OpenAI GPT-4o-mini / DeepSeek / Ollama | API |
+| Frontend | React + Vite, CodeMirror, Pyodide | 19 / 6 |
 | Database | SQLite (dev) / PostgreSQL (prod) | — |
 | DevOps | Docker + GitHub Actions | — |
 | Testing | pytest + pytest-asyncio | 8+ |

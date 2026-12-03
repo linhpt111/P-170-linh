@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "P-170"
-version = "1.0.0"
-description = "Description in docs/project_context.md"
+version = "2.0.0"
+description = "Data workbench: import tables, preview, SQL, notebooks and a SQL assistant."
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
@@ -26,14 +26,9 @@ dependencies = [
     "python-multipart>=0.0.20",
     "duckdb>=1.1.0",
     "openpyxl>=3.1.0",
-    "scipy>=1.14.0",
-    "reportlab>=4.0.0",
-    "sqlglot>=27.0.0",
-    "pypdf>=5.1.0",
     "cryptography>=43.0.0",
-    "langchain>=0.3.0",
+    "langchain-core>=0.3.0",
     "langchain-openai>=0.3.0",
-    "langgraph>=0.2.0",
 ]
 
 [project.optional-dependencies]

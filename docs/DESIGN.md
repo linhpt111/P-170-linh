@@ -1,11 +1,11 @@
-# Data Profiling Agent UI Design System
+# Data Workbench UI Design System
 
 ## Direction
 
 Build the product like an AI-native data design canvas:
 - Left navigation behaves like a project rail.
-- Center workspace is a bright canvas for configuration, profiling, reports, and analysis.
-- Right panel is a quiet assistant surface for contextual chat, HITL, and report help.
+- Center workspace is the canvas for the selected table: Preview, SQL or Notebook.
+- Right panel is a quiet assistant surface that answers with the SQL it ran.
 - UI should feel calm, precise, and production-ready rather than decorative.
 
 ## Palette
@@ -37,10 +37,10 @@ available in Settings → Appearance.
 ## Layout
 
 - Keep the three-zone structure: sidebar, workspace, assistant.
-- The sidebar is the workspace's file tree: folders hold tables, notebooks, saved
-  queries, reports and saved results. Remote Sources and Temporary Tables sit below.
-- The top bar carries the breadcrumb, the view switcher (Preview · SQL · Notebook ·
-  Profile) in the centre, and the view's own tools plus the assistant toggle on the right.
+- The sidebar is one file tree: folders hold tables, notebooks and saved queries.
+  Remote Sources and Temporary Tables sit below; Settings and the guide at the foot.
+- The top bar carries the breadcrumb, the view switcher (Preview · SQL · Notebook)
+  in the centre, and the view's own tools plus the assistant toggle on the right.
 - Views stay mounted once opened, so switching never loses an editor or a notebook.
 - Light and dark themes and five accent colours come from `themes.css`, which only
   redefines tokens; components never pick colours of their own.
@@ -57,15 +57,12 @@ available in Settings → Appearance.
 - Agent/chat surfaces should stay quiet and compact.
 - Empty states should explain the next action and include one clear CTA when useful.
 
-## Tables And Reports
+## Tables
 
-- Report pages prioritize:
-  1. Overview
-  2. Column Summary
-  3. Findings
-- Use sticky-looking headers, restrained hover state, and fixed widths for long values.
-- Do not show null or irrelevant fields in summary tables.
-- Column details are drill-down, not part of the main summary table.
+- The data grid pages server-side; headers carry the type icon, a mini
+  distribution and `uniq` / mean, and stay fixed while scrolling.
+- Numbers are right-aligned in the mono font; long values truncate with a tooltip.
+- Column and table detail belongs in the Inspector, not in the grid.
 
 ## Copy
 
