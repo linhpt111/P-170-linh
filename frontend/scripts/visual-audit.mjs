@@ -12,35 +12,18 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.UI_AUDIT_URL || "http://127.0.0.1:5173";
-const outputDir = process.env.UI_AUDIT_OUTPUT || path.join(os.tmpdir(), "p170-ui-audit");
+const outputDir = process.env.UI_AUDIT_OUTPUT || path.join(os.tmpdir(), "workbench-ui-audit");
 const sampleName = process.env.UI_AUDIT_SAMPLE || "Student Performance Dataset";
-const session = {
-  id: "da_analyst",
-  username: "da",
-  role: "da",
-  displayName: "Data Analyst",
-  signedInAt: new Date().toISOString(),
-};
-const VIEWS = ["Preview", "SQL", "Notebook", "Profile"];
-const PAGES = ["Review center", "History", "Settings"];
+const VIEWS = ["Preview", "SQL", "Notebook"];
+const PAGES = ["Settings"];
 
 fs.mkdirSync(outputDir, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 
 try {
-  const login = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  await login.goto(baseUrl, { waitUntil: "domcontentloaded" });
-  await login.locator(".login-shell").waitFor({ timeout: 30000 });
-  await login.screenshot({ path: path.join(outputDir, "desktop-login.png"), fullPage: true });
-
-  const admin = await authenticatedPage({ width: 1440, height: 960 }, { ...session, id: "admin_auditor", role: "admin", displayName: "Admin Auditor" });
-  await admin.goto(baseUrl, { waitUntil: "domcontentloaded" });
-  await admin.locator(".role-soon-shell").waitFor({ timeout: 30000 });
-  await admin.screenshot({ path: path.join(outputDir, "desktop-role-admin.png"), fullPage: true });
-
   const results = {};
   for (const [device, viewport] of [["desktop", { width: 1440, height: 960 }], ["mobile", { width: 390, height: 844 }]]) {
-    const page = await authenticatedPage(viewport);
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.locator(".wb-shell").waitFor({ timeout: 30000 });
     await selectTable(page);
@@ -80,14 +63,6 @@ try {
   if (overflowing.length) process.exitCode = 1;
 } finally {
   await browser.close();
-}
-
-async function authenticatedPage(viewport, authSession = session) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
-  await page.addInitScript((value) => {
-    window.localStorage.setItem("profiling-agent.authSession", JSON.stringify(value));
-  }, authSession);
-  return page;
 }
 
 async function openRail(page) {

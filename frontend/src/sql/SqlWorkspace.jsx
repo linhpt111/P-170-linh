@@ -326,7 +326,7 @@ export function SqlWorkspace({
                 <div>
                   <strong>Query failed</strong>
                   <pre>{error}</pre>
-                  <button type="button" className="wb-link" onClick={() => onAskAssistant(`This SQL failed:\n\n${lastSql || sql}\n\nError: ${error}\n\nWhat is wrong and how do I fix it?`)}>
+                  <button type="button" className="wb-link" onClick={() => onAskAssistant(`This SQL failed:\n\n\`\`\`sql\n${lastSql || sql}\n\`\`\`\n\nError: ${error}\n\nWhat is wrong and how do I fix it?`)}>
                     <MessageSquare size={12} /> Ask the assistant to fix it
                   </button>
                 </div>

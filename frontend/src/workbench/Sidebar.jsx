@@ -1,22 +1,20 @@
-/* The left rail: workspace switcher, import toolbar, and the file tree.
+/* The left rail: import toolbar and the file tree.
  *
  * The tree is the workspace's table of contents. Folders hold everything the
- * analyst made — imported tables, notebooks, saved queries, profile reports and
- * saved test results — so filing is one gesture whatever the item. Two system
- * groups sit below: Remote Sources (saved database connections, import from
- * them) and Temporary Tables (tables made with SQL or saved from a result). */
+ * analyst made — imported tables, notebooks and saved queries — so filing is
+ * one gesture whatever the item. Two system groups sit below: Remote Sources
+ * (saved database connections, import from them) and Temporary Tables (tables
+ * made with SQL or saved from a result). */
 
 import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
-  Check,
   ChevronDown,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Cloud,
   Database,
-  FileBarChart2,
   FileCode2,
   FilePlus2,
   FileSpreadsheet,
@@ -28,15 +26,11 @@ import {
   FolderPlus,
   Globe,
   HelpCircle,
-  History,
   Info,
-  Layers,
-  LogOut,
   MoreHorizontal,
   NotebookPen,
   Plus,
   Settings,
-  ShieldCheck,
   Sheet,
   Sparkles,
   Table2,
@@ -45,7 +39,7 @@ import { formatBytes, formatCount } from "./useDataTree.js";
 import { IconButton, Spinner, useContextMenu } from "./primitives.jsx";
 import { Modal } from "../shared/ui.jsx";
 
-const EXPANDED_KEY = "profiling-agent.tree.expanded";
+const EXPANDED_KEY = "data-workbench.tree.expanded";
 const SOURCE_ICONS = {
   file: FileSpreadsheet,
   sample: FileSpreadsheet,
@@ -61,8 +55,6 @@ const SOURCE_ICONS = {
 const ITEM_ICONS = {
   notebook: NotebookPen,
   query: FileCode2,
-  report: FileBarChart2,
-  artifact: FileText,
 };
 
 export function Sidebar({
@@ -70,12 +62,6 @@ export function Sidebar({
   onToggleCollapsed,
   width,
   onResizeStart,
-  workspaces,
-  activeWorkspace,
-  onSwitchWorkspace,
-  onCreateWorkspace,
-  onRenameWorkspace,
-  onDeleteWorkspace,
   folders,
   temporaryTables,
   connections,
@@ -83,6 +69,7 @@ export function Sidebar({
   onSelect,
   itemMenu,
   folderMenu,
+  connectionMenu,
   onImportFiles,
   onImportFolder,
   onNewFolder,
@@ -90,11 +77,8 @@ export function Sidebar({
   onOpenConnection,
   importing,
   loading,
-  session,
-  pendingReviews,
   activePage,
   onOpenPage,
-  onLogout,
   onDropFiles,
 }) {
   const [expanded, setExpanded] = useState(loadExpanded);
@@ -130,9 +114,7 @@ export function Sidebar({
           <IconButton icon={FilePlus2} label="Import files" onClick={() => fileInput.current?.click()} />
           <IconButton icon={Cloud} label="Import from cloud or database" onClick={() => onOpenImport()} />
           <div className="wb-rail-spacer" />
-          <IconButton icon={ShieldCheck} label="Review center" badge={pendingReviews} onClick={() => onOpenPage("review")} />
-          <IconButton icon={Settings} label="Settings" onClick={() => onOpenPage("settings")} />
-          <span className="wb-avatar small" title={session.displayName}>{initials(session.displayName)}</span>
+          <IconButton icon={Settings} label="Settings" active={activePage === "settings"} onClick={() => onOpenPage("settings")} />
         </div>
         <HiddenInputs fileInput={fileInput} folderInput={folderInput} onImportFiles={onImportFiles} onImportFolder={onImportFolder} />
       </aside>
@@ -143,41 +125,10 @@ export function Sidebar({
     <aside className="wb-sidebar" style={{ width }} aria-label="Workspace">
       <div className="wb-sidebar-head">
         <div className="wb-brand">
-          <span className="wb-brand-name">Profiling Agent</span>
+          <span className="wb-brand-name">Data Workbench</span>
         </div>
         <IconButton icon={ChevronsLeft} label="Collapse sidebar" onClick={onToggleCollapsed} />
       </div>
-
-      <button
-        type="button"
-        className="wb-workspace-switch"
-        onClick={(event) =>
-          menus.openAt(
-            event,
-            [
-              ...workspaces.map((workspace) => ({
-                label: workspace.name,
-                icon: workspace.id === activeWorkspace?.id ? Check : Layers,
-                active: workspace.id === activeWorkspace?.id,
-                onClick: () => onSwitchWorkspace(workspace.id),
-              })),
-              { divider: true },
-              { label: "New workspace", icon: Plus, onClick: onCreateWorkspace },
-              activeWorkspace && !activeWorkspace.is_default
-                ? { label: "Rename workspace", icon: FileText, onClick: () => onRenameWorkspace(activeWorkspace) }
-                : null,
-              activeWorkspace && !activeWorkspace.is_default
-                ? { label: "Delete workspace", danger: true, icon: MoreHorizontal, onClick: () => onDeleteWorkspace(activeWorkspace) }
-                : null,
-            ],
-            "Workspaces",
-          )
-        }
-      >
-        <span className={`wb-workspace-dot ${activeWorkspace?.color || "slate"}`} />
-        <span className="wb-workspace-name">{activeWorkspace?.name || "Workspace"}</span>
-        <ChevronDown size={14} />
-      </button>
 
       <div className="wb-toolbar" role="toolbar" aria-label="Import and organise">
         <IconButton icon={FilePlus2} label="Import files" onClick={() => fileInput.current?.click()} />
@@ -266,11 +217,20 @@ export function Sidebar({
                   key={connection.id}
                   className="wb-tree-row item"
                   onClick={() => onOpenConnection(connection)}
+                  onContextMenu={(event) => menus.openAt(event, connectionMenu(connection), connection.name)}
                   title={`${connection.type} · ${connection.host}/${connection.database}`}
                 >
                   <Database size={14} />
                   <span className="wb-tree-label">{connection.name}</span>
                   <span className="wb-tree-meta">{connection.type}</span>
+                  <button
+                    type="button"
+                    className="wb-tree-more"
+                    aria-label={`${connection.name} actions`}
+                    onClick={(event) => menus.openAt(event, connectionMenu(connection), connection.name)}
+                  >
+                    <MoreHorizontal size={14} />
+                  </button>
                 </div>
               ))}
               <button type="button" className="wb-tree-add" onClick={() => onOpenImport("database")}>
@@ -308,34 +268,11 @@ export function Sidebar({
       </nav>
 
       <div className="wb-sidebar-foot">
-        <button type="button" className={`wb-foot-link ${activePage === "review" ? "active" : ""}`} onClick={() => onOpenPage("review")}>
-          <ShieldCheck size={15} /> Review center
-          {pendingReviews ? <span className="wb-foot-badge">{pendingReviews}</span> : null}
-        </button>
-        <button type="button" className={`wb-foot-link ${activePage === "history" ? "active" : ""}`} onClick={() => onOpenPage("history")}>
-          <History size={15} /> History
-        </button>
         <button type="button" className={`wb-foot-link ${activePage === "settings" ? "active" : ""}`} onClick={() => onOpenPage("settings")}>
           <Settings size={15} /> Settings
         </button>
-        <button
-          type="button"
-          className="wb-user"
-          onClick={(event) =>
-            menus.openAt(event, [
-              { label: "Settings", icon: Settings, onClick: () => onOpenPage("settings") },
-              { label: "Workspace guide", icon: HelpCircle, onClick: () => setGuideOpen(true) },
-              { divider: true },
-              { label: "Sign out", icon: LogOut, danger: true, onClick: onLogout },
-            ])
-          }
-        >
-          <span className="wb-avatar">{initials(session.displayName)}</span>
-          <span className="wb-user-text">
-            <strong>{session.displayName}</strong>
-            <span>{session.roleLabel || session.role}</span>
-          </span>
-          <ChevronDown size={14} />
+        <button type="button" className="wb-foot-link" onClick={() => setGuideOpen(true)}>
+          <HelpCircle size={15} /> Workspace guide
         </button>
       </div>
 
@@ -410,10 +347,10 @@ function HiddenInputs({ fileInput, folderInput, onImportFiles, onImportFolder })
 function WorkspaceGuide({ onClose }) {
   const rows = [
     [FilePlus2, "Import files", "CSV, TSV, JSON, Parquet or Excel. Each file or sheet becomes a table you can query."],
-    [FolderPlus, "New folder", "Organise tables, notebooks, queries and reports. Drag items between folders."],
+    [FolderPlus, "New folder", "Organise tables, notebooks and saved queries. Drag items between folders."],
     [FolderInput, "Import a folder", "Every supported file in a folder from your computer, in a folder of its own."],
     [Cloud, "Remote sources", "Public URLs, Amazon S3, Cloud Storage, HuggingFace, Google Sheets and saved databases."],
-    [BookOpen, "Views", "Preview the rows, write SQL, analyse in a Python notebook, or run a governed profile."],
+    [BookOpen, "Views", "Preview and inspect the rows, write SQL, or analyse in a Python notebook."],
     [FlaskConical, "Assistant", "Ask questions in words; it answers with SQL it has actually run on your tables."],
   ];
   return (
@@ -443,17 +380,6 @@ export function sameItem(item, selection) {
 export function datasetMeta(dataset) {
   if (dataset.size_bytes) return formatBytes(dataset.size_bytes);
   return `${formatCount(dataset.row_count)} rows`;
-}
-
-function initials(name = "") {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "A"
-  );
 }
 
 function loadExpanded() {

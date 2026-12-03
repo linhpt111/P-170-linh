@@ -70,16 +70,6 @@ export function datasetExportUrl(apiBase, datasetId, { userId, format = "csv", l
   return `${apiBase}/data/datasets/${datasetId}/export?${qs({ user_id: userId, format, limit })}`;
 }
 
-/* A table as a File, so screens built around uploads (profiling, tests) can take
- * a workspace table without the analyst downloading and re-uploading it. */
-export async function datasetAsFile(apiBase, dataset, { userId, limit } = {}) {
-  const response = await fetch(datasetExportUrl(apiBase, dataset.id, { userId, format: "csv", limit }));
-  if (!response.ok) throw new Error(`Could not read ${dataset.name} (${response.status})`);
-  const blob = await response.blob();
-  const base = (dataset.name || dataset.table_name).replace(/\.(csv|tsv|txt|json|jsonl|ndjson|parquet|xlsx)$/i, "");
-  return new File([blob], `${base}.csv`, { type: "text/csv" });
-}
-
 export function runQuery(apiBase, body, signal) {
   return requestJson(`${apiBase}/data/query`, {
     method: "POST",

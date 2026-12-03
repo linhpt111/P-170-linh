@@ -33,16 +33,6 @@ export function postJson(url, body) {
   });
 }
 
-export function fileForm(files, fieldName = "file") {
-  const form = new FormData();
-  if (Array.isArray(files)) {
-    files.forEach((file) => form.append(fieldName, file));
-  } else if (files) {
-    form.append(fieldName, files);
-  }
-  return form;
-}
-
 export function databaseConnectionFromForm(values) {
   return {
     type: values.type,
@@ -61,77 +51,26 @@ export function databaseConnectionFromForm(values) {
   };
 }
 
-/* ---- Profiling configuration -------------------------------------------
- * The catalog is the backend's own list of metric groups, rules, sections,
- * masking strategies and tests. The config screens read it rather than
- * carrying a second copy that can drift.
- */
+/* ---- Folders of the file tree --------------------------------------------- */
 
-export function fetchProfilingCatalog(apiBase) {
-  return requestJson(`${apiBase}/profiling/catalog`);
+export function listFolders(apiBase) {
+  return requestJson(`${apiBase}/folders`);
 }
 
-export function fetchMaskingStrategies(apiBase) {
-  return requestJson(`${apiBase}/pii/strategies`);
+export function createFolder(apiBase, name) {
+  return postJson(`${apiBase}/folders`, { name });
 }
 
-/* ---- PII ---------------------------------------------------------------- */
-
-export function detectFilePii(apiBase, file) {
-  return requestJson(`${apiBase}/pii/detect/file`, { method: "POST", body: fileForm(file, "file") });
-}
-
-export function detectDatabasePii(apiBase, { connection, schemaName, tableName, limit = 100 }) {
-  return postJson(`${apiBase}/pii/detect/database`, {
-    connection,
-    schema_name: schemaName || null,
-    table_name: tableName,
-    limit,
+export function renameFolder(apiBase, folderId, name) {
+  return requestJson(`${apiBase}/folders/${folderId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
   });
 }
 
-export function previewMasking(apiBase, { policies, rows }) {
-  return postJson(`${apiBase}/pii/preview`, { policies, rows });
-}
-
-/* ---- Statistical test eligibility --------------------------------------- */
-
-export function testEligibilityForFile(apiBase, file) {
-  return requestJson(`${apiBase}/analysis/test-eligibility/file`, {
-    method: "POST",
-    body: fileForm(file, "file"),
-  });
-}
-
-export function testEligibilityForDatabase(apiBase, { connection, schemaName, tableName }) {
-  return postJson(`${apiBase}/analysis/test-eligibility/database`, {
-    connection,
-    schema_name: schemaName || null,
-    table_name: tableName,
-  });
-}
-
-export function testEligibilityForColumns(apiBase, { sourceName, columns, distinctCounts }) {
-  return postJson(`${apiBase}/analysis/test-eligibility/columns`, {
-    source_name: sourceName || "",
-    columns: columns || [],
-    distinct_counts: distinctCounts || {},
-  });
-}
-
-/* ---- Unified profiling run ---------------------------------------------- */
-
-export function runFileProfiling(apiBase, { files, config, targets, userId, workspaceId }) {
-  const form = fileForm(Array.from(files || []), "files");
-  form.append("config", JSON.stringify(config || {}));
-  if (targets?.length) form.append("targets", JSON.stringify(targets));
-  form.append("user_id", userId);
-  form.append("workspace_id", workspaceId);
-  return requestJson(`${apiBase}/profile/run/files`, { method: "POST", body: form });
-}
-
-export function runDatabaseProfiling(apiBase, body) {
-  return postJson(`${apiBase}/profile/run/database`, body);
+export function deleteFolder(apiBase, folderId) {
+  return requestJson(`${apiBase}/folders/${folderId}`, { method: "DELETE" });
 }
 
 /* ---- Saved connections --------------------------------------------------- */
@@ -172,26 +111,5 @@ export function deleteConnection(apiBase, connectionId, userId) {
   return requestJson(
     `${apiBase}/connections/${connectionId}?user_id=${encodeURIComponent(userId)}`,
     { method: "DELETE" },
-  );
-}
-
-/* ---- Agent-authored configuration ---------------------------------------- */
-
-export function draftProfilingConfig(apiBase, body) {
-  return postJson(`${apiBase}/agent/profiling-config`, body);
-}
-
-export function draftProfilingConfigFromFile(apiBase, { file, instruction, userId, documentIds, currentConfig }) {
-  const form = fileForm(file, "file");
-  form.append("instruction", instruction || "");
-  form.append("user_id", userId);
-  if (documentIds?.length) form.append("document_ids", documentIds.join(","));
-  if (currentConfig) form.append("current_config", JSON.stringify(currentConfig));
-  return requestJson(`${apiBase}/agent/profiling-config/from-file`, { method: "POST", body: form });
-}
-
-export function suggestRulesForReport(apiBase, { runId, userId }) {
-  return requestJson(
-    `${apiBase}/profiling/rules/suggest?run_id=${encodeURIComponent(runId)}&user_id=${encodeURIComponent(userId)}`,
   );
 }

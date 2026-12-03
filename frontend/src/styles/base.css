@@ -115,3 +115,10 @@ table {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ---- Panel resize ------------------------------------------------------- */
+
+.is-resizing-panel {
+  cursor: col-resize;
+  user-select: none;
+}

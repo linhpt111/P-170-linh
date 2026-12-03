@@ -199,6 +199,8 @@ export function NotebookWorkspace({
         setCells(fromIpynb(text));
         setNotebook({ id: null, name: file.name.replace(/\.ipynb$/i, ""), folder_id: folderId });
         setDirty(true);
+        // Forget the previous selection, so opening that notebook again reloads it.
+        onOpenNotebook?.(null);
         showToast(`Imported ${file.name}. Save it to keep it.`, "success");
       } catch (problem) {
         showToast(problem.message, "critical");

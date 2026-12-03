@@ -1,24 +1,13 @@
 /* Workbench behaviour, against a mocked API.
  *
- * This suite covers what the shell does regardless of the data: signing in,
- * workspaces and folders in the file tree, importing a table, moving between
- * the Preview / SQL / Notebook / Profile views without overflowing the
- * viewport, the assistant, settings, and the report agent. The profiling flow
- * itself runs end to end against the real backend in profiling-flow.spec.js.
+ * This suite covers what the shell does regardless of the data: opening
+ * straight into the workbench (there is no sign-in), folders in the file tree,
+ * importing a table, moving between the Preview / SQL / Notebook views without
+ * overflowing the viewport, the assistant, settings and saved connections.
  */
 
 import { expect, test } from "@playwright/test";
-import { analystSession, authenticate, installMockApi, trackRuntimeErrors } from "./support/mockApi.js";
-
-async function openWorkspace(page, name) {
-  await ensureSidebar(page);
-  await page.locator(".wb-workspace-switch").click();
-  await page.getByRole("menuitem", { name }).click();
-  // On a phone the rail closes after a switch; reopen it to read the name.
-  await ensureSidebar(page);
-  await expect(page.locator(".wb-workspace-name")).toHaveText(name);
-  await closeOverlaySidebar(page);
-}
+import { installMockApi, savedConnection, trackRuntimeErrors } from "./support/mockApi.js";
 
 async function importSample(page) {
   await page.getByRole("button", { name: /Ui Flow/ }).click();
@@ -34,69 +23,63 @@ async function ensureSidebar(page) {
   if (await expand.isVisible()) await expand.click();
 }
 
+/* Row actions show on hover with a mouse, always on a touch screen. */
+async function openRowMenu(row, name) {
+  await row.hover();
+  await row.getByRole("button", { name }).click();
+}
+
 async function closeOverlaySidebar(page) {
   if ((page.viewportSize()?.width || 1280) >= 860) return;
   const collapse = page.getByRole("button", { name: "Collapse sidebar" });
   if (await collapse.isVisible()) await collapse.click();
 }
 
-test("authentication validates credentials, supports roles, and signs out", async ({ page }) => {
+test("the workbench opens straight away, with one file tree and no sign-in", async ({ page }) => {
   await installMockApi(page);
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
 
-  await page.getByLabel("Password").fill("wrong");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Invalid username or password.")).toBeVisible();
-
-  await page.getByRole("button", { name: /user.*user123/i }).click();
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "User workspace is coming soon" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
-
-  await page.getByLabel("Username").fill(analystSession.username);
-  await page.getByLabel("Password").fill("da123");
-  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Bring in your data" })).toBeVisible();
-
+  await expect(page.getByText("Sign in")).toHaveCount(0);
   await ensureSidebar(page);
-  await page.locator(".wb-user").click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page.getByRole("heading", { name: "Sign in to continue" })).toBeVisible();
+  await expect(page.locator(".wb-tree-row.folder", { hasText: "General" })).toBeVisible();
+  await expect(page.locator(".wb-workspace-switch")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Review center" })).toHaveCount(0);
+  await expect(page.getByRole("tab")).toHaveText(["Preview", "SQL", "Notebook"]);
   expect(runtimeErrors).toEqual([]);
 });
 
-test("workspaces and folders are created from the sidebar", async ({ page }) => {
+test("folders are created, renamed and deleted from the sidebar", async ({ page }) => {
   await installMockApi(page);
-  await authenticate(page);
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
   await ensureSidebar(page);
 
-  await page.locator(".wb-workspace-switch").click();
-  await page.getByRole("menuitem", { name: "New workspace" }).click();
-  await page.getByLabel("Name").fill("Created by Playwright");
-  await page.getByRole("button", { name: "Create" }).click();
-  await page.locator(".wb-workspace-switch").click();
-  await expect(page.getByRole("menuitem", { name: "Created by Playwright" })).toBeVisible();
-  await page.keyboard.press("Escape");
-
-  await openWorkspace(page, "UI Validation");
-  await ensureSidebar(page);
   await page.getByRole("button", { name: "New folder" }).click();
   await page.getByLabel("Folder name").fill("QA evidence");
   await page.getByRole("button", { name: "Create" }).click();
-  await expect(page.locator(".wb-tree-row.folder", { hasText: "QA evidence" })).toBeVisible();
+  const folder = page.locator(".wb-tree-row.folder", { hasText: "QA evidence" });
+  await expect(folder).toBeVisible();
+
+  await openRowMenu(folder, "QA evidence actions");
+  await page.getByRole("menuitem", { name: "Rename folder" }).click();
+  await page.getByLabel("Folder name").fill("Evidence");
+  await page.getByRole("button", { name: "Rename" }).click();
+  const renamed = page.locator(".wb-tree-row.folder", { hasText: "Evidence" });
+  await expect(renamed).toBeVisible();
+
+  await openRowMenu(renamed, "Evidence actions");
+  await page.getByRole("menuitem", { name: "Delete folder" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(renamed).toHaveCount(0);
   expect(runtimeErrors).toEqual([]);
 });
 
 test("a sample imports into the workspace and opens in the preview with the inspector", async ({ page }) => {
   await installMockApi(page);
-  await authenticate(page);
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
-  await ensureSidebar(page);
-  await openWorkspace(page, "UI Validation");
 
   await importSample(page);
   await ensureSidebar(page);
@@ -112,17 +95,13 @@ test("a sample imports into the workspace and opens in the preview with the insp
 
 test("every view is reachable for the selected table and none of them overflow", async ({ page }) => {
   await installMockApi(page);
-  await authenticate(page);
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
-  await ensureSidebar(page);
-  await openWorkspace(page, "UI Validation");
   await importSample(page);
 
   const views = [
     ["SQL", page.getByText("SQL Editor")],
     ["Notebook", page.getByLabel("Notebook name")],
-    ["Profile", page.getByRole("heading", { name: "Select the columns to profile" })],
     ["Preview", page.locator(".wb-grid")],
   ];
   for (const [mode, marker] of views) {
@@ -136,10 +115,7 @@ test("every view is reachable for the selected table and none of them overflow",
 
 test("the SQL view runs a query and shows its result", async ({ page }) => {
   await installMockApi(page);
-  await authenticate(page);
   await page.goto("/");
-  await ensureSidebar(page);
-  await openWorkspace(page, "UI Validation");
   await importSample(page);
 
   await page.getByRole("tab", { name: "SQL", exact: true }).click();
@@ -150,11 +126,8 @@ test("the SQL view runs a query and shows its result", async ({ page }) => {
 
 test("the assistant answers with the SQL it ran, and opens it in the editor", async ({ page }) => {
   await installMockApi(page);
-  await authenticate(page);
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
-  await ensureSidebar(page);
-  await openWorkspace(page, "UI Validation");
   await importSample(page);
 
   const assistant = page.getByRole("complementary", { name: "Assistant" });
@@ -168,41 +141,37 @@ test("the assistant answers with the SQL it ran, and opens it in the editor", as
   expect(runtimeErrors).toEqual([]);
 });
 
-test("settings is one global page reached from the sidebar", async ({ page }) => {
-  await installMockApi(page);
-  await authenticate(page);
+test("settings covers the assistant, appearance and saved connections", async ({ page }) => {
+  await installMockApi(page, { connections: [savedConnection] });
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
   await ensureSidebar(page);
 
   await page.locator(".wb-foot-link", { hasText: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByText("Applies to every workspace")).toBeVisible();
-
-  await page.getByLabel("Display name").fill("QA Analyst");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Profile saved")).toBeVisible();
-
-  await page.getByRole("button", { name: /AI assistant/ }).click();
   await expect(page.getByText("No server key is configured")).toBeVisible();
+
+  await page.getByRole("button", { name: /Appearance/ }).click();
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  await page.getByRole("button", { name: /Connections/ }).click();
+  await expect(page.getByText("db.example.com:5432/analytics")).toBeVisible();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("No saved connections")).toBeVisible();
   expect(runtimeErrors).toEqual([]);
 });
 
-test("a saved report opens from the tree and the report agent answers about it", async ({ page }) => {
-  await installMockApi(page);
-  await authenticate(page);
+test("a saved connection under Remote Sources can be removed from its menu", async ({ page }) => {
+  await installMockApi(page, { connections: [savedConnection] });
   await page.goto("/");
   await ensureSidebar(page);
-  await openWorkspace(page, "UI Validation");
-  await ensureSidebar(page);
 
-  await page.locator(".wb-tree-row.report", { hasText: "ui-flow.csv" }).click();
-  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
-
-  const assistant = page.getByRole("complementary", { name: "Assistant" });
-  if (!(await assistant.isVisible())) await page.getByRole("button", { name: "Assistant", exact: true }).click();
-  await assistant.getByRole("button", { name: "Report", exact: true }).click();
-  await assistant.getByPlaceholder("Ask about this report…").fill("Summarize the findings");
-  await assistant.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(assistant.getByText("Mock agent response")).toBeVisible();
+  await page.locator(".wb-tree-row.folder", { hasText: "Remote Sources" }).click();
+  const row = page.locator(".wb-tree-row.item", { hasText: "Warehouse" });
+  await expect(row).toBeVisible();
+  await openRowMenu(row, "Warehouse actions");
+  await page.getByRole("menuitem", { name: "Remove connection" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(row).toHaveCount(0);
 });

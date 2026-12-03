@@ -30,7 +30,7 @@ export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onOpenI
         <p className="wb-empty-lede">
           {hasTables
             ? "Choose a table in the sidebar, or add another one here."
-            : "Each file becomes a table you can preview, query with SQL, analyse in a notebook, profile, and ask the assistant about."}
+            : "Each file becomes a table you can preview, query with SQL, analyse in a notebook, and ask the assistant about."}
         </p>
 
         <button

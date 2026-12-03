@@ -1,15 +1,9 @@
-/* Styles for the shared UI primitives in shared/ui.jsx.
+/* Styles for the shared UI primitives in shared/ui.jsx: page header, panel,
+ * side nav, empty state and modal.
  *
- * This is the single home for how a primitive looks; fabric-refactor.css used
- * to carry a second, later-loading copy of every .ui-* rule, so editing this
- * file did nothing. Those duplicates are gone.
- *
- * Every measurement comes from the Claude Design artboard. The governing idea
- * there is that sections are separated by rules, not boxed into cards: a
- * heading row, a 1px line, then the content. Only the states in a genuinely
- * detached context — an empty state, a modal — get a surface of their own.
- *
- * Everything reads tokens.css. No hardcoded colours, radii or shadows.
+ * Sections are separated by rules, not boxed into cards: a heading row, a 1px
+ * line, then the content. Only a detached context (an empty state, a modal)
+ * gets a surface of its own. Everything reads tokens.css.
  */
 
 /* ---- Page scaffolding -------------------------------------------------- */
@@ -123,146 +117,18 @@
 }
 
 /* A body holding only a table or list sits flush against the rule. */
-.ui-panel-body.flush {
-  padding: 0;
-}
 
 /* ---- Numbers ----------------------------------------------------------- */
 
-.ui-stat-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--fd-rule);
-  color: var(--fd-text-subtle);
-  font-size: var(--fd-text-small);
-}
-
-.ui-stat-strip b {
-  color: var(--fd-text);
-  font-size: var(--fd-text-heading);
-  font-weight: 600;
-}
-
-.ui-stat-strip .warning b {
-  color: var(--fd-warning);
-}
-
-.ui-stat-strip .critical b {
-  color: var(--fd-critical);
-}
-
 /* The overview figures: a rule above, then bare numbers in open columns. No
  * card, no cell divider, no icon — the size of the figure carries it. */
-.ui-kpi-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0;
-  border-top: 1px solid var(--fd-hair);
-  border-bottom: 0;
-}
-
-.ui-kpi {
-  min-width: 0;
-  display: block;
-  padding: 20px 30px 22px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.ui-kpi span {
-  display: block;
-  color: var(--fd-text-subtle);
-  font-size: var(--fd-text-label);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.ui-kpi strong {
-  display: block;
-  margin: 6px 0 3px;
-  color: var(--fd-text);
-  font-size: var(--fd-text-metric);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: var(--fd-tracking-metric);
-}
-
-.ui-kpi strong small {
-  margin-left: 4px;
-  color: var(--fd-text-subtle);
-  font-size: var(--fd-text-label);
-  font-weight: 400;
-  letter-spacing: 0;
-}
 
 /* The design carries no icon here. The prop stays accepted so no call site
  * breaks; Phase 4 clears the now-unused icon arguments. */
-.ui-kpi > svg {
-  display: none;
-}
 
 /* Tone colours the figure itself rather than adding an edge. */
-.ui-kpi.good strong { color: var(--fd-success); }
-.ui-kpi.warn strong { color: var(--fd-warning); }
-.ui-kpi.bad strong { color: var(--fd-critical); }
 
 /* ---- Navigation -------------------------------------------------------- */
-
-.ui-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  border-bottom: 1px solid var(--fd-hair);
-}
-
-.ui-tabs button {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  height: 34px;
-  margin-bottom: -1px;
-  padding: 0 2px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--fd-text-muted);
-  font: inherit;
-  font-size: var(--fd-text-small);
-  font-weight: 400;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.ui-tabs button:hover {
-  background: transparent;
-  color: var(--fd-text);
-}
-
-.ui-tabs button.active {
-  border-bottom-color: var(--fd-accent);
-  color: var(--fd-text);
-  font-weight: 600;
-}
-
-.ui-tabs b {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--fd-text-subtle);
-  font-size: 10.5px;
-  font-weight: 400;
-}
-
-.ui-tabs button.active b {
-  background: transparent;
-  color: var(--fd-text-subtle);
-}
 
 .ui-side-nav {
   display: grid;
@@ -314,45 +180,6 @@
 
 /* ---- Status ------------------------------------------------------------ */
 
-.ui-badge {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  min-height: 20px;
-  padding: 2px 9px;
-  border: 1px solid transparent;
-  border-radius: var(--fd-radius-sm);
-  background: var(--fd-bg-hover);
-  color: var(--fd-text-muted);
-  font-size: var(--fd-text-label);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.ui-badge.pill {
-  border-radius: var(--fd-radius-pill);
-}
-
-.ui-badge.info { background: var(--fd-info-subtle); color: var(--fd-info); }
-.ui-badge.warning { background: var(--fd-warning-subtle); color: var(--fd-warning); }
-.ui-badge.critical { background: var(--fd-critical-subtle); color: var(--fd-critical); }
-.ui-badge.success { background: var(--fd-success-subtle); color: var(--fd-success); }
-
-.ui-count {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  font-weight: 500;
-}
-
-.ui-count.warning { color: var(--fd-warning); }
-.ui-count.critical { color: var(--fd-critical); }
-.ui-count.info { color: var(--fd-info); }
-
-.ui-muted {
-  color: var(--fd-text-subtle);
-}
-
 /* ---- Feedback ----------------------------------------------------------
  * The one place the design does use a surface. Copy is flush left with a
  * single next action — never centred, never illustrated.
@@ -396,104 +223,19 @@
   padding: var(--fd-space-4);
 }
 
-.ui-empty.flush {
-  padding: var(--fd-space-4);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
 .ui-empty.large {
   padding: 40px 24px;
 }
 
 /* A callout: a 2px edge in the tone, a tinted ground, no full border. */
-.ui-inline-status {
-  padding: 13px 15px;
-  border: 0;
-  border-left: 2px solid var(--fd-info);
-  border-radius: var(--fd-radius);
-  background: var(--fd-info-subtle);
-  color: var(--fd-text);
-  font-size: var(--fd-text-small);
-}
-
-.ui-inline-status.warning { border-left-color: var(--fd-warning); background: var(--fd-warning-subtle); color: var(--fd-warning); }
-.ui-inline-status.critical { border-left-color: var(--fd-critical); background: var(--fd-critical-subtle); color: var(--fd-critical); }
-.ui-inline-status.success { border-left-color: var(--fd-success); background: var(--fd-success-subtle); color: var(--fd-success); }
 
 /* ---- Tables ------------------------------------------------------------
  * No outer border and no header fill. Row rules and a generous row height do
  * the work; the header is quiet enough to read as a label, not a band.
  */
 
-.ui-table-wrap {
-  min-width: 0;
-  overflow-x: auto;
-}
-
-.ui-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fd-text-small);
-}
-
-.ui-table th {
-  padding: 9px 16px;
-  border-bottom: 1px solid var(--fd-border);
-  background: transparent;
-  color: var(--fd-text-subtle);
-  font-size: var(--fd-text-label);
-  font-weight: 400;
-  letter-spacing: 0;
-  text-align: left;
-  text-transform: none;
-  white-space: nowrap;
-}
-
-.ui-table td {
-  height: var(--fd-row-height);
-  padding: 0 16px;
-  border-bottom: 1px solid var(--fd-border);
-  vertical-align: middle;
-}
-
-.ui-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.ui-table tbody tr:hover {
-  background: var(--fd-bg-hover);
-}
-
-.ui-table th.ui-num,
-.ui-table td.ui-num,
-.ui-table .ui-num {
-  padding-right: 12px;
-  padding-left: 12px;
-  text-align: right;
-}
-
 /* Cell helpers. Dashboard already asked for these by name; nothing defined
  * them, so its "truncating" cells were pushing the table wide instead. */
-.ui-truncate {
-  min-width: 0;
-  max-width: 100%;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ui-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* ---- Overlays ---------------------------------------------------------- */
 
@@ -517,10 +259,6 @@
   border-radius: var(--fd-radius-lg);
   background: var(--fd-bg-panel);
   box-shadow: var(--fd-shadow-overlay);
-}
-
-.ui-modal.wide {
-  width: min(680px, 100%);
 }
 
 .ui-modal-head {
@@ -612,5 +350,4 @@
 
   .ui-page-header-copy {
     min-width: 0;
-  }
-}
+  }}

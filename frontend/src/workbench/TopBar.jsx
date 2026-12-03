@@ -1,14 +1,13 @@
 /* Breadcrumb, view switcher and the per-view actions above the canvas. */
 
 import React from "react";
-import { BarChart3, ChevronRight, Code2, Eye, FileBarChart2, MessageSquare, NotebookPen, Search, ShieldCheck } from "lucide-react";
+import { BarChart3, ChevronRight, Code2, Eye, MessageSquare, NotebookPen, Search } from "lucide-react";
 import { IconButton, MOD_KEY } from "./primitives.jsx";
 
 export const VIEW_MODES = [
   { id: "preview", label: "Preview", icon: Eye, description: "Browse the rows of the selected table" },
   { id: "query", label: "SQL", icon: Code2, description: "Write and run SQL across your tables" },
   { id: "notebook", label: "Notebook", icon: NotebookPen, description: "Analyse in Python with pandas and matplotlib" },
-  { id: "profile", label: "Profile", icon: FileBarChart2, description: "Run a governed profile and read its report" },
 ];
 
 export function TopBar({
@@ -22,8 +21,6 @@ export function TopBar({
   onToggleSearch,
   assistantOpen,
   onToggleAssistant,
-  pendingReviews,
-  onOpenReview,
   title,
 }) {
   return (
@@ -68,7 +65,6 @@ export function TopBar({
             <IconButton icon={Search} label="Search rows" active={searchOpen} onClick={onToggleSearch} kbd={`${MOD_KEY} F`} />
           </>
         ) : null}
-        <IconButton icon={ShieldCheck} label="Review center" badge={pendingReviews} onClick={onOpenReview} />
         <button
           type="button"
           className={`wb-assistant-toggle ${assistantOpen ? "active" : ""}`}

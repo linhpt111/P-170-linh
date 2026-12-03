@@ -1,22 +1,20 @@
 /* The workbench: one screen for the whole product.
  *
- *   sidebar (files)  |  breadcrumb · Preview / SQL / Notebook / Profile · actions  |  assistant
- *                    |  the selected view                                        |
+ *   sidebar (files)  |  breadcrumb · Preview / SQL / Notebook · actions  |  assistant
+ *                    |  the selected view                               |
  *
- * Everything an analyst makes lives in the file tree of a workspace. Selecting a
- * table makes it the context of every view and of the assistant; the views stay
- * mounted once opened, so switching back never loses an editor, a notebook
- * kernel or a half-configured profile. */
+ * Everything an analyst makes lives in one file tree. Selecting a table makes
+ * it the context of every view and of the assistant; the views stay mounted
+ * once opened, so switching back never loses an editor or a notebook kernel.
+ * There is no sign-in: the workbench is a single local analyst's workspace. */
 
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Code2,
+  Database,
   Download,
   Eye,
-  FileBarChart2,
-  FileDown,
-  FileText,
   FolderInput,
   FolderPlus,
   MessageSquare,
@@ -26,10 +24,9 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { Toast } from "../shared/components.jsx";
-import { useAsyncTask } from "../hooks/useAsyncTask.js";
+import { Toast } from "../shared/ui.jsx";
 import { useToast } from "../hooks/useToast.js";
-import { listConnections, requestJson } from "../services/api.js";
+import { deleteConnection, listConnections } from "../services/api.js";
 import {
   datasetExportUrl,
   deleteDataset,
@@ -40,9 +37,6 @@ import {
   saveQuery,
   updateDataset,
 } from "../services/dataApi.js";
-import { useWorkspaces } from "../workspaces/useWorkspaces.js";
-import { SaveToFolderDialog } from "../workspaces/SaveToFolderDialog.jsx";
-import { SavedTestDialog } from "../workspaces/SavedTestDialog.jsx";
 import { DataPreview } from "../preview/DataPreview.jsx";
 import { defaultQueryFor } from "../sql/sqlText.js";
 import { AssistantPanel } from "../assistant/AssistantPanel.jsx";
@@ -52,23 +46,19 @@ import { Sidebar, datasetMeta, sameItem } from "./Sidebar.jsx";
 import { TopBar } from "./TopBar.jsx";
 import { Spinner, useConfirm, usePrompt, useResizer } from "./primitives.jsx";
 import { useDataTree } from "./useDataTree.js";
-import { useGovernance } from "./useGovernance.js";
+import { DEFAULT_WORKSPACE_ID, useFolders } from "./useFolders.js";
 import { usePreferences } from "./usePreferences.js";
-import { useReportChat } from "./useReportChat.js";
-import { useReports } from "./useReports.js";
-import { useUserProfile } from "./useUserProfile.js";
 
-/* The heavy views (CodeMirror, Pyodide glue, the profiling flow and report)
-   load the first time they are opened, so signing in only fetches the shell. */
+/* The heavy views (CodeMirror, Pyodide glue) load the first time they are
+   opened, so the first paint only fetches the shell. */
 const named = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })));
 const SqlWorkspace = named(() => import("../sql/SqlWorkspace.jsx"), "SqlWorkspace");
 const NotebookWorkspace = named(() => import("../notebook/NotebookWorkspace.jsx"), "NotebookWorkspace");
-const ProfileWorkspace = named(() => import("../profile/ProfileWorkspace.jsx"), "ProfileWorkspace");
 const SettingsView = named(() => import("../settings/SettingsView.jsx"), "SettingsView");
-const ReviewCenterView = named(() => import("../review/ReviewCenterView.jsx"), "ReviewCenterView");
-const HistoryView = named(() => import("../history/HistoryView.jsx"), "HistoryView");
 
-const UI_KEY = "profiling-agent.workbench";
+const UI_KEY = "data-workbench.layout";
+/* Tables, notebooks and queries are kept per user id; this local build has one. */
+const USER_ID = "da_analyst";
 
 /* One boundary per lazy view: a shared one would unmount every open view
    (and the notebook's Python kernel with it) while another view loads. */
@@ -76,25 +66,25 @@ function Lazy({ children }) {
   return <Suspense fallback={<div className="wb-view-loading"><Spinner label="Loading" /></div>}>{children}</Suspense>;
 }
 const TEMPORARY_SOURCES = new Set(["sql", "query"]);
+const VIEW_IDS = new Set(["preview", "query", "notebook"]);
 const SUPPORTED_FILE = /\.(csv|tsv|txt|json|jsonl|ndjson|parquet|xlsx|gz)$/i;
 
-export function Workbench({ session, onLogout }) {
-  const userId = session.id;
+export function Workbench() {
+  const userId = USER_ID;
+  const workspaceId = DEFAULT_WORKSPACE_ID;
   const stored = useRef(loadUi()).current;
   const { preferences, update: updatePreferences, updateAi } = usePreferences();
   const apiBase = preferences.apiBase;
   const { toast, showToast } = useToast();
-  const { loading, runTask } = useAsyncTask(showToast);
   const prompt = usePrompt();
   const confirm = useConfirm();
 
   const [page, setPage] = useState(null);
-  const [settingsSection, setSettingsSection] = useState("profile");
+  const [settingsSection, setSettingsSection] = useState("ai");
   const [selection, setSelection] = useState(stored.selection || null);
   const [contextDatasetId, setContextDatasetId] = useState(stored.contextDatasetId || null);
-  const [viewMode, setViewMode] = useState(stored.viewMode || "preview");
-  const [visitedModes, setVisitedModes] = useState({ [stored.viewMode || "preview"]: true });
-  const [profileTab, setProfileTab] = useState("profile");
+  const [viewMode, setViewMode] = useState(VIEW_IDS.has(stored.viewMode) ? stored.viewMode : "preview");
+  const [visitedModes, setVisitedModes] = useState({ [viewMode]: true });
   // On a narrow screen the assistant covers the canvas, so it starts closed there.
   const [assistantOpen, setAssistantOpen] = useState(stored.assistantOpen ?? window.innerWidth >= 1100);
   const [assistantWidth, setAssistantWidth] = useState(stored.assistantWidth || 420);
@@ -112,32 +102,13 @@ export function Workbench({ session, onLogout }) {
   const [globalDrag, setGlobalDrag] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const ws = useWorkspaces({
-    apiBase,
-    userId,
-    runTask,
-    showToast,
-    initial: { activeWorkspaceId: stored.workspaceId, openWorkspaceId: stored.workspaceId },
-  });
-  const workspaceId = ws.activeWorkspaceId;
+  const folderTree = useFolders({ apiBase, showToast });
   const data = useDataTree({ apiBase, userId, workspaceId, showToast });
-  const reports = useReports({ apiBase, userId, runTask });
-  const governance = useGovernance({
-    apiBase,
-    userId,
-    runTask,
-    showToast,
-    runId: reports.displayResult?.agent_run?.run_id,
-    poll: page === "review" || (viewMode === "profile" && profileTab === "report"),
-  });
-  const reportChat = useReportChat({ apiBase, userId });
-  const profile = useUserProfile({ apiBase, userId, runTask, showToast });
 
   /* ---- persistence and loading ------------------------------------------- */
 
   useEffect(() => {
     saveUi({
-      workspaceId,
       selection,
       contextDatasetId,
       viewMode,
@@ -147,17 +118,7 @@ export function Workbench({ session, onLogout }) {
       sidebarCollapsed,
       sidebarWidth,
     });
-  }, [workspaceId, selection, contextDatasetId, viewMode, assistantOpen, assistantWidth, inspectorOpen, sidebarCollapsed, sidebarWidth]);
-
-  useEffect(() => {
-    ws.loadWorkspaces();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiBase, userId]);
-
-  useEffect(() => {
-    if (workspaceId && ws.openWorkspaceId !== workspaceId) ws.openWorkspace(workspaceId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId]);
+  }, [selection, contextDatasetId, viewMode, assistantOpen, assistantWidth, inspectorOpen, sidebarCollapsed, sidebarWidth]);
 
   const reloadConnections = useCallback(async () => {
     try {
@@ -177,13 +138,7 @@ export function Workbench({ session, onLogout }) {
 
   /* ---- the tree ------------------------------------------------------------- */
 
-  const detail = ws.detail?.id === workspaceId ? ws.detail : null;
-  const folders = useMemo(() => {
-    const list = detail?.folders?.length
-      ? detail.folders
-      : [{ id: `fld-${workspaceId}`, workspace_id: workspaceId, name: "General", is_default: true }];
-    return list;
-  }, [detail, workspaceId]);
+  const folders = folderTree.folders;
   const defaultFolderId = folders.find((folder) => folder.is_default)?.id || folders[0]?.id;
   const folderIds = useMemo(() => new Set(folders.map((folder) => folder.id)), [folders]);
   const homeOf = useCallback((folderId) => (folderId && folderIds.has(folderId) ? folderId : defaultFolderId), [folderIds, defaultFolderId]);
@@ -209,38 +164,17 @@ export function Workbench({ session, onLogout }) {
     data.savedQueries.forEach((query) =>
       byFolder[homeOf(query.folder_id)]?.push({ type: "query", id: query.id, name: query.name, meta: "SQL", title: query.sql, data: query }),
     );
-    (detail?.reports || []).forEach((report) =>
-      byFolder[homeOf(report.folder_id)]?.push({
-        type: "report",
-        id: report.run_id,
-        name: report.source_name,
-        meta: report.critical_count ? `${report.critical_count} critical` : "report",
-        title: `Profile report · ${new Date(report.created_at).toLocaleString()}`,
-        data: report,
-      }),
-    );
-    (detail?.artifacts || []).forEach((artifact) =>
-      byFolder[homeOf(artifact.folder_id)]?.push({
-        type: "artifact",
-        id: artifact.id,
-        name: artifact.name,
-        meta: artifact.kind === "pdf_report" ? "PDF" : "test",
-        data: artifact,
-      }),
-    );
     return {
       folders: folders.map((folder) => ({ ...folder, items: byFolder[folder.id] || [] })),
       temporary,
     };
-  }, [folders, data.datasets, data.notebooks, data.savedQueries, detail, homeOf]);
+  }, [folders, data.datasets, data.notebooks, data.savedQueries, homeOf]);
 
   const activeDataset = data.datasets.find((dataset) => dataset.id === contextDatasetId) || null;
   const selectedFolder = useMemo(() => {
     const owner = tree.folders.find((folder) => folder.items.some((item) => sameItem(item, selection)));
     return owner || tree.folders.find((folder) => folder.is_default) || tree.folders[0];
   }, [tree, selection]);
-  const workspaceReports = useMemo(() => reports.profileReports.filter((item) => item.workspace_id === workspaceId), [reports.profileReports, workspaceId]);
-  const activeWorkspace = ws.workspaces.find((item) => item.id === workspaceId) || null;
 
   /* ---- navigation -------------------------------------------------------- */
 
@@ -261,16 +195,6 @@ export function Workbench({ session, onLogout }) {
     setAssistantPrompt({ text, send: options.send !== false, agent: options.agent, nonce: Date.now() });
   }, []);
 
-  async function openReport(runId) {
-    const report = await reports.openStoredReport(runId);
-    if (!report) return;
-    setPage(null);
-    setViewMode("profile");
-    setProfileTab("report");
-    setSelection({ type: "report", id: runId });
-    governance.refresh(report.agent_run?.run_id);
-  }
-
   /* On a narrow screen the open sidebar overlays the canvas; picking something
      from it should reveal what was picked. */
   function closeOverlayRail() {
@@ -283,7 +207,6 @@ export function Workbench({ session, onLogout }) {
     if (item.type === "dataset") {
       setSelection({ type: "dataset", id: item.id });
       setContextDatasetId(item.id);
-      if (viewMode === "profile" && profileTab === "report") setProfileTab("profile");
       if (viewMode === "notebook") setViewMode("preview");
       return;
     }
@@ -297,25 +220,7 @@ export function Workbench({ session, onLogout }) {
       setSelection({ type: "query", id: item.id });
       setSavedQuery({ ...item.data, nonce: Date.now() });
       setViewMode("query");
-      return;
     }
-    if (item.type === "report") {
-      openReport(item.id);
-      return;
-    }
-    if (item.type === "artifact") {
-      if (item.data.kind === "pdf_report") ws.downloadArtifact(item.data);
-      else ws.openArtifact(item.data);
-    }
-  }
-
-  function switchWorkspace(id) {
-    closeOverlayRail();
-    setSelection(null);
-    setContextDatasetId(null);
-    setSelectedNotebookId(null);
-    setSavedQuery(null);
-    ws.openWorkspace(id);
   }
 
   /* ---- importing ------------------------------------------------------------ */
@@ -335,7 +240,7 @@ export function Workbench({ session, onLogout }) {
     setSelection({ type: "dataset", id: dataset.id });
     setContextDatasetId(dataset.id);
     setPage(null);
-    if (viewMode === "notebook" || viewMode === "profile") return;
+    if (viewMode === "notebook") return;
     setViewMode("preview");
   }
 
@@ -346,18 +251,9 @@ export function Workbench({ session, onLogout }) {
       showToast(`"${top}" has no CSV, JSON, Parquet or Excel files.`, "warning");
       return;
     }
-    let folder;
-    try {
-      folder = await requestJson(`${apiBase}/workspaces/${workspaceId}/folders`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: top }),
-      });
-    } catch (problem) {
-      showToast(problem.message, "critical");
-      return;
-    }
-    await ws.loadDetail(workspaceId);
+    // Importing the same folder again adds to the folder already there.
+    const folder = folders.find((item) => item.name.toLowerCase() === top.toLowerCase()) || (await folderTree.create(top));
+    if (!folder) return;
     const created = await data.uploadFiles(supported, folder.id);
     if (created.length) focusDataset(created[0]);
   }
@@ -390,10 +286,6 @@ export function Workbench({ session, onLogout }) {
       } else if (item.type === "query") {
         await saveQuery(apiBase, { id: item.id, user_id: userId, workspace_id: workspaceId, folder_id: target, name: item.data.name, sql: item.data.sql });
         await data.reload();
-      } else if (item.type === "report") {
-        await ws.moveReportToFolder(item.data, folderId);
-      } else {
-        showToast("Saved results stay in the folder they were saved to.", "info");
       }
     } catch (problem) {
       showToast(problem.message, "critical");
@@ -421,11 +313,7 @@ export function Workbench({ session, onLogout }) {
   }
 
   async function deleteItem(item) {
-    const what = { dataset: "table", notebook: "notebook", query: "saved query", artifact: "saved result" }[item.type];
-    if (item.type === "artifact") {
-      await ws.deleteArtifact(item.data);
-      return;
-    }
+    const what = { dataset: "table", notebook: "notebook", query: "saved query" }[item.type];
     const ok = await confirm.confirm({
       title: `Delete ${what} "${item.name}"?`,
       message: item.type === "dataset" ? "The table and its rows are removed from this workspace. Queries that use it will stop working." : "This cannot be undone.",
@@ -458,7 +346,6 @@ export function Workbench({ session, onLogout }) {
         { label: "Preview", icon: Eye, onClick: () => { selectItem(item); setViewMode("preview"); } },
         { label: "Query with SQL", icon: Code2, onClick: () => { selectItem(item); openSql(defaultQueryFor(dataset), true); } },
         { label: "Open in a notebook", icon: NotebookPen, onClick: () => { selectItem(item); openNotebookCode(`df = await load_table(${JSON.stringify(dataset.table_name)})\ndf.head()`); } },
-        { label: "Profile", icon: FileBarChart2, onClick: () => { selectItem(item); setViewMode("profile"); setProfileTab("profile"); } },
         { label: "Ask the assistant", icon: MessageSquare, onClick: () => { selectItem(item); askAssistant(`Give me an overview of ${dataset.table_name}: its size, its columns and anything unusual.`); } },
         { divider: true },
         { label: "Rename", icon: Pencil, onClick: () => renameItem(item) },
@@ -470,30 +357,37 @@ export function Workbench({ session, onLogout }) {
         { label: "Delete", icon: Trash2, danger: true, onClick: () => deleteItem(item) },
       ];
     }
-    if (item.type === "notebook" || item.type === "query") {
-      return [
-        { label: "Open", icon: item.type === "notebook" ? NotebookPen : Code2, onClick: () => selectItem(item) },
-        item.type === "query" ? { label: "Run", icon: Play, onClick: () => { setSelection({ type: "query", id: item.id }); openSql(item.data.sql, true); } } : null,
-        { label: "Rename", icon: Pencil, onClick: () => renameItem(item) },
-        ...moveTargets(item),
-        { divider: true },
-        { label: "Delete", icon: Trash2, danger: true, onClick: () => deleteItem(item) },
-      ];
-    }
-    if (item.type === "report") {
-      return [
-        { label: "Open report", icon: FileBarChart2, onClick: () => openReport(item.id) },
-        { label: "Ask the report agent", icon: MessageSquare, onClick: async () => { await openReport(item.id); setAssistantOpen(true); setAssistantPrompt({ text: "", agent: "report", nonce: Date.now() }); } },
-        { label: "Export PDF to folder", icon: FileDown, onClick: () => ws.exportReportPdf(item.data) },
-        ...moveTargets(item),
-      ];
-    }
     return [
-      { label: item.data.kind === "pdf_report" ? "Download PDF" : "Open", icon: item.data.kind === "pdf_report" ? Download : FileText, onClick: () => selectItem(item) },
-      { label: "Download", icon: Download, onClick: () => ws.downloadArtifact(item.data) },
+      { label: "Open", icon: item.type === "notebook" ? NotebookPen : Code2, onClick: () => selectItem(item) },
+      item.type === "query" ? { label: "Run", icon: Play, onClick: () => { setSelection({ type: "query", id: item.id }); openSql(item.data.sql, true); } } : null,
+      { label: "Rename", icon: Pencil, onClick: () => renameItem(item) },
+      ...moveTargets(item),
       { divider: true },
       { label: "Delete", icon: Trash2, danger: true, onClick: () => deleteItem(item) },
     ];
+  }
+
+  function connectionMenu(connection) {
+    return [
+      { label: "Import a table", icon: Database, onClick: () => setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection }) },
+      { divider: true },
+      { label: "Remove connection", icon: Trash2, danger: true, onClick: () => removeConnection(connection) },
+    ];
+  }
+
+  async function removeConnection(connection) {
+    const ok = await confirm.confirm({
+      title: `Remove connection "${connection.name}"?`,
+      message: "Tables already imported from it stay in the workspace.",
+    });
+    if (!ok) return;
+    try {
+      await deleteConnection(apiBase, connection.id, userId);
+      await reloadConnections();
+      showToast(`Removed "${connection.name}"`, "success");
+    } catch (problem) {
+      showToast(problem.message, "critical");
+    }
   }
 
   function folderMenu(folder) {
@@ -502,26 +396,28 @@ export function Workbench({ session, onLogout }) {
       { label: "New notebook here", icon: NotebookPen, onClick: () => newNotebookIn(folder) },
       folder.is_default ? null : { divider: true },
       folder.is_default ? null : { label: "Rename folder", icon: Pencil, onClick: () => renameFolder(folder) },
-      folder.is_default ? null : { label: "Delete folder", icon: Trash2, danger: true, onClick: () => ws.deleteFolder(folder) },
+      folder.is_default ? null : { label: "Delete folder", icon: Trash2, danger: true, onClick: () => removeFolder(folder) },
     ];
   }
 
   async function newFolder() {
     const name = await prompt.ask({ title: "New folder", label: "Folder name", initial: "", confirm: "Create", placeholder: "e.g. Q3 sales" });
-    if (name) await ws.createFolder(name);
+    if (name) await folderTree.create(name);
+  }
+
+  async function removeFolder(folder) {
+    const count = tree.folders.find((item) => item.id === folder.id)?.items.length || 0;
+    const ok = await confirm.confirm({
+      title: `Delete folder "${folder.name}"?`,
+      message: count ? `Its ${count} item(s) move to the Draft folder.` : "The folder is empty.",
+    });
+    if (ok) await folderTree.remove(folder);
   }
 
   async function renameFolder(folder) {
     const name = await prompt.ask({ title: "Rename folder", label: "Folder name", initial: folder.name, confirm: "Rename" });
     if (!name || name === folder.name) return;
-    await runTask("Renaming folder", async () => {
-      await requestJson(`${apiBase}/folders/${folder.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      await ws.loadDetail(workspaceId);
-    }, false);
+    await folderTree.rename(folder, name);
   }
 
   async function newNotebookIn(folder) {
@@ -540,27 +436,6 @@ export function Workbench({ session, onLogout }) {
     } catch (problem) {
       showToast(problem.message, "critical");
     }
-  }
-
-  async function createWorkspace() {
-    const name = await prompt.ask({ title: "New workspace", label: "Name", confirm: "Create", placeholder: "e.g. Customer analytics" });
-    if (!name) return;
-    await ws.createWorkspace({ name, description: "", color: "blue" });
-  }
-
-  async function renameWorkspace(workspace) {
-    const name = await prompt.ask({ title: "Rename workspace", label: "Name", initial: workspace.name, confirm: "Rename" });
-    if (name && name !== workspace.name) await ws.updateWorkspace(workspace.id, { name, description: workspace.description, color: workspace.color });
-  }
-
-  /* ---- profiling --------------------------------------------------------------- */
-
-  function handleProfileComplete(collection) {
-    const first = reports.handleProfileComplete(collection);
-    if (!first) return;
-    setProfileTab("report");
-    ws.loadDetail(workspaceId);
-    governance.refresh(first.agent_run?.run_id);
   }
 
   /* ---- shortcuts and drag-and-drop ---------------------------------------------- */
@@ -619,16 +494,13 @@ export function Workbench({ session, onLogout }) {
 
   /* ---- render ------------------------------------------------------------------- */
 
-  const crumbs = [activeWorkspace?.name || "Workspace"];
+  const crumbs = ["Workspace"];
   const selectedItem = [...tree.folders.flatMap((folder) => folder.items), ...tree.temporary].find((item) => sameItem(item, selection));
-  if (viewMode === "preview" || viewMode === "profile") {
-    const shown = viewMode === "profile" && profileTab === "report" && reports.displayResult
-      ? { name: reports.displayResult.source?.name || "Report" }
-      : activeDataset;
-    if (shown) {
-      const owner = tree.temporary.some((item) => item.id === activeDataset?.id) ? "Temporary Tables" : selectedFolder?.name;
+  if (viewMode === "preview") {
+    if (activeDataset) {
+      const owner = tree.temporary.some((item) => item.id === activeDataset.id) ? "Temporary Tables" : selectedFolder?.name;
       if (owner) crumbs.push(owner);
-      crumbs.push(shown.name);
+      crumbs.push(activeDataset.name);
     }
   } else if (selectedItem && (selectedItem.type === "notebook" || selectedItem.type === "query")) {
     crumbs.push(selectedFolder?.name, selectedItem.name);
@@ -636,7 +508,7 @@ export function Workbench({ session, onLogout }) {
     crumbs.push(viewMode === "query" ? "SQL" : "Notebook");
   }
 
-  const pageTitle = { settings: "Settings", review: "Review center", history: "History" }[page];
+  const pageTitle = page === "settings" ? "Settings" : null;
 
   return (
     <div className={`wb-shell ${assistantOpen ? "with-assistant" : ""}`}>
@@ -645,12 +517,6 @@ export function Workbench({ session, onLogout }) {
         onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
         width={sidebarWidth}
         onResizeStart={resizeSidebar}
-        workspaces={ws.workspaces}
-        activeWorkspace={activeWorkspace}
-        onSwitchWorkspace={switchWorkspace}
-        onCreateWorkspace={createWorkspace}
-        onRenameWorkspace={renameWorkspace}
-        onDeleteWorkspace={(workspace) => ws.deleteWorkspace(workspace)}
         folders={tree.folders}
         temporaryTables={tree.temporary}
         connections={connections}
@@ -658,21 +524,19 @@ export function Workbench({ session, onLogout }) {
         onSelect={selectItem}
         itemMenu={itemMenu}
         folderMenu={folderMenu}
+        connectionMenu={connectionMenu}
         onImportFiles={(files) => uploadInto(files, selectedFolder?.id)}
         onImportFolder={importFolder}
         onNewFolder={newFolder}
         onOpenImport={(provider = "url") => setImportDialog({ provider, folderId: selectedFolder?.id })}
         onOpenConnection={(connection) => setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection })}
         importing={data.importing}
-        loading={data.loading || ws.detailLoading}
-        session={session}
-        pendingReviews={governance.pendingCount}
+        loading={data.loading || folderTree.loading}
         activePage={page}
         onOpenPage={(next) => {
           closeOverlayRail();
           setPage(next);
         }}
-        onLogout={onLogout}
         onDropFiles={handleDrop}
       />
 
@@ -692,8 +556,6 @@ export function Workbench({ session, onLogout }) {
           onToggleSearch={() => setSearchOpen((value) => !value)}
           assistantOpen={assistantOpen}
           onToggleAssistant={() => setAssistantOpen((value) => !value)}
-          pendingReviews={governance.pendingCount}
-          onOpenReview={() => setPage("review")}
         />
 
         <div className="wb-canvas">
@@ -705,37 +567,14 @@ export function Workbench({ session, onLogout }) {
                   <SettingsView
                     apiBase={apiBase}
                     setApiBase={(value) => updatePreferences({ apiBase: value })}
-                    userWorkspace={profile.userWorkspace}
-                    updateUserWorkspace={profile.updateUserWorkspace}
-                    userRules={profile.userRules}
-                    knowledgeDocs={profile.knowledgeDocs}
+                    userId={userId}
+                    connections={connections}
+                    onConnectionsChanged={reloadConnections}
                     preferences={preferences}
                     onUpdatePreferences={updatePreferences}
                     onUpdateAi={updateAi}
+                    showToast={showToast}
                     initialSection={settingsSection}
-                  />
-                </Lazy>
-              ) : null}
-              {page === "review" ? (
-                <Lazy>
-                  <ReviewCenterView hitlRecords={governance.hitlRecords} agentRuns={governance.agentRuns} decideHitl={governance.decideHitl} />
-                </Lazy>
-              ) : null}
-              {page === "history" ? (
-                <Lazy>
-                  <HistoryView
-                    history={reports.history}
-                    profileReports={workspaceReports}
-                    conversations={reportChat.conversations}
-                    agentRuns={governance.agentRuns}
-                    openStoredReport={(runId) => openReport(runId)}
-                    selectConversation={reportChat.selectConversation}
-                    setActiveView={(view) => {
-                      if (view === "agent") {
-                        setAssistantOpen(true);
-                        setAssistantPrompt({ text: "", agent: "report", nonce: Date.now() });
-                      }
-                    }}
                   />
                 </Lazy>
               ) : null}
@@ -839,32 +678,6 @@ export function Workbench({ session, onLogout }) {
             </div>
           ) : null}
 
-          {visitedModes.profile ? (
-            <div className="wb-view scroll" hidden={Boolean(page) || viewMode !== "profile"}>
-              <Lazy>
-                <ProfileWorkspace
-                  key={workspaceId}
-                  apiBase={apiBase}
-                  userId={userId}
-                  workspaceId={workspaceId}
-                  dataset={activeDataset}
-                  tab={profileTab}
-                  onTabChange={setProfileTab}
-                  reports={reports}
-                  governance={governance}
-                  workspaceReports={workspaceReports}
-                  runTask={runTask}
-                  showToast={showToast}
-                  loading={loading}
-                  onProfileComplete={handleProfileComplete}
-                  knowledgeDocs={profile.knowledgeDocs}
-                  uploadKnowledgeDocs={profile.uploadKnowledgeDocs}
-                  onSaveTestResult={(result) => ws.setSavingReport({ kind: "statistical_test", result })}
-                  onOpenReport={openReport}
-                />
-              </Lazy>
-            </div>
-          ) : null}
         </div>
       </main>
 
@@ -875,8 +688,6 @@ export function Workbench({ session, onLogout }) {
           workspaceId={workspaceId}
           datasets={data.datasets}
           activeDataset={activeDataset}
-          report={viewMode === "profile" && profileTab === "report" ? reports.displayResult : null}
-          reportChat={reportChat}
           aiPreferences={preferences.ai}
           onUpdateAi={updateAi}
           pendingPrompt={assistantPrompt}
@@ -926,27 +737,6 @@ export function Workbench({ session, onLogout }) {
         </div>
       ) : null}
 
-      {ws.savingReport?.kind === "statistical_test" ? (
-        <SaveToFolderDialog
-          title="Save statistical test"
-          itemName={ws.savingReport.result?.source_name || "Test result"}
-          workspaces={ws.workspaces}
-          initialWorkspaceId={workspaceId}
-          loadFolders={ws.loadFolders}
-          onClose={() => ws.setSavingReport(null)}
-          onSave={async ({ workspaceId: target, folderId }) => {
-            await ws.saveTestResultToFolder({
-              workspaceId: target,
-              folderId,
-              name: `${ws.savingReport.result?.test_type || "Statistical test"} - ${ws.savingReport.result?.source_name || "result"}`,
-              result: ws.savingReport.result,
-            });
-            ws.setSavingReport(null);
-            ws.loadDetail(workspaceId);
-          }}
-        />
-      ) : null}
-      {ws.viewedArtifact ? <SavedTestDialog artifact={ws.viewedArtifact} onClose={() => ws.setViewedArtifact(null)} /> : null}
       {prompt.element}
       {confirm.element}
       {toast ? <Toast toast={toast} /> : null}

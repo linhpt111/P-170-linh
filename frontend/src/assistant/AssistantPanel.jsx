@@ -1,9 +1,8 @@
 /* The assistant beside every view.
  *
- * Two agents behind one panel. "Data" answers questions about the workspace
- * tables with SQL it actually ran (and the results). "Report" talks to the
- * report agent about the profile report on screen. The context pill says which
- * tables the data assistant can see; it follows the selected table. */
+ * It answers questions about the workspace tables with SQL it actually ran
+ * (and the results). The context pill says which tables it can see; it
+ * follows the selected table. */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -11,7 +10,6 @@ import {
   Check,
   ChevronDown,
   Cpu,
-  FileBarChart2,
   Lightbulb,
   MessageSquare,
   RefreshCw,
@@ -36,8 +34,6 @@ export function AssistantPanel({
   workspaceId,
   datasets,
   activeDataset,
-  report,
-  reportChat,
   aiPreferences,
   onUpdateAi,
   pendingPrompt,
@@ -49,7 +45,6 @@ export function AssistantPanel({
   width,
   onWidthChange,
 }) {
-  const [agent, setAgent] = useState("data");
   const [messages, setMessages] = useState(() => loadHistory(workspaceId));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,15 +71,8 @@ export function AssistantPanel({
   }, [apiBase]);
 
   useEffect(() => {
-    if (report && agent === "data" && !activeDataset) setAgent("report");
-    if (!report && agent === "report") setAgent("data");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Boolean(report)]);
-
-  useEffect(() => {
     if (!pendingPrompt?.text) return;
-    if (pendingPrompt.agent) setAgent(pendingPrompt.agent);
-    if (pendingPrompt.send) send(pendingPrompt.text, pendingPrompt.agent || "data");
+    if (pendingPrompt.send) send(pendingPrompt.text);
     else {
       setInput(pendingPrompt.text);
       inputRef.current?.focus();
@@ -94,7 +82,7 @@ export function AssistantPanel({
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, reportChat.messages, busy, reportChat.busy, agent]);
+  }, [messages, busy]);
 
   const contextTables = useMemo(() => {
     const ids = [activeDataset?.id, ...extraTables].filter(Boolean);
@@ -103,15 +91,10 @@ export function AssistantPanel({
 
   const modelLabel = useMemo(() => describeModel(status, aiPreferences), [status, aiPreferences]);
 
-  async function send(text = input, target = agent) {
+  async function send(text = input) {
     const message = String(text || "").trim();
-    if (!message) return;
+    if (!message || busy) return;
     setInput("");
-    if (target === "report") {
-      reportChat.ask(message, report?.agent_run?.run_id);
-      return;
-    }
-    if (busy) return;
     const userMessage = { id: `u${Date.now()}`, role: "user", text: message };
     const history = messages.slice(-10).map((item) => ({
       role: item.role === "user" ? "user" : "assistant",
@@ -220,7 +203,6 @@ export function AssistantPanel({
   }
 
   const suggestions = activeDataset ? buildSuggestions(activeDataset.table_name) : [];
-  const showingReport = agent === "report";
 
   return (
     <aside className="wb-assistant" style={{ width }} aria-label="Assistant">
@@ -228,103 +210,72 @@ export function AssistantPanel({
       <header className="wb-assistant-head">
         <MessageSquare size={15} />
         <strong>Assistant</strong>
-        {showingReport ? (
-          <span className="wb-context-pill" title={report?.source?.name}><FileBarChart2 size={12} /> {report?.source?.name || "Report"}</span>
-        ) : (
-          <button type="button" className="wb-context-pill" onClick={chooseTables} title="Choose the tables in context">
-            <Table2 size={12} />
-            {contextTables.length ? `${contextTables[0].table_name}${contextTables.length > 1 ? ` +${contextTables.length - 1}` : ""}` : "All tables"}
-            <ChevronDown size={11} />
-          </button>
-        )}
+        <button type="button" className="wb-context-pill" onClick={chooseTables} title="Choose the tables in context">
+          <Table2 size={12} />
+          {contextTables.length ? `${contextTables[0].table_name}${contextTables.length > 1 ? ` +${contextTables.length - 1}` : ""}` : "All tables"}
+          <ChevronDown size={11} />
+        </button>
         <span className="wb-pane-spacer" />
-        {!showingReport ? (
-          <button type="button" className="wb-model-pill" onClick={chooseModel} title="Model">
-            <Sparkles size={12} /> {modelLabel} <ChevronDown size={11} />
-          </button>
-        ) : null}
-        <IconButton
-          icon={RefreshCw}
-          label="New conversation"
-          size={14}
-          onClick={() => (showingReport ? reportChat.startNew() : setMessages([]))}
-        />
+        <button type="button" className="wb-model-pill" onClick={chooseModel} title="Model">
+          <Sparkles size={12} /> {modelLabel} <ChevronDown size={11} />
+        </button>
+        <IconButton icon={RefreshCw} label="New conversation" size={14} onClick={() => setMessages([])} />
         <IconButton icon={X} label="Close assistant" size={14} onClick={onClose} />
       </header>
 
-      {report ? (
-        <div className="wb-segmented wb-agent-switch" role="tablist">
-          <button type="button" className={!showingReport ? "active" : ""} onClick={() => setAgent("data")}><Table2 size={12} /> Data</button>
-          <button type="button" className={showingReport ? "active" : ""} onClick={() => setAgent("report")}><FileBarChart2 size={12} /> Report</button>
-        </div>
-      ) : null}
-
       <div className="wb-assistant-body" ref={scrollRef}>
-        {showingReport ? (
-          <>
-            {reportChat.messages.map((message) => (
-              <div key={message.id} className={`wb-msg ${message.role === "user" ? "user" : "agent"} ${message.error ? "error" : ""}`}>
-                {message.role === "user" ? <p>{message.text}</p> : <Markdown>{message.text}</Markdown>}
-              </div>
-            ))}
-            {reportChat.busy ? <div className="wb-msg agent"><Spinner size={13} label="Reading the report" /></div> : null}
-          </>
-        ) : (
-          <>
-            {!messages.length ? (
-              <div className="wb-assistant-empty">
-                <Sparkles size={22} />
-                <h3>Ask about your data</h3>
-                <p>
-                  {activeDataset
-                    ? <>Questions go to <code>{activeDataset.table_name}</code>{contextTables.length > 1 ? ` and ${contextTables.length - 1} more` : ""}. Answers come with the SQL that produced them.</>
-                    : datasets.length
-                      ? "Select a table, or ask across every table in the workspace."
-                      : "Import a table first, then ask anything about it."}
-                </p>
-                {suggestions.length ? (
-                  <div className="wb-suggestions">
-                    <span><Lightbulb size={12} /> Try</span>
-                    {suggestions.map((item) => (
-                      <button key={item.title} type="button" className="wb-suggestion" onClick={() => send(item.prompt)}>
-                        <strong>{item.title}</strong>
-                        <small>{item.prompt}</small>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
+        {!messages.length ? (
+          <div className="wb-assistant-empty">
+            <Sparkles size={22} />
+            <h3>Ask about your data</h3>
+            <p>
+              {activeDataset
+                ? <>Questions go to <code>{activeDataset.table_name}</code>{contextTables.length > 1 ? ` and ${contextTables.length - 1} more` : ""}. Answers come with the SQL that produced them.</>
+                : datasets.length
+                  ? "Select a table, or ask across every table in the workspace."
+                  : "Import a table first, then ask anything about it."}
+            </p>
+            {suggestions.length ? (
+              <div className="wb-suggestions">
+                <span><Lightbulb size={12} /> Try</span>
+                {suggestions.map((item) => (
+                  <button key={item.title} type="button" className="wb-suggestion" onClick={() => send(item.prompt)}>
+                    <strong>{item.title}</strong>
+                    <small>{item.prompt}</small>
+                  </button>
+                ))}
               </div>
             ) : null}
-            {messages.map((message) =>
-              message.role === "user" ? (
-                <div key={message.id} className="wb-msg user"><p>{message.text}</p></div>
-              ) : message.error ? (
-                <div key={message.id} className="wb-msg agent error">
-                  <AlertCircle size={14} />
-                  <span>{message.text}</span>
-                  {/key|401|model|provider/i.test(message.text) ? (
-                    <button type="button" className="wb-link" onClick={onOpenSettings}><Settings size={12} /> AI settings</button>
-                  ) : null}
-                </div>
-              ) : (
-                <AssistantAnswer
-                  key={message.id}
-                  message={message}
-                  runningQuery={runningQuery}
-                  onRun={(query) => rerun(message.id, query)}
-                  onOpenSql={onOpenSql}
-                  onOpenNotebook={onOpenNotebook}
-                  showToast={showToast}
-                />
-              ),
-            )}
-            {busy ? (
-              <div className="wb-msg agent thinking">
-                <Spinner size={13} label="Writing and running SQL" />
-              </div>
-            ) : null}
-          </>
+          </div>
+        ) : null}
+        {messages.map((message) =>
+          message.role === "user" ? (
+            <div key={message.id} className="wb-msg user"><p>{message.text}</p></div>
+          ) : message.error ? (
+            <div key={message.id} className="wb-msg agent error">
+              <AlertCircle size={14} />
+              <span>{message.text}</span>
+              {/key|401|model|provider/i.test(message.text) ? (
+                <button type="button" className="wb-link" onClick={onOpenSettings}><Settings size={12} /> AI settings</button>
+              ) : null}
+            </div>
+          ) : (
+            <AssistantAnswer
+              key={message.id}
+              message={message}
+              runningQuery={runningQuery}
+              onRun={(query) => rerun(message.id, query)}
+              onOpenSql={onOpenSql}
+              onOpenNotebook={onOpenNotebook}
+              showToast={showToast}
+            />
+          ),
         )}
+        {busy ? (
+          <div className="wb-msg agent thinking">
+            <Spinner size={13} label="Writing and running SQL" />
+          </div>
+        ) : null}
       </div>
 
       <form
@@ -345,15 +296,15 @@ export function AssistantPanel({
               send();
             }
           }}
-          placeholder={showingReport ? "Ask about this report…" : messages.length ? "Ask a follow-up question…" : "Ask about your data…"}
+          placeholder={messages.length ? "Ask a follow-up question…" : "Ask about your data…"}
           aria-label="Message"
         />
         <div className="wb-assistant-send">
           <span className="wb-muted wb-small">Enter to send · Shift+Enter for a new line</span>
-          {busy && !showingReport ? (
+          {busy ? (
             <button type="button" className="wb-send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop"><Square size={13} /></button>
           ) : (
-            <button type="submit" className="wb-send" disabled={!input.trim() || (showingReport && reportChat.busy)} aria-label="Send"><Send size={14} /></button>
+            <button type="submit" className="wb-send" disabled={!input.trim()} aria-label="Send"><Send size={14} /></button>
           )}
         </div>
       </form>

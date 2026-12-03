@@ -1,0 +1,445 @@
+/* Form controls, buttons, panels, toasts and plain tables shared by the
+ * settings page and dialogs. Read from tokens.css; the workbench shell and
+ * views are in workbench.css, which loads after this file. */
+
+/* ---- Buttons and panels ------------------------------------------------ */
+
+.primary-button,
+.secondary-button {
+  min-height: 34px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.primary-button {
+  background: var(--fabric-accent);
+  color: var(--fd-accent-on);
+}
+
+.secondary-button {
+  background: var(--fabric-surface);
+  color: var(--fabric-text);
+  border-color: var(--fabric-border-strong);
+}
+
+.primary-button:hover {
+  background: var(--fabric-accent-hover);
+}
+
+.secondary-button:hover {
+  background: var(--fd-bg-hover);
+}
+
+/* ---- Settings lists ---------------------------------------------------- */
+
+.settings-rule-list {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-rule-list article {
+  border: 1px solid var(--fabric-border, var(--fd-hair));
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--fd-bg-panel);
+}
+
+.settings-rule-list p {
+  margin: 6px 0;
+  color: var(--fabric-muted, var(--fd-text-muted));
+}
+
+.settings-rule-list small {
+  color: var(--fabric-muted, var(--fd-text-muted));
+}
+
+.wb-connection-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wb-connection-row > div {
+  min-width: 0;
+}
+
+.wb-connection-row p {
+  overflow-wrap: anywhere;
+}
+
+.secondary-button.danger {
+  color: var(--fd-critical);
+}
+
+.secondary-button.danger:hover:not(:disabled) {
+  border-color: var(--fd-critical);
+  background: var(--fd-critical-subtle);
+}
+
+/* ---- Form fields ------------------------------------------------------- */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 5px;
+  color: var(--fd-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--fd-text-subtle);
+  border-radius: 2px;
+  padding: 7px 10px;
+  color: var(--fabric-text);
+  background: var(--fabric-surface);
+  box-shadow: inset 0 0 0 0 transparent;
+  font: inherit;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--fd-text);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--fabric-accent);
+  box-shadow: inset 0 -2px 0 var(--fabric-accent);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  color: var(--fd-text-subtle);
+  background: var(--fd-bg-hover);
+  border-color: var(--fd-border-strong);
+  cursor: not-allowed;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--fd-text-subtle);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--fabric-accent);
+  box-shadow: none;
+}
+
+input[type="checkbox"]:focus,
+input[type="radio"]:focus {
+  outline: 1px solid var(--fabric-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+select {
+  padding-right: 30px;
+}
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+  font-family: Consolas, "Courier New", monospace;
+  line-height: 1.45;
+}
+
+.helper-text {
+  margin: 0;
+  color: var(--fd-text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---- Plain tables ------------------------------------------------------ */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+th,
+td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--fabric-border);
+  text-align: left;
+  font-size: 13px;
+}
+
+th {
+  background: var(--fabric-surface-muted);
+  color: var(--fabric-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---- Toasts and the bootstrap error ------------------------------------ */
+
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  max-width: min(420px, calc(100vw - 32px));
+  min-width: 260px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-radius: var(--fd-radius);
+  padding: 10px 13px;
+  background: var(--fd-ink-panel);
+  color: var(--fd-ink-panel-text);
+  box-shadow: var(--fd-shadow-overlay);
+  z-index: 20;
+}
+
+.toast svg {
+  flex: 0 0 auto;
+}
+
+.toast span {
+  min-width: 0;
+  color: inherit;
+  font-size: var(--fd-text-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.toast.warning {
+  background: var(--fd-warning);
+  color: var(--fd-accent-on);
+}
+
+.toast.critical,
+.toast.error {
+  background: var(--fd-critical);
+  color: var(--fd-accent-on);
+}
+
+.toast.success {
+  background: var(--fd-success);
+  color: var(--fd-accent-on);
+}
+
+.fatal-error {
+  margin: 24px;
+  padding: 16px;
+  border: 1px solid var(--fd-critical);
+  border-radius: 8px;
+  background: var(--fd-critical-subtle);
+  color: var(--fd-critical);
+}
+
+.fatal-error pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Narrow screens ---------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Control and surface overrides ------------------------------------- */
+
+html {
+  background: var(--fd-bg-page);
+}
+
+body {
+  min-width: 320px;
+  color: var(--fd-text);
+  background: var(--fd-bg-page);
+  font-family: var(--fd-font);
+  font-size: var(--fd-text-body);
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  letter-spacing: 0;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--fd-accent) 72%, white);
+  outline-offset: 2px;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+}
+
+.primary-button,
+.secondary-button,
+.danger-button {
+  min-height: var(--fd-control-height);
+  display: inline-flex;
+  justify-content: center;
+  gap: 7px;
+  align-items: center;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--fd-radius-sm);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+.primary-button {
+  border-color: var(--fd-accent);
+  background: var(--fd-accent);
+  color: var(--fd-accent-on);
+}
+
+.primary-button:hover:not(:disabled) {
+  border-color: var(--fd-accent-hover);
+  background: var(--fd-accent-hover);
+}
+
+.secondary-button {
+  border-color: var(--fd-border);
+  background: var(--fd-bg-panel);
+  color: var(--fd-text);
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: var(--fd-border-strong);
+  background: var(--fd-bg-hover);
+}
+
+input,
+select,
+textarea {
+  border: 1px solid var(--fd-border-strong);
+  border-radius: var(--fd-radius-sm);
+  background: var(--fd-bg-panel);
+  color: var(--fd-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+input,
+select {
+  min-height: var(--fd-control-height);
+  padding: 5px 9px;
+}
+
+textarea {
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--fd-border-strong);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--fd-accent);
+  outline: 0;
+  box-shadow: 0 0 0 1px var(--fd-accent);
+}
+
+.settings-page {
+  min-width: 0;
+  width: 100%;
+  max-width: 1560px;
+  display: grid;
+  gap: 14px;
+  margin: 0 auto;
+  padding: 20px 24px 30px;
+}
+
+.settings-shell {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.settings-content {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .settings-page {
+    padding: 18px 14px 26px;
+  }
+
+  .settings-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .settings-shell {
+    gap: 10px;
+  }
+}

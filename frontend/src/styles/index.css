@@ -1,22 +1,10 @@
-﻿/* tokens.css first: every sheet below reads from it, base.css included. */
+/* tokens.css first: every sheet below reads from it, base.css included. */
 @import "./tokens.css";
 /* Dark palette and accent choices override the tokens above. */
 @import "./themes.css";
 @import "./base.css";
-@import "./layout.css";
+/* Shared primitives (page header, panels, side nav, modal) and form controls. */
 @import "./ui.css";
-@import "./components.css";
-@import "./workspace.css";
-@import "./forms.css";
-@import "./data-tables.css";
-@import "./report.css";
-@import "./assistant-feedback.css";
-@import "./governance.css";
-@import "./auth.css";
-@import "./workspaces.css";
-@import "./responsive.css";
-@import "./fabric-refactor.css";
-/* Last: the profiling flow and its report sections build on the primitives above. */
-@import "./profiling-flow.css";
+@import "./controls.css";
 /* The workbench shell (file rail, views, assistant) sits on top of everything. */
 @import "./workbench.css";
