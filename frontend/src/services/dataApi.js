@@ -8,10 +8,17 @@
  * to change; the local ones ignore it. */
 
 import * as workspace from "../engine/workspace.js";
+import { isPersistent } from "../engine/duckdb.js";
 import { requestJson } from "./api.js";
 
 export function fetchDataTree() {
   return workspace.tree();
+}
+
+/* False when tables live only in memory: another tab holds the browser's
+ * database file, or this browser cannot store files for the site. */
+export function storageIsPersistent() {
+  return isPersistent();
 }
 
 export function importFiles(apiBase, { files, folderId }) {

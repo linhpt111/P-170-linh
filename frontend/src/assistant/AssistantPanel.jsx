@@ -28,7 +28,10 @@ import { PythonCard, QueryCard } from "./QueryCard.jsx";
 import { IconButton, Spinner, useContextMenu, useResizer } from "../workbench/primitives.jsx";
 import { t } from "../i18n/index.js";
 
-const HISTORY_KEY = (workspaceId) => `profiling-agent.assistant.${workspaceId}`;
+// Conversations from the server-side version (built-in planner answers) were
+// kept under the old key; they describe tables this browser no longer has.
+const HISTORY_KEY = (workspaceId) => `vdagent.assistant.${workspaceId}`;
+const OLD_HISTORY_KEY = (workspaceId) => `profiling-agent.assistant.${workspaceId}`;
 
 export function AssistantPanel({
   apiBase,
@@ -410,6 +413,7 @@ function describeModel(preferences) {
 
 function loadHistory(workspaceId) {
   try {
+    window.localStorage.removeItem(OLD_HISTORY_KEY(workspaceId));
     return JSON.parse(window.localStorage.getItem(HISTORY_KEY(workspaceId)) || "[]");
   } catch {
     return [];

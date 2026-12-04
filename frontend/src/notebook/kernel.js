@@ -59,7 +59,9 @@ export function createKernel({ context, onStatus, onTablesChanged }) {
         else entry.resolve(message.rows || true);
       }
     };
-    worker.onerror = (event) => setStatus({ status: "error", detail: event.message || "The Python worker crashed." });
+    // An error with no message means the worker script itself did not load
+    // (offline, or a page left open across a dev-server restart).
+    worker.onerror = (event) => setStatus({ status: "error", detail: event.message || "The Python worker could not load." });
     setStatus({ status: "loading", detail: "Starting Python" });
     worker.postMessage({ type: "init", context });
   }

@@ -9,6 +9,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
+  AlertTriangle,
   ChevronDown,
   ChevronRight,
   ChevronsLeft,
@@ -77,6 +78,7 @@ export function Sidebar({
   onOpenImport,
   onOpenConnection,
   importing,
+  memoryOnly,
   loading,
   activePage,
   onOpenPage,
@@ -139,6 +141,16 @@ export function Sidebar({
         <span className="wb-toolbar-spacer" />
         <IconButton icon={Info} label={t("How the workspace works")} onClick={() => setGuideOpen(true)} />
       </div>
+
+      {memoryOnly ? (
+        <div className="wb-storage-warning" role="status">
+          <AlertTriangle size={13} />
+          <span>
+            {t("Not saved in this tab: VDAgent is open in another tab, so tables here last only until you close it.")}{" "}
+            <button type="button" className="wb-link" onClick={() => window.location.reload()}>{t("Close the other tab, then reload")}</button>
+          </span>
+        </div>
+      ) : null}
 
       {importing ? (
         <div className="wb-import-progress"><Spinner label={importing} /></div>

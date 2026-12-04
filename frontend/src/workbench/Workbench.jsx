@@ -35,6 +35,7 @@ import {
   fetchNotebook,
   saveNotebook,
   saveQuery,
+  storageIsPersistent,
   updateDataset,
 } from "../services/dataApi.js";
 import { DataPreview } from "../preview/DataPreview.jsx";
@@ -101,7 +102,18 @@ export function Workbench() {
   const [splitOpen, setSplitOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(() => !hasSeenTour());
   const [splitDatasetId, setSplitDatasetId] = useState(null);
+  const [memoryOnly, setMemoryOnly] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(Boolean(stored.inspectorOpen));
+
+  useEffect(() => {
+    let live = true;
+    storageIsPersistent()
+      .then((persistent) => live && setMemoryOnly(!persistent))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(stored.sidebarCollapsed ?? window.innerWidth < 900);
   const [sidebarWidth, setSidebarWidth] = useState(storedWidths.sidebarWidth || 232);
@@ -551,6 +563,7 @@ export function Workbench() {
           setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection });
         }}
         importing={data.importing}
+        memoryOnly={memoryOnly}
         loading={data.loading || folderTree.loading}
         activePage={page}
         onOpenPage={(next) => {

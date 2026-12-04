@@ -1,8 +1,9 @@
 /* Notebooks: Python cells over the workspace tables, run in the browser.
  *
- * The side rail holds the notebook list, templates, the tables you can load,
- * packages and a variable inspector. Saved notebooks autosave; a new one is
- * saved the first time you press Save. */
+ * One toolbar row: buttons that open a side panel (notebook list, templates,
+ * tables, packages, variables, run history; all closed at first), the name,
+ * and the run and save actions. Saved notebooks autosave; a new one is saved
+ * the first time you press Save. */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -23,7 +24,6 @@ import {
   LayoutTemplate,
   ListTree,
   MessageSquare,
-  NotebookPen,
   Play,
   Plus,
   RefreshCw,
@@ -40,7 +40,7 @@ import { Markdown } from "../shared/Markdown.jsx";
 import { createKernel, sanitizeHtml } from "./kernel.js";
 import { fromIpynb, newCellId, toIpynb } from "./ipynb.js";
 import { TEMPLATES, TEMPLATE_CATEGORIES, fillTemplate, welcomeCells } from "./templates.js";
-import { IconButton, Kbd, MOD_KEY, Spinner, useConfirm } from "../workbench/primitives.jsx";
+import { IconButton, MOD_KEY, Spinner, useConfirm } from "../workbench/primitives.jsx";
 import { t } from "../i18n/index.js";
 
 const PRELOADED = ["pandas", "numpy", "matplotlib", "micropip"];
@@ -72,7 +72,8 @@ export function NotebookWorkspace({
   const [activeCell, setActiveCell] = useState(null);
   const [editing, setEditing] = useState({});
   // The side panel overlays the cells on a phone, so it starts closed there.
-  const [panel, setPanel] = useState(() => (window.innerWidth >= 860 ? "templates" : null));
+  // Side panels start closed so the cells get the whole width; the toolbar opens one at a time.
+  const [panel, setPanel] = useState(null);
   const [runs, setRuns] = useState(() => loadRuns(workspaceId));
   const [kernelStatus, setKernelStatus] = useState({ status: "idle", detail: "" });
   const [runningAll, setRunningAll] = useState(false);
@@ -333,17 +334,58 @@ export function NotebookWorkspace({
   });
 
   const ready = kernelStatus.status === "ready";
+  const togglePanel = (name) => setPanel((current) => (current === name ? null : name));
   return (
     <div className="wb-notebook">
-      <nav className="wb-nb-rail" aria-label={t("Notebook tools")}>
-        <IconButton icon={ListTree} label={t("Notebooks")} active={panel === "notebooks"} onClick={() => setPanel(panel === "notebooks" ? null : "notebooks")} />
-        <IconButton icon={LayoutTemplate} label={t("Templates")} active={panel === "templates"} onClick={() => setPanel(panel === "templates" ? null : "templates")} />
-        <IconButton icon={Database} label={t("Tables")} active={panel === "tables"} onClick={() => setPanel(panel === "tables" ? null : "tables")} />
-        <IconButton icon={Box} label={t("Packages")} active={panel === "packages"} onClick={() => setPanel(panel === "packages" ? null : "packages")} />
-        <IconButton icon={Variable} label={t("Variables")} active={panel === "variables"} onClick={() => setPanel(panel === "variables" ? null : "variables")} />
-        <IconButton icon={History} label={t("Run history")} active={panel === "history"} onClick={() => setPanel(panel === "history" ? null : "history")} />
-      </nav>
+      <section className="wb-nb-main">
+        <header className="wb-nb-toolbar">
+          <div className="wb-nb-tools" role="toolbar" aria-label={t("Notebook tools")}>
+            <IconButton icon={ListTree} label={t("Notebooks")} active={panel === "notebooks"} onClick={() => togglePanel("notebooks")} />
+            <IconButton icon={LayoutTemplate} label={t("Templates")} active={panel === "templates"} onClick={() => togglePanel("templates")} />
+            <IconButton icon={Database} label={t("Tables")} active={panel === "tables"} onClick={() => togglePanel("tables")} />
+            <IconButton icon={Box} label={t("Packages")} active={panel === "packages"} onClick={() => togglePanel("packages")} />
+            <IconButton icon={Variable} label={t("Variables")} active={panel === "variables"} onClick={() => togglePanel("variables")} />
+            <IconButton icon={History} label={t("Run history")} active={panel === "history"} onClick={() => togglePanel("history")} />
+          </div>
+          <span className="wb-nb-divider" aria-hidden="true" />
+          <input
+            className="wb-nb-title"
+            value={notebook.name}
+            onChange={(event) => {
+              setNotebook((current) => ({ ...current, name: event.target.value }));
+              setDirty(true);
+            }}
+            aria-label={t("Notebook name")}
+          />
+          {dirty ? (
+            <span className="wb-unsaved"><AlertCircle size={12} /> {notebook.id ? t("Saving…") : t("Unsaved")}</span>
+          ) : (
+            <span className="wb-saved"><CheckCircle2 size={12} />{" "}{t("Saved")}</span>
+          )}
+          <span className="wb-pane-spacer" />
+          <button type="button" className="wb-text-button" onClick={runAll} disabled={!ready || runningAll} title={`${MOD_KEY} ⇧ ↵`}>
+            {runningAll ? <Spinner size={13} /> : <Play size={14} />}{" "}{t("Run all")}
+          </button>
+          <IconButton icon={Eraser} label={t("Clear outputs")} onClick={clearOutputs} />
+          <IconButton icon={RotateCcw} label={t("Restart Python")} onClick={() => { counter.current = 0; kernelRef.current?.restart(); }} />
+          <IconButton icon={Download} label={t("Export as .ipynb")} onClick={() => saveBlob(new Blob([toIpynb(notebook.name, cells)], { type: "application/json" }), `${notebook.name || "notebook"}.ipynb`)} />
+          <button type="button" className="primary-button small" onClick={() => save()} disabled={saving}>
+            {saving ? <Spinner size={13} /> : <Save size={13} />}{" "}{t("Save")}</button>
+          <KernelBadge status={kernelStatus} />
+        </header>
 
+        {kernelStatus.status === "error" ? (
+          <div className="wb-nb-banner error">
+            <AlertCircle size={14} />
+            <span>{t("Python could not start:")}{" "}{t(kernelStatus.detail)}{" "}{t("Check the internet connection (the first start downloads Python), or reload the page.")}</span>
+            <button type="button" className="wb-link" onClick={() => kernelRef.current?.restart()}>{t("Retry")}</button>
+          </div>
+        ) : null}
+        {kernelStatus.status === "loading" ? (
+          <div className="wb-nb-banner"><Spinner size={13} label={`${t(kernelStatus.detail || "Starting Python")}… ${t("(first start downloads about 30 MB)")}`} /></div>
+        ) : null}
+
+      <div className="wb-nb-body">
       {panel ? (
         <aside className="wb-nb-panel">
           {panel === "notebooks" ? (
@@ -384,46 +426,6 @@ export function NotebookWorkspace({
         </aside>
       ) : null}
 
-      <section className="wb-nb-main">
-        <header className="wb-nb-toolbar">
-          <NotebookPen size={15} />
-          <input
-            className="wb-nb-title"
-            value={notebook.name}
-            onChange={(event) => {
-              setNotebook((current) => ({ ...current, name: event.target.value }));
-              setDirty(true);
-            }}
-            aria-label={t("Notebook name")}
-          />
-          {dirty ? (
-            <span className="wb-unsaved"><AlertCircle size={12} /> {notebook.id ? t("Saving…") : t("Unsaved")}</span>
-          ) : (
-            <span className="wb-saved"><CheckCircle2 size={12} />{" "}{t("Saved")}</span>
-          )}
-          <span className="wb-pane-spacer" />
-          <button type="button" className="wb-text-button" onClick={() => insertCell("code", activeCell)}><Plus size={14} />{" "}{t("Code")}</button>
-          <button type="button" className="wb-text-button" onClick={() => insertCell("markdown", activeCell)}><Plus size={14} />{" "}{t("Text")}</button>
-          <button type="button" className="wb-text-button" onClick={runAll} disabled={!ready || runningAll}>
-            {runningAll ? <Spinner size={13} /> : <Play size={14} />}{" "}{t("Run all")}{" "}<Kbd>{MOD_KEY} ⇧ ↵</Kbd>
-          </button>
-          <IconButton icon={Eraser} label={t("Clear outputs")} onClick={clearOutputs} />
-          <IconButton icon={RotateCcw} label={t("Restart Python")} onClick={() => { counter.current = 0; kernelRef.current?.restart(); }} />
-          <IconButton icon={Download} label={t("Export as .ipynb")} onClick={() => saveBlob(new Blob([toIpynb(notebook.name, cells)], { type: "application/json" }), `${notebook.name || "notebook"}.ipynb`)} />
-          <button type="button" className="primary-button small" onClick={() => save()} disabled={saving}>
-            {saving ? <Spinner size={13} /> : <Save size={13} />}{" "}{t("Save")}</button>
-          <KernelBadge status={kernelStatus} />
-        </header>
-
-        {kernelStatus.status === "error" ? (
-          <div className="wb-nb-banner error">
-            <AlertCircle size={14} />{" "}{t("Python could not start:")}{" "}{t(kernelStatus.detail)}{t(". Notebooks need internet access to download Python the first time.")}<button type="button" className="wb-link" onClick={() => kernelRef.current?.restart()}>{t("Retry")}</button>
-          </div>
-        ) : null}
-        {kernelStatus.status === "loading" ? (
-          <div className="wb-nb-banner"><Spinner size={13} label={`${kernelStatus.detail || t("Starting Python")}… (first start downloads about 30 MB)`} /></div>
-        ) : null}
-
         <div className="wb-nb-cells">
           {cells.map((cell, index) => (
             <NotebookCell
@@ -450,6 +452,7 @@ export function NotebookWorkspace({
             <button type="button" onClick={() => insertCell("markdown")}><Type size={13} />{" "}{t("Text cell")}</button>
           </div>
         </div>
+      </div>
       </section>
       {confirm.element}
     </div>
@@ -539,7 +542,7 @@ function CellOutput({ output }) {
 }
 
 function KernelBadge({ status }) {
-  const label = { idle: "Python idle", loading: "Starting…", ready: status.detail || "Python ready", error: "Python error" }[status.status];
+  const label = { idle: t("Python idle"), loading: t("Starting…"), ready: status.detail || t("Python ready"), error: t("Python error") }[status.status];
   return (
     <span className={`wb-kernel ${status.status}`} title={t(status.detail)}>
       <i /> {label}

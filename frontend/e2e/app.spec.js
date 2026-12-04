@@ -178,6 +178,36 @@ test("every view is reachable for the selected table and none of them overflow",
   expect(runtimeErrors).toEqual([]);
 });
 
+test("the notebook opens with its side panels closed and one toolbar row to open them", async ({ page }) => {
+  await installMockApi(page);
+  await page.goto("/");
+  await importSample(page);
+
+  await page.getByRole("tab", { name: "Notebook", exact: true }).click();
+  const tools = page.getByRole("toolbar", { name: "Notebook tools" });
+  await expect(tools).toBeVisible();
+  await expect(page.locator(".wb-nb-panel")).toHaveCount(0);
+
+  await tools.getByRole("button", { name: "Templates" }).click();
+  await expect(page.locator(".wb-nb-panel")).toContainText("First look at a table");
+  await tools.getByRole("button", { name: "Templates" }).click();
+  await expect(page.locator(".wb-nb-panel")).toHaveCount(0);
+});
+
+test("a second tab says its tables are not saved while another tab holds the database", async ({ page, context }) => {
+  await installMockApi(page);
+  await page.goto("/");
+  await page.locator(".wb-sidebar").waitFor();
+  await expect(page.getByText(/Not saved in this tab/)).toHaveCount(0);
+
+  const second = await context.newPage();
+  await installMockApi(second);
+  await second.goto("/");
+  await ensureSidebar(second);
+  await expect(second.getByText(/Not saved in this tab/)).toBeVisible({ timeout: 20_000 });
+  await second.close();
+});
+
 test("the SQL view runs queries in the browser, charts them and offers tips", async ({ page }) => {
   await installMockApi(page);
   await page.goto("/");

@@ -577,6 +577,29 @@ body.is-resizing-y * {
   background: var(--fd-accent-subtle);
 }
 
+/* Tables are kept in memory only (another tab holds the database file). */
+.wb-storage-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--fd-hair);
+  background: var(--fd-warning-subtle, rgba(251, 191, 36, 0.1));
+  color: var(--fd-warning, #fbbf24);
+  font-size: var(--fd-text-xs, 12px);
+  line-height: 1.4;
+}
+
+.wb-storage-warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.wb-storage-warning .wb-link {
+  padding: 0;
+  font-size: inherit;
+}
+
 .wb-tree {
   flex: 1;
   overflow: auto;
@@ -2784,16 +2807,26 @@ body.is-resizing-y * {
   display: flex;
 }
 
-.wb-nb-rail {
+/* Panel toggles at the start of the notebook toolbar. */
+.wb-nb-tools {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  flex: none;
-  width: 46px;
-  padding: 10px 0;
-  border-right: 1px solid var(--fd-hair);
-  background: var(--fd-bg-page);
+  gap: 2px;
+}
+
+.wb-nb-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 6px;
+  background: var(--fd-hair);
+}
+
+/* Below the toolbar: the open side panel (if any) beside the cells. */
+.wb-nb-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 
 .wb-nb-panel {
@@ -2987,10 +3020,6 @@ body.is-resizing-y * {
   padding: 6px 12px;
   border-bottom: 1px solid var(--fd-hair);
   background: var(--fd-bg-page);
-}
-
-.wb-nb-toolbar > svg {
-  color: var(--fd-accent);
 }
 
 .wb-nb-title {
@@ -3911,7 +3940,8 @@ body.is-resizing-y * {
   }
 
   .wb-nb-panel {
-    left: 46px;
+    left: 0;
+    width: min(300px, 88vw);
   }
 
   .wb-sql-history {
