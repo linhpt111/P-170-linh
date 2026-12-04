@@ -17,7 +17,7 @@ GET & \code{/ai/providers} & Các nhà cung cấp, mô hình gợi ý, máy ch�
 POST & \code{/ai/chat} & Chuyển tiếp hội thoại tới nhà cung cấp; trả về luồng SSE gồm các sự kiện \code{delta} rồi \code{done} \\ \hline
 \multicolumn{3}{|l|}{\textit{Tệp từ xa}} \\ \hline
 POST & \code{/remote/fetch} & Tải tệp từ URL, S3, GCS, HuggingFace, Google Sheets; trả tệp kèm tiêu đề \code{X-File-Name}, \code{X-Source-Label}, \code{X-Source-Meta} \\ \hline
-\multicolumn{3}{|l|}{\textit{Kết nối PostgreSQL}} \\ \hline
+\multicolumn{3}{|l|}{\textit{Kết nối cơ sở dữ liệu (PostgreSQL, MySQL, MariaDB)}} \\ \hline
 GET & \code{/connections} & Danh sách kết nối đã lưu \\ \hline
 GET & \code{/connections/capabilities} & Máy chủ có lưu được mật khẩu (đã cấu hình khoá mã hoá) không \\ \hline
 POST & \code{/connections} & Kiểm tra (kể cả quyền chỉ đọc) rồi lưu kết nối \\ \hline

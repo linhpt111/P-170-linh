@@ -6,9 +6,9 @@
 lượng, truy vấn, lập trình và hỏi đáp dữ liệu vào một màn hình, trong khi dữ liệu không rời khỏi máy người dùng.
 
 \textbf{Về những gì đã làm}, toàn bộ việc xử lí dữ liệu nằm trong trình duyệt: DuckDB-WASM giữ các bảng trong OPFS,
-Pyodide chạy Python, WebLLM chạy mô hình ngôn ngữ; máy chủ chỉ còn là cầu nối nhỏ cho tải tệp từ xa, PostgreSQL và mô hình
+Pyodide chạy Python, WebLLM chạy mô hình ngôn ngữ; máy chủ chỉ còn là cầu nối nhỏ cho tải tệp từ xa, cơ sở dữ liệu (PostgreSQL, MySQL, MariaDB) và mô hình
 dịch vụ. Hệ thống nhập được tệp CSV, JSON, Parquet, Excel, thư mục, địa chỉ web, S3, Google Cloud Storage, HuggingFace,
-Google Sheets, MotherDuck và PostgreSQL; xem theo trang, làm sạch theo cột, xem hai bảng cạnh nhau; chấm điểm sức khoẻ dữ
+Google Sheets, MotherDuck, PostgreSQL, MySQL và MariaDB; xem theo trang, làm sạch theo cột, xem hai bảng cạnh nhau; chấm điểm sức khoẻ dữ
 liệu bằng Inspector; chạy SQL có biểu đồ và gợi ý tối ưu; chạy sổ tay Python; và trả lời câu hỏi bằng SQL đã chạy, với mô
 hình chỉ thấy lược đồ và chỉ được chạy câu lệnh đọc. Giao diện song ngữ Anh -- Việt (mặc định tiếng Anh), có nền tối và sáng, dùng được trên điện thoại.
 
@@ -18,8 +18,8 @@ nhập tệp nhanh hơn 1,7 lần, và mã máy chủ giảm từ khoảng 4.900
 
 \textbf{Về hiệu quả và chất lượng}, với bảng một triệu dòng xử lí hoàn toàn trong trình duyệt, tệp 55 MB được nhập trong
 1,14 giây, mỗi trang khoảng 10 ms, gom nhóm 70 ms, Inspector 4 giây, đều đạt yêu cầu; Inspector phát hiện đủ và đúng các
-lỗi chèn cố ý với điểm số khớp tính toán lí thuyết. Hệ thống có 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ và 18 kịch
-bản đầu-cuối trên hai kích thước màn hình, đều đạt; mọi hành vi tấn công được thử đều bị chặn.
+lỗi chèn cố ý với điểm số khớp tính toán lí thuyết. Hệ thống có 23 ca kiểm thử máy chủ, 33 ca tích hợp với PostgreSQL, MySQL,
+MariaDB thật, 7 ca kiểm thử động cơ và 20 kịch bản đầu-cuối trên hai kích thước màn hình, đều đạt; mọi hành vi tấn công được thử đều bị chặn.
 
 \textbf{Về so sánh với các hệ thống tương tự}, trên cùng máy và cùng dữ liệu, VDAgent nhanh hơn pandas chạy trong trình
 duyệt ở mọi thao tác (sắp xếp 13,6 lần, tìm kiếm 6,3 lần, gom nhóm 3,4 lần) và nhanh hơn cả pandas bản gốc ở thao tác
@@ -41,8 +41,9 @@ API; đường đi và tính riêng tư của trợ lý mới được kiểm ch
 viết sai với câu hỏi phức tạp.
 \item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ; dữ liệu nằm trong
 OPFS của một trình duyệt nên chưa đồng bộ giữa các máy.
-\item \textbf{Phạm vi kiểm thử và nguồn dữ liệu}: chỉ hỗ trợ PostgreSQL; kiểm tra quyền chỉ đọc và nhập từ MotherDuck chưa
-được kiểm thử với dịch vụ thật; chưa sửa được trực tiếp từng ô.
+\item \textbf{Phạm vi nguồn dữ liệu}: hỗ trợ PostgreSQL, MySQL, MariaDB nhưng chưa có SQL Server hay kho dữ liệu đám mây;
+MySQL, MariaDB mới đăng nhập bằng mật khẩu; nhập từ MotherDuck chưa được kiểm thử với dịch vụ thật; chưa sửa được trực
+tiếp từng ô.
 \end{itemize}
 
 \section{Hướng phát triển}
@@ -52,9 +53,9 @@ OPFS của một trình duyệt nên chưa đồng bộ giữa các máy.
 thi theo cách của Spider và BIRD với các mô hình WebLLM, Ollama và mô hình dịch vụ.
 \item \textbf{DuckDB-WASM đa luồng}: trang đã được cách ly nguồn gốc chéo, điều kiện để dùng bản có luồng và tăng tốc tìm
 kiếm, Inspector trên bảng lớn.
-\item \textbf{Kiểm thử với dịch vụ thật}: PostgreSQL trong Docker với tài khoản chỉ đọc và tài khoản có quyền ghi; tài
-khoản thử nghiệm MotherDuck.
-\item \textbf{Đồng bộ, chia sẻ và mở rộng}: đăng nhập tuỳ chọn để sao lưu danh mục; thêm MySQL, SQL Server; sửa trong ô;
+\item \textbf{Kiểm thử với dịch vụ thật}: đưa bộ kiểm thử tích hợp cơ sở dữ liệu (đang chạy bằng Docker) vào quy trình
+tích hợp liên tục; tài khoản thử nghiệm MotherDuck.
+\item \textbf{Đồng bộ, chia sẻ và mở rộng}: đăng nhập tuỳ chọn để sao lưu danh mục; thêm SQL Server và kho dữ liệu đám mây; sửa trong ô;
 phát hiện khoá ứng viên, phụ thuộc hàm theo phân loại của Abedjan và cộng sự~\cite{abedjan2015}.
 \end{enumerate}
 

@@ -1,12 +1,19 @@
-"""Schemas for saved PostgreSQL connections."""
+"""Schemas for saved database connections (PostgreSQL, MySQL, MariaDB)."""
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+DATABASE_TYPES = ("postgresql", "mysql", "mariadb")
+DEFAULT_PORTS = {"postgresql": 5432, "mysql": 3306, "mariadb": 3306}
 
 
 class DatabaseConnectionConfig(BaseModel):
-    type: str = Field(default="postgresql", pattern="^postgresql$", description="Database type (PostgreSQL)")
+    type: str = Field(
+        default="postgresql",
+        pattern="^(postgresql|mysql|mariadb)$",
+        description="Database type: postgresql, mysql or mariadb",
+    )
     host: str = Field(..., description="Database host or server")
     database: str = Field(
         default="",
@@ -26,10 +33,23 @@ class DatabaseConnectionConfig(BaseModel):
         default=None,
         description="Path to GCP service account JSON for Cloud SQL IAM auth",
     )
-    ssl_mode: str | None = Field(default=None, description="PostgreSQL SSL mode")
+    ssl_mode: str | None = Field(
+        default=None,
+        description="TLS mode: disable, require, verify-ca or verify-full (PostgreSQL also takes its other sslmode values)",
+    )
     ssl_cert_path: str | None = Field(default=None, description="Client certificate path")
     ssl_key_path: str | None = Field(default=None, description="Client private key path")
     ssl_root_cert_path: str | None = Field(default=None, description="Root CA certificate path")
+
+    @model_validator(mode="after")
+    def _per_type_defaults(self) -> DatabaseConnectionConfig:
+        # The port follows the type unless one was given.
+        if "port" not in self.model_fields_set:
+            self.port = DEFAULT_PORTS[self.type]
+        # Cloud token and certificate sign-in are wired for PostgreSQL only.
+        if self.type != "postgresql" and self.auth_type != "username_password":
+            raise ValueError("MySQL and MariaDB connections sign in with a username and password.")
+        return self
 
 
 class DatabaseConnectionStatus(BaseModel):

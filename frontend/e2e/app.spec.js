@@ -384,3 +384,38 @@ test("a saved connection under Remote Sources can be removed from its menu", asy
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(row).toHaveCount(0);
 });
+
+test("a table is imported from a saved connection under Remote Sources", async ({ page }) => {
+  await installMockApi(page, { connections: [savedConnection] });
+  await page.goto("/");
+  await ensureSidebar(page);
+
+  await page.locator(".wb-tree-row.folder", { hasText: "Remote Sources" }).click();
+  await page.locator(".wb-tree-row.item", { hasText: "Warehouse" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import data" });
+  await expect(dialog.getByRole("combobox", { name: "Connection" })).toContainText("Warehouse — PostgreSQL");
+  await dialog.getByRole("button", { name: /Browse tables/ }).click();
+  await dialog.getByRole("option", { name: /public\.\s*scores/ }).click();
+  await dialog.locator(".wb-import-actions").getByRole("button", { name: /^Import/ }).click();
+  await expect(page.locator(".wb-grid tbody tr")).toHaveCount(4, { timeout: 30_000 });
+});
+
+test("a new connection takes the default port of the database type", async ({ page }) => {
+  await installMockApi(page);
+  await page.goto("/");
+  await ensureSidebar(page);
+  await page.getByRole("button", { name: "Import from cloud or database" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Import data" });
+  await dialog.getByRole("button", { name: /^Database/ }).click();
+
+  const type = dialog.getByRole("combobox", { name: "Database type" });
+  const port = dialog.getByLabel("Port", { exact: true });
+  await expect(port).toHaveValue("5432");
+  await type.selectOption({ label: "MySQL" });
+  await expect(port).toHaveValue("3306");
+  await type.selectOption({ label: "MariaDB" });
+  await expect(port).toHaveValue("3306");
+  await port.fill("6033");
+  await type.selectOption({ label: "PostgreSQL" });
+  await expect(port).toHaveValue("6033");
+});

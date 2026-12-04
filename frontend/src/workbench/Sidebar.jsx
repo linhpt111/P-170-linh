@@ -39,6 +39,7 @@ import {
   Sun,
   Table2,
 } from "lucide-react";
+import { databaseLabel } from "../services/api.js";
 import { formatBytes, formatCount } from "./useDataTree.js";
 import { IconButton, Spinner, useContextMenu } from "./primitives.jsx";
 import { Modal } from "../shared/ui.jsx";
@@ -237,11 +238,11 @@ export function Sidebar({
                   className="wb-tree-row item"
                   onClick={() => onOpenConnection(connection)}
                   onContextMenu={(event) => menus.openAt(event, connectionMenu(connection), connection.name)}
-                  title={`${connection.type} · ${connection.host}/${connection.database}`}
+                  title={`${databaseLabel(connection.type)} · ${connection.host}/${connection.database}`}
                 >
                   <Database size={14} />
                   <span className="wb-tree-label">{connection.name}</span>
-                  <span className="wb-tree-meta">{connection.type}</span>
+                  <span className="wb-tree-meta">{databaseLabel(connection.type)}</span>
                   <button
                     type="button"
                     className="wb-tree-more"

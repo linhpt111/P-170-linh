@@ -19,9 +19,10 @@ gồm ứng dụng React trong \code{frontend/} (khoảng 10.400 dòng JavaScrip
  & WebLLM & 0.2.88 & Mô hình mở chạy bằng WebGPU \\ \cline{2-4}
  & CodeMirror 6, Recharts & 4.25, 2.15 & Trình soạn mã; biểu đồ \\ \cline{2-4}
  & Vite & 6.4 & Phát triển và đóng gói \\ \hline
-\multirow{3}{*}{Máy chủ} & Python, FastAPI, Pydantic & 3.13, 0.165, 2.14 & Khung API, kiểm tra dữ liệu \\ \cline{2-4}
+\multirow{4}{*}{Máy chủ} & Python, FastAPI, Pydantic & 3.13, 0.165, 2.14 & Khung API, kiểm tra dữ liệu \\ \cline{2-4}
  & httpx & 0.29 & Gọi mô hình dịch vụ có streaming \\ \cline{2-4}
- & SQLAlchemy, psycopg2, cryptography & 2.1, 2.9, 50.0 & Đọc PostgreSQL; mã hoá Fernet \\ \hline
+ & SQLAlchemy, psycopg2, PyMySQL & 2.1, 2.9, 1.2 & Đọc PostgreSQL, MySQL, MariaDB \\ \cline{2-4}
+ & cryptography & 50.0 & Mã hoá mật khẩu bằng Fernet \\ \hline
 Kiểm thử & pytest, Playwright, Ruff & 9.2, 1.62, 0.17 & Kiểm thử máy chủ, đầu-cuối; kiểm tra tĩnh \\ \hline
 \end{tabular}
 \label{tab:stack}
@@ -141,6 +142,14 @@ Với PostgreSQL, mỗi khi một kết nối mới được mở, máy chủ h�
 \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{TRUNCATE} trên bảng nào không (qua \code{has\_table\_privilege} và các
 hàm tương tự); nếu có, kết nối bị từ chối. Phiên còn được đặt \code{default\_transaction\_read\_only = on} và
 \code{statement\_timeout = 60000} làm lớp bảo vệ thứ hai và thứ ba.
+
+MySQL và MariaDB dùng chung trình điều khiển PyMySQL. Vì hai hệ này không có các hàm kiểm tra quyền như PostgreSQL, máy
+chủ đọc kết quả \code{SHOW GRANTS} của tài khoản, kể cả quyền nhận qua role (MySQL: \code{SHOW GRANTS ... USING};
+MariaDB: \code{SHOW GRANTS FOR} từng role), và coi mọi quyền ngoài một danh sách chỉ đọc (\code{SELECT}, \code{SHOW VIEW},
+\code{USAGE}\dots) là quyền ghi; quyền không nhận ra, hay role không đọc được quyền, cũng bị từ chối. Phiên được đặt
+\code{SET SESSION TRANSACTION READ ONLY} cùng giới hạn thời gian (\code{max\_execution\_time} với MySQL,
+\code{max\_statement\_time} với MariaDB). Những gì khác nhau giữa ba hệ (kiểm tra quyền, khoá phiên, câu lệnh liệt kê
+bảng, dấu ngoặc tên, tên kiểu dữ liệu) được gom trong mô-đun \code{dialects}, nên phần còn lại của máy chủ không đổi.
 
 Mọi nhà cung cấp mô hình dịch vụ đều có giao diện tương thích chat-completions của OpenAI, nên một hàm chuyển tiếp duy
 nhất phục vụ tất cả (Mã nguồn~\ref{lst:relay}). Máy chủ mở kết nối tới nhà cung cấp với \code{stream: true} và kiểm tra mã
@@ -333,7 +342,7 @@ lịch sử chạy đang mở bên trái.
 \end{figure}
 
 Trang cài đặt gồm trợ lý AI (nhà cung cấp, mô hình, khoá API; với WebLLM có danh sách mô hình kèm dung lượng, trạng thái
-WebGPU và nút tải trước), giao diện (ngôn ngữ, nền tối hoặc sáng, màu nhấn, cỡ trang), danh sách kết nối PostgreSQL và địa chỉ máy chủ.
+WebGPU và nút tải trước), giao diện (ngôn ngữ, nền tối hoặc sáng, màu nhấn, cỡ trang), danh sách kết nối cơ sở dữ liệu và địa chỉ máy chủ.
 Hình~\ref{fig:ui-mobile} là giao diện trên điện thoại, nơi thanh bên tự thu gọn để nhường chỗ cho dữ liệu.
 
 \begin{figure}[htbp]{Giao diện trên màn hình điện thoại (rộng 390 điểm ảnh)}

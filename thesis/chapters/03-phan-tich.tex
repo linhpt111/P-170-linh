@@ -10,7 +10,7 @@ của mình và cần kết quả nhanh để tiếp tục đặt câu hỏi.
 
 Hệ thống có một tác nhân người là \textbf{người phân tích}, và các tác nhân hệ thống: \textbf{mô hình ngôn ngữ} (WebLLM
 trong trình duyệt, Ollama trên máy, hoặc mô hình dịch vụ qua máy chủ cầu nối), \textbf{nguồn dữ liệu web} (web công khai,
-S3, Google Cloud Storage, HuggingFace, Google Sheets), \textbf{CSDL PostgreSQL} (tài khoản chỉ đọc), \textbf{MotherDuck}
+S3, Google Cloud Storage, HuggingFace, Google Sheets), \textbf{CSDL PostgreSQL, MySQL, MariaDB} (tài khoản chỉ đọc), \textbf{MotherDuck}
 (gọi trực tiếp từ trình duyệt) và \textbf{CDN} (cung cấp Pyodide và trọng số mô hình mở ở lần dùng đầu).
 
 \section{Ca sử dụng}
@@ -59,7 +59,7 @@ liệu, truy vấn và lập trình, trợ lý, tổ chức -- cấu hình.
 
   \node[box, font=\footnotesize] (llm) at (12.4,-6.4) {Mô hình\\ngôn ngữ};
   \node[box, font=\footnotesize] (web) at (12.4,-0.8) {Nguồn web,\\MotherDuck};
-  \node[box, font=\footnotesize] (db) at (12.4,-2.2) {CSDL\\PostgreSQL};
+  \node[box, font=\footnotesize] (db) at (12.4,-2.2) {PostgreSQL,\\MySQL, MariaDB};
   \node[box, font=\footnotesize] (cdn) at (12.4,-8.0) {CDN Pyodide,\\mô hình mở};
   \draw (u2.east) -- (web.west);
   \draw (u3.east) -- (db.west);
@@ -98,7 +98,7 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 \small
 \begin{tabular}{|L{3.0cm}|L{12.1cm}|}
 \hline
-\textbf{Tác nhân} & Người phân tích, CSDL PostgreSQL (khi truy vấn trực tiếp) \\ \hline
+\textbf{Tác nhân} & Người phân tích, CSDL nguồn (khi truy vấn trực tiếp) \\ \hline
 \textbf{Tiền điều kiện} & Ứng dụng đã mở. \\ \hline
 \textbf{Luồng chính} &
 1. Người dùng soạn SQL, có gợi ý tên bảng, cột và tô màu cú pháp. \newline
@@ -108,7 +108,7 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 5. Nếu câu lệnh tạo, xoá hoặc sửa bảng, cây thư mục được làm mới. \\ \hline
 \textbf{Luồng thay thế} &
 1a. Người dùng mở ``Tips'': hệ thống gợi ý cách làm nhẹ truy vấn; gợi ý thêm \code{LIMIT} áp dụng được bằng một nút. \newline
-2a. Người dùng chọn chạy trên một kết nối PostgreSQL: câu lệnh chạy trong phiên chỉ đọc trên nguồn, trả về tối đa 1.000 dòng. \newline
+2a. Người dùng chọn chạy trên một kết nối PostgreSQL, MySQL hoặc MariaDB: câu lệnh chạy trong phiên chỉ đọc trên nguồn, trả về tối đa 1.000 dòng. \newline
 3a. Lỗi cú pháp hoặc thực thi: hiển thị thông báo lỗi của DuckDB, kèm nút nhờ trợ lý giải thích. \\ \hline
 \textbf{Hậu điều kiện} & Kết quả hiển thị; lịch sử truy vấn được cập nhật. \\ \hline
 \end{tabular}
@@ -149,7 +149,7 @@ Bảng~\ref{tab:fr} tổng hợp các yêu cầu chức năng, gắn với các 
 \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Ca sử dụng} \\ \hline
 FR01 & Nhập tệp CSV, TSV, JSON, NDJSON, Parquet, XLSX, dạng nén gzip; nhập cả thư mục & UC01 \\ \hline
 FR02 & Nhập từ địa chỉ web, S3, GCS, HuggingFace, Google Sheets, MotherDuck & UC02 \\ \hline
-FR03 & Nhập bảng hoặc kết quả truy vấn từ PostgreSQL; truy vấn trực tiếp ở chế độ chỉ đọc & UC03, UC06 \\ \hline
+FR03 & Nhập bảng hoặc kết quả truy vấn từ PostgreSQL, MySQL, MariaDB; truy vấn trực tiếp ở chế độ chỉ đọc & UC03, UC06 \\ \hline
 FR04 & Nhập bộ dữ liệu mẫu đi kèm & UC01 \\ \hline
 FR05 & Xem trước theo trang, sắp xếp, tìm kiếm trên mọi cột; xem hai bảng cạnh nhau & UC04 \\ \hline
 FR06 & Thống kê đầu cột khi người dùng bật: phân bố nhỏ, số giá trị phân biệt, trung bình & UC04 \\ \hline
@@ -163,7 +163,7 @@ FR13 & Trợ lý trả lời dần bằng SQL đã chạy; chọn bảng ngữ c
 FR14 & Dùng được WebLLM, Ollama hoặc mô hình dịch vụ qua máy chủ & UC09 \\ \hline
 FR15 & Tạo, đổi tên, xoá thư mục; kéo thả mục giữa các thư mục & UC10 \\ \hline
 FR16 & Đổi tên, xoá bảng; tải bảng dạng CSV, Parquet, JSON, Excel & UC10 \\ \hline
-FR17 & Lưu, kiểm tra, xoá kết nối PostgreSQL; chỉ lưu mật khẩu khi đã mã hoá & UC11 \\ \hline
+FR17 & Lưu, kiểm tra, xoá kết nối PostgreSQL, MySQL, MariaDB; chỉ lưu mật khẩu khi đã mã hoá & UC11 \\ \hline
 FR18 & Cấu hình mô hình AI, ngôn ngữ giao diện (Anh, Việt; mặc định tiếng Anh), giao diện tối, sáng hoặc theo hệ thống, màu nhấn, địa chỉ máy chủ & UC12 \\ \hline
 FR19 & Phần giới thiệu ở lần mở đầu tiên & UC12 \\ \hline
 \end{tabular}
@@ -179,7 +179,7 @@ diện không bị đơ khi tính toán (DuckDB, Python, mô hình chạy trong 
 
 \textbf{An toàn và riêng tư}. NFR06: dữ liệu người dùng ở lại trong trình duyệt, máy chủ không có điểm cuối nhận bảng hay
 tệp. NFR07: tải từ xa chỉ từ địa chỉ IP công cộng, kiểm tra ở mọi bước chuyển hướng, giới hạn 300 MB và 60 giây. NFR08:
-PostgreSQL dùng tài khoản chỉ đọc; mật khẩu chỉ lưu khi đã mã hoá và không bao giờ trả về trình duyệt. NFR09: trợ lý chỉ
+nguồn PostgreSQL, MySQL, MariaDB dùng tài khoản chỉ đọc; mật khẩu chỉ lưu khi đã mã hoá và không bao giờ trả về trình duyệt. NFR09: trợ lý chỉ
 chạy câu lệnh đọc; mô hình chỉ nhận lược đồ, vòng sửa lỗi chỉ gửi câu lệnh và lỗi. NFR10: khoá API nằm trên máy chủ hoặc
 trong trình duyệt của chính người dùng; điểm cuối mô hình tuỳ ý bị tắt mặc định.
 

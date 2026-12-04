@@ -64,6 +64,28 @@ export async function installMockApi(page, { connections = [], preferences = nul
     state.requests.push(`${method} ${path}`);
 
     if (method === "GET" && path === "/connections") return json(state.connections);
+    // Like the server, a saved connection is only found under the user who saved it.
+    const owned = (id) => state.connections.some((item) => item.id === id) && url.searchParams.get("user_id") === "da_analyst";
+    const tablesMatch = path.match(/^\/connections\/([^/]+)\/tables$/);
+    if (method === "POST" && tablesMatch) {
+      if (!owned(tablesMatch[1])) return json({ detail: "Saved connection not found." }, 404);
+      return json({ source_type: "postgresql", database: "analytics", tables: [{ schema: "public", table: "scores" }] });
+    }
+    const extractMatch = path.match(/^\/connections\/([^/]+)\/extract$/);
+    if (method === "POST" && extractMatch) {
+      if (!owned(extractMatch[1])) return json({ detail: "Saved connection not found." }, 404);
+      return route.fulfill({
+        status: 200,
+        contentType: "text/csv",
+        headers: {
+          "X-File-Name": "scores.csv",
+          "X-Source-Label": encodeURIComponent("Warehouse · public.scores"),
+          "X-Source-Meta": encodeURIComponent(JSON.stringify({ connection_id: extractMatch[1] })),
+          "Access-Control-Expose-Headers": "X-File-Name, X-Source-Label, X-Source-Meta",
+        },
+        body: sampleCsv,
+      });
+    }
     if (method === "GET" && path === "/connections/capabilities") return json({ can_store_secrets: true });
     if (method === "DELETE" && path.startsWith("/connections/")) {
       const id = path.split("/")[2];

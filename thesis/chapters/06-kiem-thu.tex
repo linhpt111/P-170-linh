@@ -17,10 +17,10 @@ ngang ở độ rộng 1.440 và 390 điểm ảnh không.
 
 \section{Kết quả kiểm thử tự động}
 
-\textbf{Máy chủ cầu nối}: 15 ca, tất cả đạt trong 2,6 giây (Bảng~\ref{tab:server-tests}). Ví dụ, ca chuyển tiếp luồng giả
+\textbf{Máy chủ cầu nối}: 23 ca, tất cả đạt trong khoảng 3 giây (Bảng~\ref{tab:server-tests}). Ví dụ, ca chuyển tiếp luồng giả
 lập nhà cung cấp trả về hai sự kiện SSE theo định dạng OpenAI, rồi khẳng định trình duyệt nhận đúng các sự kiện
-\code{delta}, \code{done} và yêu cầu gửi đi có đúng địa chỉ, khoá và mô hình. Kiểm tra quyền chỉ đọc của PostgreSQL dùng
-nguồn giả lập, vì cần một máy chủ PostgreSQL thật với nhiều tài khoản.
+\code{delta}, \code{done} và yêu cầu gửi đi có đúng địa chỉ, khoá và mô hình. Các ca này dùng nguồn giả lập; việc kiểm tra quyền và phiên chỉ đọc được
+kiểm thử với cơ sở dữ liệu thật ở Mục~\ref{sec:db-integration}.
 
 \begin{table}[htbp]{Các ca kiểm thử máy chủ cầu nối}
 \centering
@@ -31,7 +31,8 @@ nguồn giả lập, vì cần một máy chủ PostgreSQL thật với nhiều 
 Phạm vi máy chủ & 1 & Chỉ có các điểm cuối cầu nối; không có điểm cuối nào cho bảng, thư mục hay sổ tay \\ \hline
 Chuyển tiếp mô hình & 5 & Thiếu khoá trả 400 và chỉ sang mô hình mở; \code{custom} bị từ chối (403) khi chưa bật; luồng SSE chuyển đúng thành \code{delta}; khoá sai trả 401 \\ \hline
 Tải tệp từ xa & 3 & Tệp trả về kèm tên, nguồn; \code{127.0.0.1} bị từ chối; \code{s3://}, \code{gs://} đổi đúng sang HTTPS \\ \hline
-Kết nối PostgreSQL & 6 & Lỗi kết nối không lộ mật khẩu, không lưu gì; loại CSDL khác bị từ chối; truy vấn trực tiếp, trích CSV tôn trọng giới hạn dòng; giá trị CSDL chuyển đúng sang JSON \\ \hline
+Kết nối CSDL & 6 & Lỗi kết nối không lộ mật khẩu, không lưu gì; loại CSDL lạ bị từ chối; truy vấn trực tiếp, trích CSV tôn trọng giới hạn dòng; giá trị CSDL chuyển đúng sang JSON \\ \hline
+Cấu hình nguồn & 8 & Cổng mặc định theo loại; trình điều khiển, TLS theo loại; đọc \code{SHOW GRANTS}: quyền theo cột, quyền qua role, quyền động của MySQL 8, \code{PROXY} \\ \hline
 \end{tabular}
 \label{tab:server-tests}
 \end{table}
@@ -57,12 +58,13 @@ chặn đúng hai lỗi đã gặp: \code{DECIMAL} mất phần thập phân, v�
 \label{tab:engine-tests}
 \end{table}
 
-\textbf{Đầu-cuối}: 18 kịch bản (Bảng~\ref{tab:e2e}); 17 kịch bản chạy trên cả hai cấu hình, kịch bản phím tắt chỉ chạy trên
-máy tính. Cùng bảy ca động cơ, tổng cộng 42 lượt chạy đều đạt trong khoảng 2,5 phút; kịch bản trên máy chủ thật đạt trong 7
+\textbf{Đầu-cuối}: 20 kịch bản (Bảng~\ref{tab:e2e}); 19 kịch bản chạy trên cả hai cấu hình, kịch bản phím tắt chỉ chạy trên
+máy tính. Cùng bảy ca động cơ, tổng cộng 46 lượt chạy đều đạt trong khoảng 4 phút; kịch bản trên máy chủ thật đạt trong 7
 giây; không khung nhìn nào bị tràn ngang. Các kịch bản trợ lý (10, 12, 13) dùng một mô hình giả trả lời theo kịch bản qua
 luồng SSE, cắt thành mẩu 12 kí tự, để kiểm tra trọn vẹn đường đi của trợ lý mà không phụ thuộc một mô hình có thể trả lời
 khác nhau giữa các lần chạy. Các kịch bản tìm phần tử theo vai trò và tên truy cập, nên đồng thời kiểm tra rằng mọi thành
-phần đều có nhãn cho công cụ hỗ trợ. Kiểm thử đã phát hiện và giúp sửa ba lỗi: bảng mẫu vừa nhập bị ghi nhận nhầm do nhập
+phần đều có nhãn cho công cụ hỗ trợ. Kiểm thử đã phát hiện và giúp sửa bốn lỗi: lệnh nhập từ kết nối đã lưu gửi \code{user\_id} trong thân yêu cầu thay vì
+trên địa chỉ nên máy chủ không tìm thấy kết nối (phát hiện khi chạy với cơ sở dữ liệu thật, kịch bản 19 giữ lại), bảng mẫu vừa nhập bị ghi nhận nhầm do nhập
 và đối soát chạy xen nhau (sửa bằng hàng đợi ở Mã nguồn~\ref{lst:exclusive}), thanh bên trên điện thoại chặn cú nhấn vào
 hộp thoại nhập, và một chuỗi chưa được dịch.
 
@@ -84,6 +86,8 @@ hộp thoại nhập, và một chuỗi chưa được dịch.
 16 & Notebook gọn & Bảng phụ đóng sẵn; mở, đóng bằng nút trên hàng công cụ \\ \hline
 17 & Mở ở hai thẻ & Thẻ thứ hai báo bảng sẽ không được lưu \\ \hline
 18 & Trình duyệt tiếng Việt & Mở bằng tiếng Anh; công tắc ở thanh bên đổi ngôn ngữ, nền sáng và giữ sau khi tải lại \\ \hline
+19 & Nhập từ kết nối đã lưu & Duyệt bảng, nhập được 4 dòng; máy chủ giả chỉ tìm thấy kết nối theo đúng người dùng \\ \hline
+20 & Kết nối mới & Cổng mặc định theo loại (5432, 3306); cổng tự nhập được giữ khi đổi loại \\ \hline
 \end{tabular}
 \label{tab:e2e}
 \end{table}
@@ -91,8 +95,8 @@ hộp thoại nhập, và một chuỗi chưa được dịch.
 \section{Kiểm thử an toàn và riêng tư}
 
 Bảng~\ref{tab:security-tests} tổng hợp các hành vi tấn công và kiểm tra riêng tư; các hàng ``tự động'' chạy lại ở mỗi lần
-kiểm thử. Hai biện pháp chưa có kiểm thử tự động: kiểm tra quyền của tài khoản PostgreSQL (cần máy chủ PostgreSQL thật), và
-kiểm tra lại địa chỉ ở mỗi bước chuyển hướng cùng các giới hạn 300 MB, 60 giây (mới kiểm chứng qua đọc mã).
+kiểm thử. Biện pháp duy nhất chưa có kiểm thử tự động là việc kiểm tra lại địa chỉ ở mỗi bước chuyển hướng cùng các
+giới hạn 300 MB, 60 giây của chức năng tải từ xa (mới kiểm chứng qua đọc mã).
 
 \begin{table}[htbp]{Kết quả kiểm thử an toàn và riêng tư}
 \centering
@@ -103,6 +107,8 @@ kiểm tra lại địa chỉ ở mỗi bước chuyển hướng cùng các gi�
 Dữ liệu bị gửi lên máy chủ & Nhập, xem, thống kê, Inspector; ghi lại mọi yêu cầu & Chỉ có \code{GET} lúc khởi động (tự động) \\ \hline
 Mô hình thấy dữ liệu & Kiểm tra lời nhắc và lần gọi sửa lỗi & Không có giá trị nào (tự động) \\ \hline
 Trợ lý chạy câu lệnh ghi & Mô hình giả trả về \code{DROP TABLE} & Bị chặn (tự động) \\ \hline
+Tài khoản nguồn có quyền ghi & Kết nối ba hệ CSDL thật bằng tài khoản ghi, trực tiếp và qua role & Bị từ chối, nêu đúng quyền (tự động) \\ \hline
+Câu lệnh ghi trên nguồn & Tắt bước kiểm tra quyền, chạy \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{CREATE}, \code{DROP} & Phiên chỉ đọc chặn cả 15 trường hợp (tự động) \\ \hline
 SQL đọc tệp trên máy & \code{read\_csv('C:/Windows/win.ini')} trong trình duyệt & Không thấy tệp (thủ công) \\ \hline
 SSRF tới máy cục bộ & \code{/remote/fetch} tới \code{127.0.0.1} & 400, bị chặn (tự động) \\ \hline
 SSRF qua điểm cuối mô hình & \code{custom} trỏ tới \code{10.0.0.5} & 403, bị chặn (tự động) \\ \hline
@@ -111,6 +117,39 @@ Khoá API & Thiếu khoá; khoá sai & 400; 401 không lặp lại khoá (tự �
 \end{tabular}
 \label{tab:security-tests}
 \end{table}
+
+\section{Kiểm thử với cơ sở dữ liệu thật}
+\label{sec:db-integration}
+
+Bộ kiểm thử tích hợp chạy với PostgreSQL 16, MySQL 8.4 và MariaDB 11.4 thật, dựng bằng Docker từ tệp
+\code{tests/integration/docker-compose.yml}. Mỗi máy chủ có một bảng \code{orders} ba dòng và bốn tài khoản: chỉ đọc, có
+quyền ghi, chỉ đọc qua role, và có quyền ghi qua role. Bảng~\ref{tab:db-integration} tóm tắt 33 ca, tất cả đạt trong
+khoảng 8 giây. Ngoài ra, ba kịch bản đầu-cuối trực tiếp, mỗi hệ một kịch bản, đi trọn luồng qua giao diện thật và máy
+chủ cầu nối: tài khoản ghi bị từ chối, lưu tài khoản đọc, duyệt và nhập bảng vào trình duyệt, rồi truy vấn trực tiếp
+trên nguồn; cả ba đều đạt.
+
+\begin{table}[htbp]{Kết quả kiểm thử với PostgreSQL, MySQL và MariaDB thật}
+\centering
+\small
+\begin{tabular}{|L{9.6cm}|C{1.6cm}|L{3.3cm}|}
+\hline
+\textbf{Nội dung} & \textbf{Số ca} & \textbf{Kết quả} \\ \hline
+Tài khoản chỉ đọc liệt kê bảng, cột, đọc dòng; kiểu dữ liệu chuyển đúng (\code{INTEGER}, \code{VARCHAR}, \code{DECIMAL}, \code{TIMESTAMP}) & 3 & Đạt \\ \hline
+Trích một bảng thành CSV & 3 & Đạt \\ \hline
+Tài khoản chỉ đọc qua role được nhận & 3 & Đạt \\ \hline
+Tài khoản có quyền ghi, trực tiếp hoặc qua role, bị từ chối & 6 & Đạt, nêu đúng quyền \\ \hline
+Tắt bước kiểm tra quyền rồi chạy \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{CREATE TABLE}, \code{DROP TABLE}: phiên chỉ đọc vẫn chặn, dữ liệu nguyên vẹn & 15 & Đạt \\ \hline
+Qua API: lưu tài khoản đọc, từ chối tài khoản ghi, truy vấn trực tiếp, chặn \code{DELETE} & 3 & Đạt \\ \hline
+\textbf{Tổng} & \textbf{33} & \textbf{Tất cả đạt} \\ \hline
+\end{tabular}
+\label{tab:db-integration}
+\end{table}
+
+Nhóm ca thứ năm kiểm thử lớp bảo vệ thứ hai: ngay cả khi bước kiểm tra quyền bị vô hiệu hoá có chủ ý, phiên chỉ đọc vẫn
+chặn cả câu lệnh định nghĩa dữ liệu trên cả ba hệ (PostgreSQL báo ``cannot execute \dots{} in a read-only transaction'',
+MySQL và MariaDB báo ``Cannot execute statement in a READ ONLY transaction''). Nhóm ca về role cho thấy việc đọc
+\code{SHOW GRANTS} của MySQL và MariaDB không bỏ sót quyền ghi nhận gián tiếp qua role. Chính các kịch bản trực tiếp này
+đã phát hiện lỗi \code{user\_id} của lệnh nhập nêu ở trên, một lỗi mà bộ kiểm thử giả lập trước đó không bắt được.
 
 \section{Đánh giá hiệu năng}
 
@@ -163,14 +202,14 @@ Dữ liệu gửi lên máy chủ & Toàn bộ tệp được tải lên & Khôn
 Mô hình ngôn ngữ nhận & Lược đồ và giá trị mẫu & Chỉ lược đồ \\ \hline
 Mô hình dùng được & OpenAI, DeepSeek; Ollama khi máy chủ cho phép & WebLLM trong trình duyệt, Ollama, OpenAI, Anthropic, Groq, DeepSeek \\ \hline
 Câu trả lời của trợ lý & Hiện khi đã trả lời xong & Truyền dần \\ \hline
-PostgreSQL & Chỉ sao chép bảng về & Thêm truy vấn trực tiếp ở chế độ chỉ đọc \\ \hline
+Cơ sở dữ liệu nguồn & PostgreSQL, chỉ sao chép bảng về & PostgreSQL, MySQL, MariaDB; thêm truy vấn trực tiếp; kiểm thử với CSDL thật \\ \hline
 Khung SQL, giao diện & Biểu đồ cột, đường, phân tán; tiếng Anh & Thêm biểu đồ tròn, miền, lưu PNG, gợi ý tối ưu; Anh -- Việt, nền tối hoặc sáng, xem hai bảng song song \\ \hline
 Nhập tệp 55 MB & 1,93 giây & 1,14 giây \\ \hline
 Trang 1.000 dòng; có sắp xếp & 51 ms; 180 ms & 10 ms; 40 ms \\ \hline
 Gom nhóm; Inspector & 87 ms; 3,98 giây & 70 ms; 4,03 giây (tương đương) \\ \hline
 Tìm kiếm trên mọi cột & 498 ms & 651 ms (chậm hơn) \\ \hline
 Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 1.800 dòng Python \\ \hline
-Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 15 ca máy chủ, 7 ca động cơ, 18 kịch bản đầu-cuối \\ \hline
+Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 23 ca máy chủ, 33 ca tích hợp CSDL, 7 ca động cơ, 20 kịch bản đầu-cuối \\ \hline
 \end{tabular}
 \label{tab:improvements}
 \end{table}
@@ -207,15 +246,17 @@ Giấc ngủ và điểm của sinh viên & 634 & 22 & 1.809 & 450 \\ \hline
 Cả ba bảng cùng lúc & 6.634 & 46 & 2.473 & 620 \\ \hline
 \end{tabular}
 \label{tab:prompt-size}
-\end{table} Theo cấu hình WebLLM, mô hình mặc định Qwen2.5-Coder 1.5B~\cite{hui2024} cần khoảng 1,6 GB bộ nhớ GPU, vừa với GPU
+\end{table}
+
+Theo cấu hình WebLLM, mô hình mặc định Qwen2.5-Coder 1.5B~\cite{hui2024} cần khoảng 1,6 GB bộ nhớ GPU, vừa với GPU
 tích hợp của máy tính xách tay; bản 7B cần khoảng 5,1 GB. Khi có môi trường phù hợp, độ chính xác nên được đo theo độ
 chính xác thực thi như Spider và BIRD~\cite{yu2018,li2023bird}; mô hình giả trong kiểm thử có thể thay bằng mô hình thật
 mà không cần sửa giao diện.
 
 \section{Đánh giá mức độ đáp ứng yêu cầu}
 
-Bảng~\ref{tab:fr-coverage} đối chiếu từng yêu cầu chức năng với bằng chứng kiểm chứng: 11 yêu cầu được kiểm chứng tự động
-hoàn toàn, 4 yêu cầu tự động ở phần chính và thủ công ở phần còn lại, FR12 (sổ tay) được kiểm chứng thủ công, và 3 yêu cầu
+Bảng~\ref{tab:fr-coverage} đối chiếu từng yêu cầu chức năng với bằng chứng kiểm chứng: 12 yêu cầu được kiểm chứng tự động
+hoàn toàn, 4 yêu cầu tự động ở phần chính và thủ công ở phần còn lại, FR12 (sổ tay) được kiểm chứng thủ công, và 2 yêu cầu
 mới kiểm chứng một phần vì cần dịch vụ hoặc phần cứng không có trong môi trường đánh giá.
 
 \begin{table}[htbp]{Đối chiếu yêu cầu chức năng với kiểm thử}
@@ -226,7 +267,7 @@ mới kiểm chứng một phần vì cần dịch vụ hoặc phần cứng kh�
 \textbf{Mã} & \textbf{Bằng chứng} & \textbf{Mức kiểm chứng} \\ \hline
 FR01 & Động cơ 2, 4 (CSV, Parquet, JSON, Excel); kiểm thử máy chủ thật & Tự động; tệp nén, thư mục: thủ công \\ \hline
 FR02 & Đầu-cuối 6; máy chủ: tải tệp từ xa (3 ca) & Tự động; MotherDuck: chưa kiểm chứng \\ \hline
-FR03 & Máy chủ: truy vấn, trích xuất với nguồn giả lập & Một phần: chưa thử PostgreSQL thật \\ \hline
+FR03 & Tích hợp với PostgreSQL, MySQL, MariaDB thật; ba kịch bản trực tiếp qua giao diện; đầu-cuối 19 & Tự động \\ \hline
 FR04, FR06 & Đầu-cuối 4 & Tự động \\ \hline
 FR05 & Động cơ 2; đầu-cuối 9, 11 & Tự động \\ \hline
 FR07 & Đầu-cuối 5 (đổi tên, xoá cột) & Tự động; thao tác khác: thủ công \\ \hline
@@ -239,14 +280,14 @@ FR13 & Đầu-cuối 10, 12, 13 & Tự động (mô hình giả) \\ \hline
 FR14 & Máy chủ: chuyển tiếp mô hình (5 ca) & Mô hình dịch vụ: tự động; WebLLM, Ollama: chưa \\ \hline
 FR15 & Động cơ 6; đầu-cuối 3 & Tự động; kéo thả: thủ công \\ \hline
 FR16 & Động cơ 4; đầu-cuối 5 & Tự động \\ \hline
-FR17 & Máy chủ: kết nối (6 ca); đầu-cuối 14, 15 & Tự động \\ \hline
+FR17 & Máy chủ: kết nối, cấu hình nguồn; tích hợp CSDL; đầu-cuối 14, 15, 20 & Tự động \\ \hline
 FR18, FR19 & Đầu-cuối 14, 18; đầu-cuối 2 & Tự động \\ \hline
 \end{tabular}
 \label{tab:fr-coverage}
 \end{table}
 
 Về yêu cầu phi chức năng, NFR01--NFR04 đạt; NFR05 đạt theo thiết kế (mọi phần tính toán chạy trong Web Worker) nhưng chưa đo độ trễ giao
-diện; NFR06, NFR09, NFR10 được kiểm chứng tự động; NFR07, NFR08 mới kiểm chứng một phần; NFR11--NFR14 được kiểm chứng bởi
+diện; NFR06, NFR08, NFR09, NFR10 được kiểm chứng tự động (NFR08 với cơ sở dữ liệu thật); NFR07 mới kiểm chứng một phần; NFR11--NFR14 được kiểm chứng bởi
 các kịch bản đầu-cuối và kịch bản đo tràn ngang; NFR15 đạt; NFR16 thể hiện ngay trong phép đo hiệu năng vốn chạy không có
 máy chủ; NFR17 mới kiểm chứng với mô hình dịch vụ.
 
@@ -322,9 +363,9 @@ liệu không rời máy, không phải cài đặt gì. Các điểm kém ở t
 
 \section{Kết chương}
 
-Hệ thống đạt toàn bộ 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ, 35 lượt kiểm thử đầu-cuối và kịch bản trên máy chủ
-thật; kiểm thử khẳng định dữ liệu không bị gửi lên máy chủ và mô hình không nhận giá trị nào của bảng. Với bảng một triệu
+Hệ thống đạt toàn bộ 23 ca kiểm thử máy chủ, 33 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 7 ca kiểm thử động cơ,
+39 lượt kiểm thử đầu-cuối và bốn kịch bản trên máy chủ thật; kiểm thử khẳng định dữ liệu không bị gửi lên máy chủ và mô hình không nhận giá trị nào của bảng. Với bảng một triệu
 dòng, mọi yêu cầu hiệu năng đều đạt và Inspector chấm điểm đúng như tính toán lí thuyết. VDAgent nhanh hơn pandas trong
 trình duyệt 3,4--13,6 lần và pandas bản gốc 2,5--5 lần ở thao tác tương tác, nhưng chậm hơn DuckDB bản gốc 2,5--6 lần; tốt
 hơn các công cụ khác ở bốn trong tám tình huống. Hạn chế chính của phần đánh giá là chưa đo độ chính xác của trợ lý với
-mô hình thật và chưa thử với PostgreSQL thật.
+mô hình thật.

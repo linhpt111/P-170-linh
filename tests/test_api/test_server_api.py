@@ -147,7 +147,7 @@ async def test_connections_report_capabilities_and_refuse_unreachable_hosts(clie
 
 
 @pytest.mark.asyncio
-async def test_only_postgresql_connections_are_accepted(client):
+async def test_unsupported_database_types_are_refused(client):
     response = await client.post(
         "/api/v1/connections",
         json={"user_id": "test-user", "name": "Old", "connection": {"type": "sql_server", "host": "db", "database": "x"}},

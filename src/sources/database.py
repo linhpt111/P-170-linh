@@ -1,11 +1,12 @@
-"""A read-only handle on an external PostgreSQL database.
+"""A read-only handle on an external database: PostgreSQL, MySQL or MariaDB.
 
-The browser either queries a source directly (the SQL editor's PostgreSQL
-mode) or copies a table out of it into its own DuckDB; nothing is ever written
-back. So a source is opened read-only and refuses credentials that could
-write: the check runs on every new connection, and sessions are switched to
-read-only transactions with a statement timeout. The account should still be
+The browser either queries a source directly (the SQL editor's live mode) or
+copies a table out of it into its own DuckDB; nothing is ever written back. So
+a source is opened read-only and refuses credentials that could write: the
+check runs on every new connection, and sessions are switched to read-only
+transactions with a statement timeout. The account should still be
 provisioned SELECT-only; this is a fail-closed check of that, not a substitute.
+What differs between the databases lives in `dialects`.
 """
 
 from __future__ import annotations
@@ -22,43 +23,12 @@ from uuid import UUID
 
 from src.models.sources import DatabaseConnectionConfig
 from src.sources.connection import build_connection_details
+from src.sources.dialects import STATEMENT_TIMEOUT_MS, WriteAccessError, dialect_for, type_name
 
-STATEMENT_TIMEOUT_MS = 60_000
+__all__ = ["STATEMENT_TIMEOUT_MS", "DatabaseSource", "WriteAccessError", "friendly_error", "to_json_value"]
+
 MAX_JS_SAFE_INTEGER = 2**53 - 1
-
-WRITE_ACCESS = """
-SELECT
-    has_database_privilege(current_user, current_database(), 'CREATE')
-    OR EXISTS (
-        SELECT 1 FROM pg_namespace AS namespace
-        WHERE namespace.nspname NOT IN ('pg_catalog', 'information_schema')
-          AND has_schema_privilege(current_user, namespace.oid, 'CREATE')
-    )
-    OR EXISTS (
-        SELECT 1 FROM pg_class AS relation
-        JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
-        WHERE relation.relkind IN ('r', 'p', 'v', 'm', 'f')
-          AND namespace.nspname NOT IN ('pg_catalog', 'information_schema')
-          AND (
-              has_table_privilege(current_user, relation.oid, 'INSERT')
-              OR has_table_privilege(current_user, relation.oid, 'UPDATE')
-              OR has_table_privilege(current_user, relation.oid, 'DELETE')
-              OR has_table_privilege(current_user, relation.oid, 'TRUNCATE')
-          )
-    )
-"""
-
-LIST_TABLES = """
-    SELECT table_schema, table_name FROM information_schema.tables
-    WHERE table_type IN ('BASE TABLE', 'VIEW') AND table_schema NOT IN ('pg_catalog', 'information_schema')
-    ORDER BY table_schema, table_name
-"""
-
-LIST_COLUMNS = """
-    SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns
-    WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
-    ORDER BY table_schema, table_name, ordinal_position
-"""
+CSV_BATCH_ROWS = 5000
 
 
 class DatabaseSource:
@@ -70,24 +40,14 @@ class DatabaseSource:
                 'Database sources need SQLAlchemy and a driver: pip install -e ".[db]".'
             ) from exc
         self.config = config
+        self.dialect = dialect_for(config.type)
         self.text = text
         details = build_connection_details(config)
         self.engine = create_engine(details.url, connect_args=details.connect_args, pool_pre_ping=True)
         event.listen(self.engine, "connect", self._enforce_read_only)
 
     def _enforce_read_only(self, dbapi_connection: Any, _record: Any) -> None:
-        cursor = dbapi_connection.cursor()
-        try:
-            cursor.execute(WRITE_ACCESS)
-            if bool(cursor.fetchone()[0]):
-                raise PermissionError(
-                    "These credentials can write to the database. Use a SELECT-only account to connect a source."
-                )
-            cursor.execute("SET default_transaction_read_only = on")
-            cursor.execute(f"SET statement_timeout = {STATEMENT_TIMEOUT_MS}")
-            dbapi_connection.commit()
-        finally:
-            cursor.close()
+        self.dialect.enforce_read_only(dbapi_connection)
 
     def test(self) -> dict[str, str]:
         with self.engine.connect() as connection:
@@ -96,21 +56,20 @@ class DatabaseSource:
 
     def list_tables(self) -> list[dict[str, str]]:
         with self.engine.connect() as connection:
-            rows = connection.execute(self.text(LIST_TABLES)).fetchall()
+            rows = connection.execute(self.text(self.dialect.list_tables)).fetchall()
         return [{"schema": row[0], "table": row[1]} for row in rows]
 
     def schema(self) -> list[dict[str, Any]]:
         """Tables with their columns, for the SQL editor's schema browser."""
         with self.engine.connect() as connection:
-            rows = connection.execute(self.text(LIST_COLUMNS)).fetchall()
+            rows = connection.execute(self.text(self.dialect.list_columns)).fetchall()
         tables: dict[tuple[str, str], list[dict[str, str]]] = {}
         for schema, table, column, data_type in rows:
             tables.setdefault((schema, table), []).append({"name": column, "type": data_type})
         return [{"schema": schema, "table": table, "columns": columns} for (schema, table), columns in tables.items()]
 
-    @staticmethod
-    def quote(identifier: str) -> str:
-        return '"' + identifier.replace('"', '""') + '"'
+    def quote(self, identifier: str) -> str:
+        return self.dialect.quote(identifier)
 
     def select_table(self, table: str, schema: str | None, limit: int) -> str:
         reference = f"{self.quote(schema)}.{self.quote(table)}" if schema else self.quote(table)
@@ -124,7 +83,7 @@ class DatabaseSource:
                 return {"columns": [], "rows": [], "truncated": False}
             names = list(result.keys())
             fetched = result.fetchmany(limit + 1)
-            types = [_type_name(item) for item in (result.cursor.description or [])]
+            types = [type_name(self.dialect, item) for item in (result.cursor.description or [])]
         rows = [[to_json_value(value) for value in row] for row in fetched[:limit]]
         columns = [{"name": name, "type": types[index] if index < len(types) else "VARCHAR"} for index, name in enumerate(names)]
         return {"columns": columns, "rows": rows, "truncated": len(fetched) > limit}
@@ -137,7 +96,7 @@ class DatabaseSource:
             writer = csv.writer(buffer)
             writer.writerow(list(result.keys()))
             written = 0
-            while batch := result.fetchmany(5000):
+            while batch := result.fetchmany(CSV_BATCH_ROWS):
                 for row in batch:
                     writer.writerow([_csv_cell(value) for value in row])
                 written += len(batch)
@@ -148,21 +107,6 @@ class DatabaseSource:
                     break
             if buffer.getvalue():
                 yield buffer.getvalue()
-
-
-# psycopg2 type codes for the common PostgreSQL types, mapped to the names the browser's DuckDB uses.
-_TYPE_CODES = {
-    16: "BOOLEAN", 20: "BIGINT", 21: "SMALLINT", 23: "INTEGER", 700: "FLOAT", 701: "DOUBLE", 1700: "DECIMAL",
-    25: "VARCHAR", 1043: "VARCHAR", 1042: "VARCHAR", 19: "VARCHAR", 2950: "UUID", 114: "JSON", 3802: "JSON",
-    1082: "DATE", 1114: "TIMESTAMP", 1184: "TIMESTAMP WITH TIME ZONE", 1083: "TIME", 1186: "INTERVAL",
-}
-
-
-def _type_name(description: Any) -> str:
-    code = getattr(description, "type_code", None)
-    if code is None and isinstance(description, (tuple, list)) and len(description) > 1:
-        code = description[1]
-    return _TYPE_CODES.get(code, "VARCHAR")
 
 
 def to_json_value(value: Any) -> Any:
@@ -207,4 +151,6 @@ def friendly_error(error: Exception) -> str:
     text = str(getattr(error, "orig", None) or error).strip()
     text = re.sub(r"^\([\w.]+\)\s*", "", text)
     text = re.sub(r"\s*\(Background on this error at: [^)]*\)", "", text)
+    # PyMySQL errors read as a tuple: (1142, "SELECT command denied …").
+    text = re.sub(r"^\((\d+), ['\"](.*)['\"]\)$", r"\2", text, flags=re.DOTALL)
     return " ".join(line.strip() for line in text.splitlines() if line.strip())[:400]

@@ -34,7 +34,7 @@ must resolve to a public IP unless `DATA_ALLOW_PRIVATE_URLS` is set. Downloads a
 capped at 300 MB and 60 seconds. `s3://` and `gs://` addresses become their public
 HTTPS form. The browser imports the file into its own DuckDB.
 
-## Saved PostgreSQL connections
+## Saved database connections (PostgreSQL, MySQL, MariaDB)
 
 ```text
 GET    /connections                      ?user_id
@@ -49,10 +49,23 @@ POST   /connections/{id}/extract         ?user_id, body: { schema_name, table_na
 DELETE /connections/{id}                 ?user_id
 ```
 
+A connection's `type` is `postgresql`, `mysql` or `mariadb`; the port defaults to 5432
+or 3306. MySQL and MariaDB sign in with a username and password; `ssl_mode`
+(`require`, `verify-ca`, `verify-full`) and `ssl_root_cert_path` turn on TLS.
+
 Sources must use a SELECT-only account. On every new connection the server checks
-the account's privileges and refuses one that can create, insert, update, delete or
-truncate; the session is then set to `default_transaction_read_only = on` with a
-60-second statement timeout.
+the account's privileges and refuses one that can write:
+
+- PostgreSQL: `has_database_privilege`, `has_schema_privilege` and
+  `has_table_privilege` for CREATE, INSERT, UPDATE, DELETE, TRUNCATE; the session
+  is set to `default_transaction_read_only = on` with `statement_timeout`.
+- MySQL, MariaDB: `SHOW GRANTS`, including the grants of the account's roles; any
+  privilege outside a read-only list (SELECT, SHOW VIEW, USAGE…) refuses the
+  account, and so do roles whose grants cannot be read. The session is set to
+  `SET SESSION TRANSACTION READ ONLY` with `max_execution_time` (MySQL) or
+  `max_statement_time` (MariaDB).
+
+Statements time out after 60 seconds.
 
 A password is stored only when `CONNECTION_SECRET_KEY` is configured *and* the
 caller passes `save_password: true`; it is encrypted before it is written and is

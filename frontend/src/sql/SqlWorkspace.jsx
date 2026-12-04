@@ -38,7 +38,7 @@ import {
   saveQuery,
   saveQueryAsTable,
 } from "../services/dataApi.js";
-import { connectionSchema, queryConnection } from "../services/api.js";
+import { connectionSchema, databaseLabel, queryConnection, quoteForDatabase } from "../services/api.js";
 import { columnKind } from "../engine/workspace.js";
 import { analyseQuery } from "./tips.js";
 import { CodeEditor, selectionOrAll } from "./CodeEditor.jsx";
@@ -133,9 +133,9 @@ export function SqlWorkspace({
           tables.map((item) => ({
             id: `${connection.id}:${item.schema}.${item.table}`,
             table_name: `${item.schema}.${item.table}`,
-            sql_name: `"${item.schema.replace(/"/g, '""')}"."${item.table.replace(/"/g, '""')}"`,
+            sql_name: `${quoteForDatabase(connection.type, item.schema)}.${quoteForDatabase(connection.type, item.table)}`,
             row_count: null,
-            columns: item.columns.map((column) => ({ ...column, kind: columnKind(postgresType(column.type)) })),
+            columns: item.columns.map((column) => ({ ...column, kind: columnKind(sourceType(column.type)) })),
           })),
         );
       } catch (problem) {
@@ -379,7 +379,7 @@ export function SqlWorkspace({
             >
               <option value="local">{t("This browser · DuckDB")}</option>
               {connections.map((item) => (
-                <option key={item.id} value={item.id}>{t("PostgreSQL ·")}{" "}{item.name}</option>
+                <option key={item.id} value={item.id}>{databaseLabel(item.type)} · {item.name}</option>
               ))}
             </select> : null}
             {openQuery ? (
@@ -428,6 +428,7 @@ export function SqlWorkspace({
               value={sql}
               onChange={setSql}
               schema={schema}
+              dialect={live ? connection?.type : "duckdb"}
               height="100%"
               onRun={(view) => execute(selectionOrAll(view))}
               onSave={save}
@@ -447,7 +448,7 @@ export function SqlWorkspace({
               <>
                 <span className="wb-meta"><Clock size={12} /> {result.elapsed_ms}{" "}{t("ms")}</span>
                 <span className="wb-meta">{result.total_rows.toLocaleString("en-US")}{result.truncated ? "+" : ""}{" "}{t("rows")}</span>
-                {result.live ? <span className="wb-meta">{t("first")}{" "}{LIVE_ROW_LIMIT.toLocaleString("en-US")}{" "}{t("rows · on")}{" "}{connection?.name || t("PostgreSQL")}</span> : null}
+                {result.live ? <span className="wb-meta">{t("first")}{" "}{LIVE_ROW_LIMIT.toLocaleString("en-US")}{" "}{t("rows · on")}{" "}{connection?.name || databaseLabel(connection?.type)}</span> : null}
               </>
             ) : null}
             <span className="wb-pane-spacer" />
@@ -568,14 +569,14 @@ export function SqlWorkspace({
   );
 }
 
-/* information_schema names for PostgreSQL types, in the words columnKind knows. */
-function postgresType(type) {
+/* information_schema type names (PostgreSQL, MySQL, MariaDB), in the words columnKind knows. */
+function sourceType(type) {
   const value = String(type).toLowerCase();
-  if (value.startsWith("timestamp")) return "TIMESTAMP";
-  if (value === "date" || value.startsWith("time")) return "DATE";
-  if (/int|numeric|decimal|real|double|serial|money/.test(value)) return "DOUBLE";
-  if (value === "boolean") return "BOOLEAN";
-  if (/char|text|uuid|citext/.test(value)) return "VARCHAR";
+  if (value.startsWith("timestamp") || value === "datetime") return "TIMESTAMP";
+  if (value === "date" || value.startsWith("time") || value === "year") return "DATE";
+  if (/int|numeric|decimal|real|double|float|serial|money/.test(value)) return "DOUBLE";
+  if (value === "boolean" || value === "bool" || value === "bit") return "BOOLEAN";
+  if (/char|text|uuid|citext|enum|set|json/.test(value)) return "VARCHAR";
   return value.toUpperCase();
 }
 

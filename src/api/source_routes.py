@@ -1,4 +1,4 @@
-"""Saved PostgreSQL connections (/api/v1/connections), the Remote Sources of the tree.
+"""Saved database connections (/api/v1/connections): PostgreSQL, MySQL and MariaDB, the Remote Sources of the tree.
 
 A connection is tested before it is saved, then reused by name. Passwords are
 stored only when encryption is configured and the analyst opts in; otherwise

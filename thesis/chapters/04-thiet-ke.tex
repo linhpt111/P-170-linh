@@ -7,7 +7,7 @@ VDAgent gồm hai phần có vai trò rất khác nhau (Hình~\ref{fig:architect
 diễn ra gần như mọi việc: giao diện React gồm cây thư mục, ba khung nhìn Preview, SQL, Notebook và khung trợ lý; bên dưới
 là \textit{lớp dữ liệu} với DuckDB-WASM chạy trong một Web Worker, lưu bền trong OPFS, chứa cả bảng của người dùng lẫn
 siêu dữ liệu của ứng dụng; hai Web Worker khác chạy Python (Pyodide) và mô hình mở (WebLLM). \textbf{Máy chủ cầu nối}
-là một ứng dụng FastAPI nhỏ chỉ làm ba việc: tải tệp từ xa (\code{/remote}), đọc PostgreSQL qua kết nối đã lưu
+là một ứng dụng FastAPI nhỏ chỉ làm ba việc: tải tệp từ xa (\code{/remote}), đọc PostgreSQL, MySQL, MariaDB qua kết nối đã lưu
 (\code{/connections}) và chuyển tiếp yêu cầu tới mô hình dịch vụ (\code{/ai}). Máy chủ chỉ lưu danh sách kết nối và không
 nhận bảng nào của người dùng.
 
@@ -26,7 +26,7 @@ nhận bảng nào của người dùng.
   \node[group, fit=(tree)(asst)(duck)(llmw), label={[font=\small\bfseries]above:Trình duyệt -- React SPA}] (browser) {};
 
   \node[box, below=2.3cm of duck, minimum width=2.5cm, xshift=-2.6cm] (remote) {\code{/remote}\\tải từ xa, chống SSRF};
-  \node[box, right=of remote, minimum width=2.5cm] (conn) {\code{/connections}\\PostgreSQL chỉ đọc};
+  \node[box, right=of remote, minimum width=2.5cm] (conn) {\code{/connections}\\CSDL nguồn chỉ đọc};
   \node[box, right=of conn, minimum width=2.5cm] (ai) {\code{/ai}\\proxy mô hình};
   \node[soft, below=0.6cm of conn, minimum width=2.5cm] (state) {SQLite / PostgreSQL\\kết nối đã lưu};
   \node[group, fit=(remote)(ai)(state), label={[font=\small\bfseries]below:Máy chủ cầu nối FastAPI}] (server) {};
@@ -34,7 +34,7 @@ nhận bảng nào của người dùng.
   \node[soft, left=0.8cm of remote, minimum width=1.6cm] (web) {Web, S3,\\GCS, HF};
   \node[soft, right=0.8cm of ai, minimum width=1.6cm] (prov) {OpenAI, An-\\thropic, Groq\dots};
   \node[soft, right=0.8cm of llmw, minimum width=1.6cm] (cdn) {CDN, Ollama,\\MotherDuck};
-  \node[soft, below=0.6cm of remote, minimum width=1.6cm, xshift=-1.6cm] (pg) {CSDL\\PostgreSQL};
+  \node[soft, below=0.6cm of remote, minimum width=1.6cm, xshift=-1.6cm] (pg) {PostgreSQL,\\MySQL, MariaDB};
 
   \draw[flow] (preview.south) -- (engine.north -| preview.south);
   \draw[flow] (sqlv.south) -- (engine.north -| sqlv.south);
@@ -85,8 +85,8 @@ siêu dữ liệu, bảng sẽ bị ghi nhận thêm một lần như thể đư
 \code{engine/stats.js}, \code{sql/tips.js} & Thống kê đầu cột, Inspector; gợi ý tối ưu truy vấn \\ \hline
 \code{assistant/llm.js}, \code{agent.js} & Nhà cung cấp mô hình có streaming; vòng lặp của trợ lý \\ \hline
 \code{notebook/kernel.js}, \code{pyodide.worker.js} & Kernel Python trong Web Worker và cầu nối RPC tới lớp dữ liệu \\ \hline
-\code{src/api/} (máy chủ) & \code{/remote/fetch}; kết nối PostgreSQL; danh sách nhà cung cấp và chuyển tiếp hội thoại \\ \hline
-\code{src/sources/}, \code{src/storage/} & Chống SSRF; nguồn PostgreSQL chỉ đọc; lưu kết nối, mã hoá mật khẩu bằng Fernet \\ \hline
+\code{src/api/} (máy chủ) & \code{/remote/fetch}; kết nối cơ sở dữ liệu; danh sách nhà cung cấp và chuyển tiếp hội thoại \\ \hline
+\code{src/sources/}, \code{src/storage/} & Chống SSRF; nguồn chỉ đọc, mỗi hệ một \code{dialect} (PostgreSQL, MySQL, MariaDB); lưu kết nối, mã hoá mật khẩu bằng Fernet \\ \hline
 \end{tabular}
 \label{tab:modules}
 \end{table}
@@ -99,7 +99,7 @@ không mất dữ liệu. Tên bảng được sinh từ tên hiển thị: bỏ
 \code{Du\_lieu\_ban\_hang}), thay kí tự không hợp lệ, thêm hậu tố nếu trùng, để người dùng viết SQL không cần ngoặc kép.
 
 Siêu dữ liệu nằm trong một bảng duy nhất \code{\_\_vdagent.docs(kind, id, body, updated\_at)}, cột \code{body} chứa tài
-liệu JSON thuộc một trong năm loại (Hình~\ref{fig:erd}). Danh sách kết nối PostgreSQL là dữ liệu duy nhất lưu trên máy
+liệu JSON thuộc một trong năm loại (Hình~\ref{fig:erd}). Danh sách kết nối cơ sở dữ liệu là dữ liệu duy nhất lưu trên máy
 chủ, vì mật khẩu đã mã hoá chỉ máy chủ giải mã được. Mỗi lần tải cây thư mục, hàm \code{syncDatasets} đối soát: bảng có
 trong DuckDB mà chưa có tài liệu được ghi nhận vào nhóm ``Temporary Tables''; tài liệu không còn bảng bị xoá; bảng đổi
 lược đồ hay số dòng được cập nhật; hai tài liệu trỏ cùng một bảng thì giữ tài liệu cũ hơn.
@@ -129,7 +129,7 @@ lược đồ hay số dòng được cập nhật; hai tài liệu trỏ cùng 
 \textbf{Nhập dữ liệu.} Tệp không bị đọc hết vào bộ nhớ trước: trình duyệt đăng kí đối tượng \code{File} với DuckDB-WASM,
 DuckDB đọc dần từng khối khi tạo bảng, nếu lỗi thì thử các cách đọc dự phòng, rồi ứng dụng ghi tài liệu \code{dataset} và
 gọi \code{CHECKPOINT}. Tệp Excel được một bộ đọc XLSX viết riêng (giải nén bằng \code{DecompressionStream}, đọc XML bằng
-\code{DOMParser}) chuyển thành CSV, mỗi trang tính một bảng. Nhập từ xa và từ PostgreSQL chỉ khác ở bước lấy tệp: trình
+\code{DOMParser}) chuyển thành CSV, mỗi trang tính một bảng. Nhập từ xa và từ cơ sở dữ liệu chỉ khác ở bước lấy tệp: trình
 duyệt gọi \code{/remote/fetch} hoặc \code{/connections/\{id\}/extract} của máy chủ cầu nối rồi đi tiếp như nhập tệp.
 Hình~\ref{fig:seq-import} là biểu đồ tuần tự của luồng nhập tệp.
 
@@ -166,7 +166,7 @@ Hình~\ref{fig:seq-import} là biểu đồ tuần tự của luồng nhập t�
 kết nối dành riêng cho người dùng (một \code{BEGIN} bỏ dở không ảnh hưởng tới việc của ứng dụng). Câu cuối có dạng truy
 vấn được phân trang bằng \code{SELECT count(*) FROM (q)} và \code{SELECT * FROM (q) LIMIT n OFFSET k}. Kết quả kèm cờ
 \code{tables\_changed} nếu kịch bản làm thay đổi bảng, để giao diện làm mới cây thư mục. Khi người dùng chọn chạy trên một
-kết nối PostgreSQL, câu lệnh được gửi tới \code{/connections/\{id\}/query}, chạy trong phiên chỉ đọc giới hạn 60 giây.
+kết nối cơ sở dữ liệu, câu lệnh được gửi tới \code{/connections/\{id\}/query}, chạy trong phiên chỉ đọc giới hạn 60 giây.
 
 \textbf{Trả lời của trợ lý} (Hình~\ref{fig:assistant-flow}). Lời nhắc hệ thống mô tả các bảng trong ngữ cảnh theo dạng
 \code{"bảng" (n rows): "cột" KIỂU, \dots} -- không có giá trị nào của bảng -- cùng các luật: chỉ dùng bảng, cột đã liệt
@@ -266,7 +266,7 @@ Có thể là nối chéo & Mệnh đề \code{FROM} liệt kê bảng bằng d�
 \section{Thiết kế giao diện}
 
 Giao diện theo nguyên tắc ``một màn hình'': thanh bên trái chứa cây thư mục (thư mục người dùng, ``Remote Sources'' chứa
-kết nối PostgreSQL, ``Temporary Tables'' chứa bảng tạo bằng SQL), vùng giữa chứa khung nhìn đang chọn, khung trợ lý ở bên
+kết nối cơ sở dữ liệu, ``Temporary Tables'' chứa bảng tạo bằng SQL), vùng giữa chứa khung nhìn đang chọn, khung trợ lý ở bên
 phải. Thanh trên cùng có đường dẫn ``thư mục › bảng'', bộ chuyển Preview -- SQL -- Notebook và các nút công cụ (thống kê
 cột, tìm kiếm, Inspector, chia đôi, trợ lý Ctrl K). Ba khung nhìn được tải lần đầu khi mở rồi \textit{giữ nguyên trong
 cây DOM}, chỉ bị ẩn khi chuyển, nên nội dung trình soạn SQL và kernel Python không bị mất (NFR11). Màu và hình dạng được
@@ -297,7 +297,7 @@ Mã SQL, Python tuỳ ý & Chạy trong hộp cát của trình duyệt trên d�
 Trợ lý thao tác phá huỷ & Chỉ chạy khối mà mọi câu lệnh đều là câu lệnh đọc \\ \hline
 SSRF qua tải từ xa & Chỉ \code{http}/\code{https}; từ chối địa chỉ không công cộng; tự đi theo và kiểm tra lại mỗi bước chuyển hướng (tối đa 5); giới hạn 300 MB, 60 giây \\ \hline
 SSRF qua điểm cuối mô hình & Nhà cung cấp ``custom'' bị tắt mặc định \\ \hline
-Ghi vào CSDL nguồn & Từ chối tài khoản có quyền tạo, sửa, xoá; phiên \code{default\_transaction\_read\_only = on}, giới hạn 60 giây \\ \hline
+Ghi vào CSDL nguồn & Từ chối tài khoản có quyền tạo, sửa, xoá (PostgreSQL: các hàm \code{has\_*\_privilege}; MySQL, MariaDB: \code{SHOW GRANTS}, kể cả quyền qua role); phiên chỉ đọc, giới hạn 60 giây \\ \hline
 Lộ mật khẩu, khoá API & Mật khẩu chỉ lưu khi có khoá mã hoá, mã hoá Fernet, không trả về trình duyệt; khoá API của máy chủ không bao giờ trả về trình duyệt \\ \hline
 \end{tabular}
 \label{tab:security}

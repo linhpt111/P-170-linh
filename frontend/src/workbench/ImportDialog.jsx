@@ -20,7 +20,9 @@ import {
   X,
 } from "lucide-react";
 import {
+  DATABASE_TYPES,
   databaseConnectionFromForm,
+  databaseLabel,
   listSavedConnectionTables,
   saveConnection,
 } from "../services/api.js";
@@ -36,7 +38,7 @@ const PROVIDERS = [
   { id: "huggingface", label: "HuggingFace", hint: "Datasets on the Hub", icon: Sparkles },
   { id: "google_sheets", label: "Google Sheets", hint: "Shared or published sheets", icon: Sheet },
   { id: "motherduck", label: "MotherDuck", hint: "Cloud DuckDB", icon: Feather },
-  { id: "database", label: "PostgreSQL", hint: "Query live or import tables", icon: Database },
+  { id: "database", label: "Database", hint: "PostgreSQL, MySQL, MariaDB", icon: Database },
   { id: "samples", label: "Sample datasets", hint: "Bundled with the app", icon: FileSpreadsheet },
 ];
 
@@ -374,7 +376,7 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
           <span>{t("Connection")}</span>
           <select value={connectionId} onChange={(event) => setConnectionId(event.target.value)}>
             {connections.map((item) => (
-              <option key={item.id} value={item.id}>{item.name} — {item.type}</option>
+              <option key={item.id} value={item.id}>{item.name} — {databaseLabel(item.type)}</option>
             ))}
             <option value="new">{t("+ New connection…")}</option>
           </select>
@@ -473,6 +475,13 @@ function NewConnectionForm({ apiBase, userId, hasConnections, onCancel, onSaved 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
+  // A new type brings its default port, unless a port of one's own was typed.
+  const setType = (event) =>
+    setValues((current) => {
+      const type = event.target.value;
+      const ownPort = current.port && current.port !== String(DATABASE_TYPES[current.type]?.port);
+      return { ...current, type, port: ownPort ? current.port : String(DATABASE_TYPES[type].port) };
+    });
 
   async function submit(event) {
     event.preventDefault();
@@ -496,8 +505,14 @@ function NewConnectionForm({ apiBase, userId, hasConnections, onCancel, onSaved 
 
   return (
     <form className="wb-import-form" onSubmit={submit}>
-      <p className="wb-muted">{t("The connection is tested before it is saved. It is read through a read-only session.")}</p>
+      <p className="wb-muted">{t("The connection is tested before it is saved. Use a read-only account: one that can change data is refused, and the session is read-only.")}</p>
       <div className="wb-field-row">
+        <label className="wb-field">
+          <span>{t("Database type")}</span>
+          <select value={values.type} onChange={setType} aria-label={t("Database type")}>
+            {Object.entries(DATABASE_TYPES).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+          </select>
+        </label>
         <label className="wb-field">
           <span>{t("Name")}</span>
           <input value={values.name} onChange={set("name")} placeholder={t("Sales warehouse")} />

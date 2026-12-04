@@ -39,8 +39,11 @@ export async function importRemote(apiBase, body) {
   });
 }
 
-export async function importDatabase(apiBase, { connection_id: connectionId, folder_id: folderId, name, ...body }) {
-  const { blob, fileName, label, meta } = await fetchFile(`${apiBase}/connections/${connectionId}/extract`, { ...body, name });
+export async function importDatabase(apiBase, { connection_id: connectionId, folder_id: folderId, user_id: userId, workspace_id: _workspace, name, ...body }) {
+  // The connection belongs to a user; the server looks it up by the user_id query parameter.
+  const owner = encodeURIComponent(userId || "anonymous");
+  const url = `${apiBase}/connections/${encodeURIComponent(connectionId)}/extract?user_id=${owner}`;
+  const { blob, fileName, label, meta } = await fetchFile(url, { ...body, name });
   const [dataset] = await workspace.importSource({
     source: blob,
     fileName,

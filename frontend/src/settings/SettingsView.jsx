@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, CircleAlert, Database, Download, Gauge, Palette, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { EmptyState, PageHeader, Panel, SideNav } from "../shared/ui.jsx";
-import { deleteConnection } from "../services/api.js";
+import { databaseLabel, deleteConnection } from "../services/api.js";
 import { fetchAssistantStatus } from "../services/dataApi.js";
 import { ACCENTS, THEMES } from "../workbench/usePreferences.js";
 import {
@@ -123,7 +123,7 @@ export function SettingsView({
                     <article key={connection.id} className="wb-connection-row">
                       <div>
                         <strong>{connection.name}</strong>
-                        <p>{connection.type} · {connection.host}{connection.port ? `:${connection.port}` : ""}/{connection.database}</p>
+                        <p>{databaseLabel(connection.type)} · {connection.host}{connection.port ? `:${connection.port}` : ""}/{connection.database}</p>
                         <small>
                           {connection.has_secret ? t("Password saved, encrypted") : t("Asks for the password on use")}
                           {connection.last_test_status ? ` · last test: ${connection.last_test_status}` : ""}
@@ -139,7 +139,7 @@ export function SettingsView({
                   icon={Database}
                   size="compact"
                   title={t("No saved connections")}
-                  description={t("Connect a PostgreSQL database from Import → Database; it is tested before it is saved.")}
+                  description={t("Connect a PostgreSQL, MySQL or MariaDB database from Import → Database; it is tested before it is saved.")}
                 />
               )}
             </Panel>

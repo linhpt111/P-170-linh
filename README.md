@@ -39,7 +39,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 
 # Cài dependencies
-pip install -e ".[dev,db]"   # db: SQLAlchemy and the PostgreSQL driver for saved connections
+pip install -e ".[dev,db]"   # db: SQLAlchemy and the PostgreSQL/MySQL drivers for saved connections
 
 # Cấu hình API keys
 cp .env.example .env
@@ -68,7 +68,7 @@ cd frontend
 npm install
 npm run dev          # http://localhost:5173
 
-# (Tuỳ chọn) máy chủ cầu nối, một terminal khác: tải tệp từ xa, kết nối PostgreSQL,
+# (Tuỳ chọn) máy chủ cầu nối, một terminal khác: tải tệp từ xa, kết nối PostgreSQL/MySQL/MariaDB,
 # chuyển tiếp tới mô hình dịch vụ. Giao diện gọi nó tại VITE_API_BASE_URL
 # (mặc định http://localhost:8000/api/v1).
 uvicorn src.main:app --reload --port 8000    # Swagger UI: http://localhost:8000/docs
@@ -76,7 +76,7 @@ uvicorn src.main:app --reload --port 8000    # Swagger UI: http://localhost:8000
 
 Ứng dụng **VDAgent** là bàn làm việc dữ liệu chạy trong trình duyệt, không cần đăng nhập:
 các bảng nằm trong DuckDB-WASM, lưu trong OPFS của trình duyệt, nên dữ liệu không rời máy.
-Nhập bảng (file, thư mục, URL, S3/GCS, HuggingFace, Google Sheets, MotherDuck, PostgreSQL,
+Nhập bảng (file, thư mục, URL, S3/GCS, HuggingFace, Google Sheets, MotherDuck, PostgreSQL, MySQL, MariaDB,
 dữ liệu mẫu) vào một cây thư mục, rồi xem ở **Preview** (kèm Inspector), viết **SQL**,
 phân tích bằng **Notebook** Python (Pyodide), và hỏi **Assistant** — trợ lý chỉ thấy lược
 đồ, trả lời bằng chính câu SQL nó đã chạy, và dùng được mô hình mở ngay trong trình duyệt
@@ -92,7 +92,7 @@ phân tích bằng **Notebook** Python (Pyodide), và hỏi **Assistant** — tr
 ```
 ├── src/
 │   ├── api/              # 🌐 Bridge routes: /ai (model relay), /remote, /connections
-│   ├── sources/          # 🔌 Remote file fetching, read-only PostgreSQL sources
+│   ├── sources/          # 🔌 Remote file fetching; read-only PostgreSQL, MySQL, MariaDB sources
 │   ├── storage/          # 🗄 Saved connections (SQLite / PostgreSQL)
 │   ├── models/           # 📋 Pydantic schemas
 │   ├── services/         # 🔧 Secret encryption
@@ -102,7 +102,8 @@ phân tích bằng **Notebook** Python (Pyodide), và hỏi **Assistant** — tr
 │   ├── src/engine/       #    DuckDB-WASM: imports, SQL, catalog, Inspector, exports
 │   └── e2e/              #    Playwright: engine and UI tests
 ├── tests/                # 🧪 pytest suite
-│   └── test_api/         #    Model relay, remote fetch, saved connections
+│   ├── test_api/         #    Model relay, remote fetch, saved connections
+│   └── integration/      #    Real PostgreSQL, MySQL, MariaDB in Docker (opt-in)
 ├── scripts/              # 🔌 AI Logging Hooks + SQLite → PostgreSQL migration
 │   ├── log_hook.py       #    Auto-log cho Claude/Cursor/Codex/Gemini/Copilot
 │   ├── log_antigravity.py#    Antigravity IDE prompt scanner

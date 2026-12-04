@@ -10,7 +10,7 @@ const BASE = `${import.meta.env.BASE_URL || "/"}tour/`;
 
 const PAGES = [
   { image: "preview", title: "Welcome to VDAgent", text: "Your data stays on this computer: the database runs inside your browser, and nothing is uploaded." },
-  { image: "empty", title: "Bring in any table", text: "Files and whole folders, web addresses, S3, Google Cloud, HuggingFace, Google Sheets, MotherDuck and PostgreSQL." },
+  { image: "empty", title: "Bring in any table", text: "Files and whole folders, web addresses, S3, Google Cloud, HuggingFace, Google Sheets, MotherDuck, PostgreSQL, MySQL and MariaDB." },
   { image: "sql-chart", title: "Ask with SQL", text: "Query every table at once, chart the result, and keep it as a new table. Tips point out slow queries." },
   { image: "notebook", title: "Go further in Python", text: "Notebooks run pandas, numpy and matplotlib in the browser, on the same tables." },
   { image: "assistant", title: "Or just ask", text: "The assistant writes the SQL and runs it here. Open models work right in the browser, no key needed." },

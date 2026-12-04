@@ -16,7 +16,8 @@ sidebar (folders, Remote Sources, Temporary Tables)  |  Preview · SQL · Notebo
 - **SQL**: CodeMirror with schema-aware completion, a schema browser, paged
   results, charts (bar, line, area, pie, scatter; PNG export), tips before
   running, history, saved queries and *save result as table*. With a saved
-  PostgreSQL connection, queries can run on that database directly (read-only).
+  PostgreSQL, MySQL or MariaDB connection, queries can run on that database
+  directly (read-only).
 - **Notebook**: Python cells run in the browser with Pyodide (pandas, numpy,
   matplotlib). `await sql("…")`, `await load_table("t")` and
   `await save_table(df, "t")` reach the same tables; templates, a package
@@ -28,7 +29,7 @@ sidebar (folders, Remote Sources, Temporary Tables)  |  Preview · SQL · Notebo
 Tables come from local files (CSV, TSV, JSON, NDJSON, Parquet, Excel, gzip), a
 whole folder, the bundled samples, MotherDuck, and — through the bridge server —
 public URLs, Amazon S3, Google Cloud Storage, HuggingFace, Google Sheets and saved
-PostgreSQL connections.
+PostgreSQL, MySQL and MariaDB connections.
 
 ## Run locally
 

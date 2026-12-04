@@ -15,7 +15,7 @@ sidebar (folders, Remote Sources, Temporary Tables) | Preview · SQL · Notebook
   with a `SELECT` that shows the rows behind it.
 - **SQL** runs scripts against every table, pages the last result, charts it (bar,
   line, area, pie, scatter; PNG export), offers tips before it runs, saves it as a
-  table or a saved query, and keeps a history. With a saved PostgreSQL connection it
+  table or a saved query, and keeps a history. With a saved PostgreSQL, MySQL or MariaDB connection it
   can also run read-only queries on that database directly.
 - **Notebook** runs Python in the browser (Pyodide); `sql()`, `load_table()` and
   `save_table()` reach the same tables through a message bridge.
@@ -38,14 +38,14 @@ browser ────────────────────────
         ▼
 bridge server (FastAPI) ─────────────────────────────────────────────────────────
   /remote/fetch   fetch a public file the browser cannot (CORS), stream it back
-  /connections    saved PostgreSQL connections: schema, read-only query, extract
+  /connections    saved PostgreSQL/MySQL/MariaDB connections: schema, read-only query, extract
   /ai             relay chat to hosted models (OpenAI, Anthropic, Groq, DeepSeek)
 ```
 
 No endpoint takes the analyst's tables or files. A local file is registered with
-DuckDB-WASM and read in place; a remote file or a PostgreSQL extract comes back as a
+DuckDB-WASM and read in place; a remote file or a database extract comes back as a
 file and is imported the same way. The page works without the bridge: only remote
-fetching, PostgreSQL and hosted models are then unavailable.
+fetching, database sources and hosted models are then unavailable.
 
 The page is served cross-origin isolated (`Cross-Origin-Opener-Policy: same-origin`,
 `Cross-Origin-Embedder-Policy: credentialless`), which the MotherDuck client needs;
@@ -85,13 +85,16 @@ Models:
 
 ## Storage on the server
 
-The bridge keeps only saved PostgreSQL connections, in SQLite by default and
-PostgreSQL in production (`src/storage/`). A password is stored only when
+The bridge keeps only saved database connections (PostgreSQL, MySQL, MariaDB), in
+SQLite by default and PostgreSQL in production (`src/storage/`). A password is stored only when
 `CONNECTION_SECRET_KEY` is configured and the analyst opts in; it is encrypted
 before it is written and never returned to the browser. A source must use a
 SELECT-only account: on every new connection the server checks the account's
 privileges and refuses one that can write, then sets the session read-only with a
-60-second statement timeout.
+60-second statement timeout. What differs between the three databases (how
+privileges are read, how the session is made read-only, how tables are listed and
+names quoted) lives in `src/sources/dialects.py`; `tests/integration` checks it
+against real servers in Docker.
 
 ## Where things live
 
@@ -106,5 +109,5 @@ privileges and refuses one that can write, then sets the session read-only with 
 | Workbench shell, preview, SQL, settings UI | `frontend/src/{workbench,preview,sql,settings}/` |
 | Translations | `frontend/src/i18n/` |
 | Bridge app and routes | `src/main.py`, `src/api/{ai,remote,source}_routes.py` |
-| Remote fetching, PostgreSQL sources | `src/sources/` |
+| Remote fetching, database sources and their dialects | `src/sources/` |
 | Saved connections | `src/storage/` |

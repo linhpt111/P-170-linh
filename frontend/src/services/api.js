@@ -35,6 +35,24 @@ export function postJson(url, body) {
   });
 }
 
+/* The databases the bridge server can read, with their default ports and the
+ * quote character for names (PostgreSQL "x", MySQL and MariaDB `x`). */
+export const DATABASE_TYPES = {
+  postgresql: { label: "PostgreSQL", port: 5432, quote: '"' },
+  mysql: { label: "MySQL", port: 3306, quote: "`" },
+  mariadb: { label: "MariaDB", port: 3306, quote: "`" },
+};
+
+export function databaseLabel(type) {
+  return DATABASE_TYPES[type]?.label || type;
+}
+
+/* A name quoted the way the source database expects. */
+export function quoteForDatabase(type, name) {
+  const quote = DATABASE_TYPES[type]?.quote || '"';
+  return `${quote}${String(name).split(quote).join(quote + quote)}${quote}`;
+}
+
 export function databaseConnectionFromForm(values) {
   return {
     type: values.type,
@@ -42,7 +60,7 @@ export function databaseConnectionFromForm(values) {
     database: values.database || "",
     username: values.username || null,
     password: values.password || null,
-    port: Number(values.port || (values.type === "postgresql" ? 5432 : 1433)),
+    port: Number(values.port || DATABASE_TYPES[values.type]?.port || 5432),
     driver: values.driver || null,
     auth_type: values.authType,
     access_token: values.accessToken || null,

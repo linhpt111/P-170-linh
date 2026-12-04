@@ -3,7 +3,7 @@
 
 import React, { useMemo, useRef } from "react";
 import CodeMirror, { EditorView, Prec, keymap } from "@uiw/react-codemirror";
-import { PostgreSQL, sql } from "@codemirror/lang-sql";
+import { MariaSQL, MySQL, PostgreSQL, sql } from "@codemirror/lang-sql";
 import { python } from "@codemirror/lang-python";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
@@ -54,10 +54,14 @@ const tokenHighlight = HighlightStyle.define([
   { tag: [tags.definition(tags.variableName), tags.propertyName], color: "var(--fd-text)" },
 ]);
 
+// DuckDB's SQL is closest to PostgreSQL's; live queries use the source's own dialect.
+const SQL_DIALECTS = { duckdb: PostgreSQL, postgresql: PostgreSQL, mysql: MySQL, mariadb: MariaSQL };
+
 export function CodeEditor({
   value,
   onChange,
   language = "sql",
+  dialect = "duckdb",
   schema,
   onRun,
   onRunAlt,
@@ -86,10 +90,10 @@ export function CodeEditor({
       language === "python"
         ? [python()]
         : language === "sql"
-          ? [sql({ dialect: PostgreSQL, schema: schema || {}, upperCaseKeywords: true })]
+          ? [sql({ dialect: SQL_DIALECTS[dialect] || PostgreSQL, schema: schema || {}, upperCaseKeywords: true })]
           : [];
     return [keys, ...lang, tokenTheme, syntaxHighlighting(tokenHighlight), EditorView.lineWrapping];
-  }, [language, schema]);
+  }, [language, dialect, schema]);
 
   return (
     <CodeMirror
