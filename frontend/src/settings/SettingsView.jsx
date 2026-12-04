@@ -7,7 +7,7 @@ import { CheckCircle2, CircleAlert, Database, Download, Gauge, Palette, RefreshC
 import { EmptyState, PageHeader, Panel, SideNav } from "../shared/ui.jsx";
 import { deleteConnection } from "../services/api.js";
 import { fetchAssistantStatus } from "../services/dataApi.js";
-import { ACCENTS } from "../workbench/usePreferences.js";
+import { ACCENTS, THEMES } from "../workbench/usePreferences.js";
 import {
   DEFAULT_OLLAMA_URL,
   PROVIDERS,
@@ -78,6 +78,12 @@ export function SettingsView({
                 <span>{t("Language")}</span>
                 <select value={preferences.language} onChange={(event) => onUpdatePreferences({ language: event.target.value })} aria-label={t("Language")}>
                   {Object.entries(LANGUAGE_NAMES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                </select>
+              </div>
+              <div className="wb-setting-row">
+                <span>{t("Theme")}</span>
+                <select value={preferences.theme} onChange={(event) => onUpdatePreferences({ theme: event.target.value })} aria-label={t("Theme")}>
+                  {Object.entries(THEMES).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
                 </select>
               </div>
               <div className="wb-setting-row">

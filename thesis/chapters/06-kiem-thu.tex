@@ -57,8 +57,8 @@ chặn đúng hai lỗi đã gặp: \code{DECIMAL} mất phần thập phân, v�
 \label{tab:engine-tests}
 \end{table}
 
-\textbf{Đầu-cuối}: 15 kịch bản (Bảng~\ref{tab:e2e}); 14 kịch bản chạy trên cả hai cấu hình, kịch bản phím tắt chỉ chạy trên
-máy tính. Cùng bảy ca động cơ, tổng cộng 36 lượt chạy đều đạt trong khoảng 2 phút; kịch bản trên máy chủ thật đạt trong 7
+\textbf{Đầu-cuối}: 18 kịch bản (Bảng~\ref{tab:e2e}); 17 kịch bản chạy trên cả hai cấu hình, kịch bản phím tắt chỉ chạy trên
+máy tính. Cùng bảy ca động cơ, tổng cộng 42 lượt chạy đều đạt trong khoảng 2,5 phút; kịch bản trên máy chủ thật đạt trong 7
 giây; không khung nhìn nào bị tràn ngang. Các kịch bản trợ lý (10, 12, 13) dùng một mô hình giả trả lời theo kịch bản qua
 luồng SSE, cắt thành mẩu 12 kí tự, để kiểm tra trọn vẹn đường đi của trợ lý mà không phụ thuộc một mô hình có thể trả lời
 khác nhau giữa các lần chạy. Các kịch bản tìm phần tử theo vai trò và tên truy cập, nên đồng thời kiểm tra rằng mọi thành
@@ -81,6 +81,9 @@ hộp thoại nhập, và một chuỗi chưa được dịch.
 12 & Vòng sửa lỗi & Truy vấn sai tên cột được sửa một lần, kết quả 82,5; lần gọi sửa không chứa giá trị nào \\ \hline
 13 & Câu lệnh ghi & \code{DROP TABLE} của trợ lý bị chặn, bảng còn nguyên \\ \hline
 14--15 & Cài đặt; kết nối & Chọn mô hình, đổi sang tiếng Việt; xoá kết nối đã lưu \\ \hline
+16 & Notebook gọn & Bảng phụ đóng sẵn; mở, đóng bằng nút trên hàng công cụ \\ \hline
+17 & Mở ở hai thẻ & Thẻ thứ hai báo bảng sẽ không được lưu \\ \hline
+18 & Trình duyệt tiếng Việt & Mở bằng tiếng Anh; công tắc ở thanh bên đổi ngôn ngữ, nền sáng và giữ sau khi tải lại \\ \hline
 \end{tabular}
 \label{tab:e2e}
 \end{table}
@@ -161,13 +164,13 @@ Mô hình ngôn ngữ nhận & Lược đồ và giá trị mẫu & Chỉ lượ
 Mô hình dùng được & OpenAI, DeepSeek; Ollama khi máy chủ cho phép & WebLLM trong trình duyệt, Ollama, OpenAI, Anthropic, Groq, DeepSeek \\ \hline
 Câu trả lời của trợ lý & Hiện khi đã trả lời xong & Truyền dần \\ \hline
 PostgreSQL & Chỉ sao chép bảng về & Thêm truy vấn trực tiếp ở chế độ chỉ đọc \\ \hline
-Khung SQL, giao diện & Biểu đồ cột, đường, phân tán; tiếng Anh & Thêm biểu đồ tròn, miền, lưu PNG, gợi ý tối ưu; Anh -- Việt, xem hai bảng song song \\ \hline
+Khung SQL, giao diện & Biểu đồ cột, đường, phân tán; tiếng Anh & Thêm biểu đồ tròn, miền, lưu PNG, gợi ý tối ưu; Anh -- Việt, nền tối hoặc sáng, xem hai bảng song song \\ \hline
 Nhập tệp 55 MB & 1,93 giây & 1,14 giây \\ \hline
 Trang 1.000 dòng; có sắp xếp & 51 ms; 180 ms & 10 ms; 40 ms \\ \hline
 Gom nhóm; Inspector & 87 ms; 3,98 giây & 70 ms; 4,03 giây (tương đương) \\ \hline
 Tìm kiếm trên mọi cột & 498 ms & 651 ms (chậm hơn) \\ \hline
 Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 1.800 dòng Python \\ \hline
-Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 15 ca máy chủ, 7 ca động cơ, 15 kịch bản đầu-cuối \\ \hline
+Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 15 ca máy chủ, 7 ca động cơ, 18 kịch bản đầu-cuối \\ \hline
 \end{tabular}
 \label{tab:improvements}
 \end{table}
@@ -237,7 +240,7 @@ FR14 & Máy chủ: chuyển tiếp mô hình (5 ca) & Mô hình dịch vụ: t�
 FR15 & Động cơ 6; đầu-cuối 3 & Tự động; kéo thả: thủ công \\ \hline
 FR16 & Động cơ 4; đầu-cuối 5 & Tự động \\ \hline
 FR17 & Máy chủ: kết nối (6 ca); đầu-cuối 14, 15 & Tự động \\ \hline
-FR18, FR19 & Đầu-cuối 14; đầu-cuối 2 & Tự động \\ \hline
+FR18, FR19 & Đầu-cuối 14, 18; đầu-cuối 2 & Tự động \\ \hline
 \end{tabular}
 \label{tab:fr-coverage}
 \end{table}
@@ -319,7 +322,7 @@ liệu không rời máy, không phải cài đặt gì. Các điểm kém ở t
 
 \section{Kết chương}
 
-Hệ thống đạt toàn bộ 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ, 29 lượt kiểm thử đầu-cuối và kịch bản trên máy chủ
+Hệ thống đạt toàn bộ 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ, 35 lượt kiểm thử đầu-cuối và kịch bản trên máy chủ
 thật; kiểm thử khẳng định dữ liệu không bị gửi lên máy chủ và mô hình không nhận giá trị nào của bảng. Với bảng một triệu
 dòng, mọi yêu cầu hiệu năng đều đạt và Inspector chấm điểm đúng như tính toán lí thuyết. VDAgent nhanh hơn pandas trong
 trình duyệt 3,4--13,6 lần và pandas bản gốc 2,5--5 lần ở thao tác tương tác, nhưng chậm hơn DuckDB bản gốc 2,5--6 lần; tốt

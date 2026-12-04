@@ -164,7 +164,7 @@ FR14 & Dùng được WebLLM, Ollama hoặc mô hình dịch vụ qua máy chủ
 FR15 & Tạo, đổi tên, xoá thư mục; kéo thả mục giữa các thư mục & UC10 \\ \hline
 FR16 & Đổi tên, xoá bảng; tải bảng dạng CSV, Parquet, JSON, Excel & UC10 \\ \hline
 FR17 & Lưu, kiểm tra, xoá kết nối PostgreSQL; chỉ lưu mật khẩu khi đã mã hoá & UC11 \\ \hline
-FR18 & Cấu hình mô hình AI, ngôn ngữ giao diện (Anh, Việt), màu nhấn, địa chỉ máy chủ & UC12 \\ \hline
+FR18 & Cấu hình mô hình AI, ngôn ngữ giao diện (Anh, Việt; mặc định tiếng Anh), giao diện tối, sáng hoặc theo hệ thống, màu nhấn, địa chỉ máy chủ & UC12 \\ \hline
 FR19 & Phần giới thiệu ở lần mở đầu tiên & UC12 \\ \hline
 \end{tabular}
 \label{tab:fr}
@@ -185,7 +185,7 @@ trong trình duyệt của chính người dùng; điểm cuối mô hình tuỳ
 
 \textbf{Khả dụng}. NFR11: mọi chức năng trên một màn hình, chuyển khung nhìn không mất nội dung. NFR12: dùng được trên
 điện thoại rộng 390 điểm ảnh, không tràn ngang. NFR13: phím tắt Ctrl+K (trợ lý), Ctrl+F (tìm), Ctrl+Enter (chạy SQL).
-NFR14: song ngữ Anh -- Việt; các thành phần có nhãn truy cập cho công cụ hỗ trợ.
+NFR14: song ngữ Anh -- Việt, mặc định tiếng Anh; các thành phần có nhãn truy cập cho công cụ hỗ trợ.
 
 \textbf{Bảo trì và triển khai}. NFR15: mã theo mô-đun, có kiểm thử tự động, mã Python qua Ruff. NFR16: giao diện là tệp
 tĩnh, chạy được khi không có máy chủ cầu nối; máy chủ chạy với SQLite cục bộ hoặc PostgreSQL, đóng gói được bằng Docker.

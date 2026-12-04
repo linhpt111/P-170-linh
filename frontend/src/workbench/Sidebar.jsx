@@ -28,12 +28,15 @@ import {
   Globe,
   HelpCircle,
   Info,
+  Monitor,
+  Moon,
   MoreHorizontal,
   NotebookPen,
   Plus,
   Settings,
   Sheet,
   Sparkles,
+  Sun,
   Table2,
 } from "lucide-react";
 import { formatBytes, formatCount } from "./useDataTree.js";
@@ -79,6 +82,9 @@ export function Sidebar({
   onOpenConnection,
   importing,
   memoryOnly,
+  language,
+  theme,
+  onUpdatePreferences,
   loading,
   activePage,
   onOpenPage,
@@ -284,6 +290,24 @@ export function Sidebar({
           <Settings size={15} />{" "}{t("Settings")}</button>
         <button type="button" className="wb-foot-link" onClick={() => setGuideOpen(true)}>
           <HelpCircle size={15} />{" "}{t("Workspace guide")}</button>
+        {onUpdatePreferences ? (
+          <div className="wb-foot-switches">
+            <div className="wb-segmented small" role="group" aria-label={t("Language")}>
+              {[["en", "EN", "English"], ["vi", "VI", "Tiếng Việt"]].map(([code, short, name]) => (
+                <button key={code} type="button" className={language === code ? "active" : ""} aria-pressed={language === code} title={name} onClick={() => onUpdatePreferences({ language: code })}>
+                  {short}
+                </button>
+              ))}
+            </div>
+            <div className="wb-segmented small" role="group" aria-label={t("Theme")}>
+              {[["dark", Moon, "Dark"], ["light", Sun, "Light"], ["system", Monitor, "Match the system"]].map(([id, Icon, label]) => (
+                <button key={id} type="button" className={theme === id ? "active" : ""} aria-pressed={theme === id} aria-label={t(label)} title={t(label)} onClick={() => onUpdatePreferences({ theme: id })}>
+                  <Icon size={13} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="wb-sidebar-resizer" onMouseDown={onResizeStart} role="separator" aria-orientation="vertical" aria-label={t("Resize sidebar")} />

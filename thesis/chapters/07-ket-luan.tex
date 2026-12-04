@@ -10,7 +10,7 @@ Pyodide chạy Python, WebLLM chạy mô hình ngôn ngữ; máy chủ chỉ cò
 dịch vụ. Hệ thống nhập được tệp CSV, JSON, Parquet, Excel, thư mục, địa chỉ web, S3, Google Cloud Storage, HuggingFace,
 Google Sheets, MotherDuck và PostgreSQL; xem theo trang, làm sạch theo cột, xem hai bảng cạnh nhau; chấm điểm sức khoẻ dữ
 liệu bằng Inspector; chạy SQL có biểu đồ và gợi ý tối ưu; chạy sổ tay Python; và trả lời câu hỏi bằng SQL đã chạy, với mô
-hình chỉ thấy lược đồ và chỉ được chạy câu lệnh đọc. Giao diện song ngữ Anh -- Việt, dùng được trên điện thoại.
+hình chỉ thấy lược đồ và chỉ được chạy câu lệnh đọc. Giao diện song ngữ Anh -- Việt (mặc định tiếng Anh), có nền tối và sáng, dùng được trên điện thoại.
 
 \textbf{Về cải tiến}, so với phiên bản xử lí ở máy chủ trước đó, dữ liệu không còn phải tải lên máy chủ, mô hình không
 còn nhận giá trị mẫu, câu trả lời được truyền dần, dùng được mô hình mở không cần khoá API, trả trang nhanh hơn 4--5 lần,
@@ -18,7 +18,7 @@ nhập tệp nhanh hơn 1,7 lần, và mã máy chủ giảm từ khoảng 4.900
 
 \textbf{Về hiệu quả và chất lượng}, với bảng một triệu dòng xử lí hoàn toàn trong trình duyệt, tệp 55 MB được nhập trong
 1,14 giây, mỗi trang khoảng 10 ms, gom nhóm 70 ms, Inspector 4 giây, đều đạt yêu cầu; Inspector phát hiện đủ và đúng các
-lỗi chèn cố ý với điểm số khớp tính toán lí thuyết. Hệ thống có 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ và 15 kịch
+lỗi chèn cố ý với điểm số khớp tính toán lí thuyết. Hệ thống có 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ và 18 kịch
 bản đầu-cuối trên hai kích thước màn hình, đều đạt; mọi hành vi tấn công được thử đều bị chặn.
 
 \textbf{Về so sánh với các hệ thống tương tự}, trên cùng máy và cùng dữ liệu, VDAgent nhanh hơn pandas chạy trong trình

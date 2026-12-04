@@ -2,8 +2,11 @@
  *
  * Every stylesheet reads the --fd-* tokens, so a theme only redefines them.
  * The data attributes on <html> are set by usePreferences:
- *   data-theme   dark (the only theme; the light values below are the base the dark ones override)
+ *   data-theme   dark (default) | light  ("match the system" picks one of them)
  *   data-accent  teal (default) | blue | purple | red | green | coral
+ *
+ * The light palette is the base in tokens.css plus the light block below; the
+ * dark palette overrides it.
  *
  * The dark palette is the product's look: a near-black ground, panels that are
  * told apart by hairline white borders rather than by fill, white text at a few
@@ -63,6 +66,42 @@
    this rule above it. */
 :root :is(h1, h2, h3, h4) {
   font-family: var(--wb-font-heading);
+}
+
+/* ---- Light -----------------------------------------------------------------------
+ * A warm off-white ground with the same six accents, darkened enough to read on
+ * white. Hover, border and tint shades are mixed from the accent, as in dark. */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --fd-accent: #0d8f83;
+  --fd-accent-hover: color-mix(in srgb, var(--fd-accent) 85%, black);
+  --fd-accent-pressed: color-mix(in srgb, var(--fd-accent) 72%, black);
+  --fd-accent-muted: color-mix(in srgb, var(--fd-accent) 50%, white);
+  --fd-accent-border: color-mix(in srgb, var(--fd-accent) 30%, white);
+  --fd-accent-subtle: color-mix(in srgb, var(--fd-accent) 9%, white);
+  --fd-bg-active: color-mix(in srgb, var(--fd-accent) 10%, white);
+  --wb-hist: color-mix(in srgb, var(--fd-accent) 70%, white);
+}
+
+:root[data-theme="light"][data-accent="blue"] {
+  --fd-accent: #2471a3;
+}
+
+:root[data-theme="light"][data-accent="purple"] {
+  --fd-accent: #7d3c98;
+}
+
+:root[data-theme="light"][data-accent="red"] {
+  --fd-accent: #c0392b;
+}
+
+:root[data-theme="light"][data-accent="green"] {
+  --fd-accent: #1e8449;
+}
+
+:root[data-theme="light"][data-accent="coral"] {
+  --fd-accent: #d9534f;
 }
 
 /* ---- Dark (the default) ------------------------------------------------------ */

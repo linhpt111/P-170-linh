@@ -8,7 +8,7 @@
 import { expect, test } from "@playwright/test";
 import { installMockApi, savedConnection, trackRuntimeErrors } from "./support/mockApi.js";
 
-const HOSTED_MODEL = { version: 3, theme: "dark", accent: "teal", language: "en", ai: { provider: "openai", model: "gpt-4o-mini", apiKey: "test-key" } };
+const HOSTED_MODEL = { version: 4, theme: "dark", accent: "teal", language: "en", ai: { provider: "openai", model: "gpt-4o-mini", apiKey: "test-key" } };
 
 async function importSample(page) {
   await page.getByRole("button", { name: /Ui Flow/ }).click();
@@ -52,6 +52,27 @@ test("the workbench opens straight away, with one file tree and no sign-in", asy
   await expect(page.locator(".wb-tree-row.folder", { hasText: "General" })).toBeVisible();
   await expect(page.getByRole("tab")).toHaveText(["Preview", "SQL", "Notebook"]);
   expect(runtimeErrors).toEqual([]);
+});
+
+test.describe("in a Vietnamese browser", () => {
+  test.use({ locale: "vi-VN" });
+
+  test("the interface starts in English, and the sidebar switches language and theme", async ({ page }) => {
+    await installMockApi(page);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Get started with VDAgent" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await ensureSidebar(page);
+    await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "VI" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "vi");
+    await page.getByRole("group", { name: "Giao diện màu" }).getByRole("button", { name: "Sáng" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator("html")).toHaveAttribute("lang", "vi");
+  });
 });
 
 test("the welcome tour opens on the first visit and not after it is closed", async ({ page }) => {
@@ -344,7 +365,7 @@ test("settings covers the models, connections and the Vietnamese interface", asy
   await expect(page.getByText("No saved connections")).toBeVisible();
 
   await page.getByRole("button", { name: /Appearance/ }).click();
-  await page.getByLabel("Language").selectOption("vi");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("vi");
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
   await expect(page.getByRole("heading", { name: "Cài đặt" })).toBeVisible();
   expect(runtimeErrors).toEqual([]);

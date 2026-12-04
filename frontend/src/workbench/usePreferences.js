@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_API_BASE } from "../services/api.js";
-import { detectLanguage } from "../i18n/index.js";
 
 const STORAGE_KEY = "profiling-agent.preferences";
-/* Version 3: the app is dark only, with six accents, and the assistant
-   defaults to an open model running in the browser. Older saved preferences
-   are moved over once. */
-const PREFERENCES_VERSION = 3;
+/* Version 3: six accents, and the assistant defaults to an open model running
+   in the browser. Version 4: English by default (version 3 followed the
+   browser's language) and a light theme next to the dark one. Older saved
+   preferences are moved over once. */
+const PREFERENCES_VERSION = 4;
 const ACCENT_RENAMES = { slate: "blue", violet: "purple", amber: "teal", rose: "coral" };
+
+export const THEMES = {
+  dark: "Dark",
+  light: "Light",
+  system: "Match the system",
+};
 
 export const DEFAULT_PREFERENCES = {
   version: PREFERENCES_VERSION,
   apiBase: DEFAULT_API_BASE,
   theme: "dark",
   accent: "teal",
-  language: detectLanguage(),
+  language: "en",
   density: "comfortable",
   ai: { provider: "webllm", model: "", apiKey: "", baseUrl: "", ollamaUrl: "" },
   previewPageSize: 1000,
@@ -45,8 +51,19 @@ export function usePreferences() {
   }, [preferences]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = "dark";
-  }, []);
+    const root = document.documentElement;
+    if (preferences.theme !== "system") {
+      root.dataset.theme = preferences.theme === "light" ? "light" : "dark";
+      return undefined;
+    }
+    const query = window.matchMedia?.("(prefers-color-scheme: light)");
+    const apply = () => {
+      root.dataset.theme = query?.matches ? "light" : "dark";
+    };
+    apply();
+    query?.addEventListener?.("change", apply);
+    return () => query?.removeEventListener?.("change", apply);
+  }, [preferences.theme]);
 
   useEffect(() => {
     document.documentElement.dataset.accent = preferences.accent in ACCENTS ? preferences.accent : "teal";
@@ -67,13 +84,19 @@ function load() {
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
     let migrated = stored;
-    if ((stored.version || 1) < PREFERENCES_VERSION) {
+    const version = stored.version || 1;
+    if (version < 3) {
       const accent = ACCENT_RENAMES[stored.accent] || stored.accent;
       const ai = { ...(stored.ai || {}) };
       if (!ai.provider || ai.provider === "default") ai.provider = "webllm";
       delete ai.explainResults;
-      migrated = { ...stored, theme: "dark", accent: accent in ACCENTS ? accent : "teal", ai, version: PREFERENCES_VERSION };
+      migrated = { ...stored, theme: "dark", accent: accent in ACCENTS ? accent : "teal", ai };
     }
+    if (version < 4) {
+      // The language used to follow the browser; English is now the default.
+      migrated = { ...migrated, language: "en", version: PREFERENCES_VERSION };
+    }
+    if (!(migrated.theme in THEMES)) migrated = { ...migrated, theme: "dark" };
     return { ...DEFAULT_PREFERENCES, ...migrated, ai: { ...DEFAULT_PREFERENCES.ai, ...(migrated.ai || {}) } };
   } catch {
     return DEFAULT_PREFERENCES;

@@ -564,6 +564,9 @@ export function Workbench() {
         }}
         importing={data.importing}
         memoryOnly={memoryOnly}
+        language={preferences.language}
+        theme={preferences.theme}
+        onUpdatePreferences={updatePreferences}
         loading={data.loading || folderTree.loading}
         activePage={page}
         onOpenPage={(next) => {

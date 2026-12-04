@@ -53,7 +53,7 @@ hỏi bằng cách sinh câu lệnh SQL, kiểm tra chỉ đọc, chạy ngay tr
 lời; mô hình chỉ nhận lược đồ của bảng, không bao giờ nhận giá trị, và có thể là mô hình mở chạy ngay trong trình duyệt
 qua WebGPU (WebLLM), trên máy qua Ollama, hoặc mô hình dịch vụ. Máy chủ chỉ còn là một cầu nối nhỏ cho ba việc trình
 duyệt không tự làm được: tải tệp từ xa với cơ chế chống SSRF, kết nối PostgreSQL chỉ đọc, và chuyển tiếp yêu cầu tới mô
-hình dịch vụ. Hệ thống được kiểm thử bằng 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ dữ liệu và 15 kịch bản đầu-cuối
+hình dịch vụ. Hệ thống được kiểm thử bằng 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ dữ liệu và 18 kịch bản đầu-cuối
 trên giao diện máy tính và điện thoại; kiểm thử khẳng định việc nhập và kiểm tra dữ liệu không gửi gì lên máy chủ. Trên
 bảng một triệu dòng xử lí hoàn toàn trong trình duyệt, tệp 55 MB được nhập trong khoảng 1,1 giây, mỗi trang 1.000 dòng
 trả về trong khoảng 10 ms và truy vấn gom nhóm trong 70 ms. Trên cùng máy, VDAgent nhanh hơn pandas chạy trong trình
@@ -80,7 +80,7 @@ read-only, running it in the browser and showing the actual results beneath its 
 schema, never the values, and can be an open model running in the browser through WebGPU (WebLLM), a local model through
 Ollama, or a hosted model. The server is reduced to a small bridge for the three things a browser cannot do on its own:
 fetching remote files with protection against server-side request forgery, read-only PostgreSQL connections, and
-relaying requests to hosted models. The system is covered by 15 server tests, 7 data-engine tests and 15 end-to-end
+relaying requests to hosted models. The system is covered by 15 server tests, 7 data-engine tests and 18 end-to-end
 scenarios on desktop and mobile layouts, which confirm that importing and inspecting data sends nothing to the server.
 On a one-million-row table processed entirely in the browser, a 55 MB file imports in about 1.1 seconds, a page of
 1,000 rows returns in about 10 ms and a grouped aggregation in 70 ms. On the same machine, VDAgent sorts, searches and

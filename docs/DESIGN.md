@@ -10,8 +10,9 @@ Build the product like an AI-native data design canvas:
 
 ## Palette
 
-The theme is dark only (`frontend/src/styles/themes.css`); Settings → Appearance
-changes the accent and the interface language (English or Vietnamese).
+Dark is the default theme, with a light one beside it (`frontend/src/styles/themes.css`);
+the sidebar foot and Settings → Appearance switch the theme (dark, light, match the
+system), the accent and the interface language (English by default, or Vietnamese).
 
 - Ground and panels: `hsl(240 10% 3.9%)`, near-black. Panels are told apart by
   hairline borders (white at 10–16%), not by fill.

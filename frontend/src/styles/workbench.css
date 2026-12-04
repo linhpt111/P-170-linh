@@ -777,6 +777,19 @@ body.is-resizing-y * {
   color: var(--fd-text);
 }
 
+/* Language and theme, one click away at the foot of the sidebar. */
+.wb-foot-switches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 2px;
+}
+
+.wb-foot-switches .wb-segmented button {
+  text-transform: none;
+}
+
 .wb-sidebar-resizer {
   position: absolute;
   top: 0;
@@ -2807,6 +2820,11 @@ body.is-resizing-y * {
   display: flex;
 }
 
+.wb-nb-toolbar > :not(.wb-nb-title):not(.wb-pane-spacer) {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Panel toggles at the start of the notebook toolbar. */
 .wb-nb-tools {
   display: flex;
@@ -3011,11 +3029,13 @@ body.is-resizing-y * {
   flex-direction: column;
 }
 
+/* One row on wide screens (the name field gives way first); it wraps on
+   narrow ones, see the small-screen rules. */
 .wb-nb-toolbar {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-height: 48px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--fd-hair);
@@ -3023,8 +3043,8 @@ body.is-resizing-y * {
 }
 
 .wb-nb-title {
-  width: 220px;
-  max-width: 40%;
+  flex: 0 1 220px;
+  min-width: 96px;
   height: 30px;
   padding: 0 8px;
   border: 1px solid transparent;
@@ -3942,6 +3962,10 @@ body.is-resizing-y * {
   .wb-nb-panel {
     left: 0;
     width: min(300px, 88vw);
+  }
+
+  .wb-nb-toolbar {
+    flex-wrap: wrap;
   }
 
   .wb-sql-history {

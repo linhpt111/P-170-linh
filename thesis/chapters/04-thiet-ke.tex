@@ -270,9 +270,11 @@ kết nối PostgreSQL, ``Temporary Tables'' chứa bảng tạo bằng SQL), v�
 phải. Thanh trên cùng có đường dẫn ``thư mục › bảng'', bộ chuyển Preview -- SQL -- Notebook và các nút công cụ (thống kê
 cột, tìm kiếm, Inspector, chia đôi, trợ lý Ctrl K). Ba khung nhìn được tải lần đầu khi mở rồi \textit{giữ nguyên trong
 cây DOM}, chỉ bị ẩn khi chuyển, nên nội dung trình soạn SQL và kernel Python không bị mất (NFR11). Màu và hình dạng được
-định nghĩa bằng biến CSS; nền tối với sáu màu nhấn, mỗi màu chỉ định nghĩa lại một biến. Mọi chuỗi giao diện viết bằng
-tiếng Anh và đi qua hàm \code{t()}, tra bảng dịch tiếng Việt theo chính văn bản gốc, nên chuỗi chưa dịch vẫn hiện tiếng
-Anh thay vì một mã khoá khó hiểu.
+định nghĩa bằng biến CSS; có hai bảng màu tối (mặc định) và sáng, cùng sáu màu nhấn, và mỗi lựa chọn chỉ định nghĩa lại
+các biến nên mọi thành phần tự đổi theo. Mọi chuỗi giao diện viết bằng tiếng Anh và đi qua hàm \code{t()}, tra bảng dịch
+tiếng Việt theo chính văn bản gốc, nên chuỗi chưa dịch vẫn hiện tiếng Anh thay vì một mã khoá khó hiểu. Giao diện mặc định
+là tiếng Anh, nền tối; hai công tắc ở chân thanh bên đổi ngôn ngữ (EN, VI) và màu nền (tối, sáng, theo hệ thống) ngay lập
+tức, lựa chọn được lưu trong trình duyệt.
 
 Kernel Python chạy trong Web Worker và không có cơ sở dữ liệu riêng. Các hàm \code{sql()}, \code{load\_table()},
 \code{save\_table()} trong Python gửi một \textit{yêu cầu RPC} \code{\{type: "rpc", rid, method, args\}} tới trang; trang
