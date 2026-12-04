@@ -56,7 +56,10 @@ duyệt không tự làm được: tải tệp từ xa với cơ chế chống S
 hình dịch vụ. Hệ thống được kiểm thử bằng 15 ca kiểm thử máy chủ, 7 ca kiểm thử động cơ dữ liệu và 15 kịch bản đầu-cuối
 trên giao diện máy tính và điện thoại; kiểm thử khẳng định việc nhập và kiểm tra dữ liệu không gửi gì lên máy chủ. Trên
 bảng một triệu dòng xử lí hoàn toàn trong trình duyệt, tệp 55 MB được nhập trong khoảng 1,1 giây, mỗi trang 1.000 dòng
-trả về trong khoảng 10 ms và truy vấn gom nhóm trong 70 ms.
+trả về trong khoảng 10 ms và truy vấn gom nhóm trong 70 ms. Trên cùng máy, VDAgent nhanh hơn pandas chạy trong trình
+duyệt 3,4--13,6 lần và nhanh hơn pandas bản gốc 2,5--5 lần ở sắp xếp, tìm kiếm và gom nhóm, nhưng chậm hơn DuckDB bản gốc
+2,5--6 lần; hệ thống tốt hơn các công cụ tương tự ở bốn tình huống như mở bảng vượt giới hạn dòng của bảng tính, tìm lỗi
+chất lượng không cần viết mã và hỏi trợ lý AI mà dữ liệu không rời máy.
 
 \textit{\textbf{Từ khoá:} phân tích dữ liệu khám phá, DuckDB-WASM, WebAssembly, text-to-SQL, mô hình ngôn ngữ mở,
 chất lượng dữ liệu.}
@@ -80,7 +83,11 @@ fetching remote files with protection against server-side request forgery, read-
 relaying requests to hosted models. The system is covered by 15 server tests, 7 data-engine tests and 15 end-to-end
 scenarios on desktop and mobile layouts, which confirm that importing and inspecting data sends nothing to the server.
 On a one-million-row table processed entirely in the browser, a 55 MB file imports in about 1.1 seconds, a page of
-1,000 rows returns in about 10 ms and a grouped aggregation in 70 ms.
+1,000 rows returns in about 10 ms and a grouped aggregation in 70 ms. On the same machine, VDAgent sorts, searches and
+aggregates 3.4--13.6 times faster than pandas running in the browser and 2.5--5 times faster than native pandas, while
+native DuckDB is 2.5--6 times faster than VDAgent; it beats comparable tools in four use cases, such as opening tables
+beyond a spreadsheet's row limit, finding data-quality problems without code, and asking an AI assistant without the data
+leaving the machine.
 
 \textit{\textbf{Keywords:} exploratory data analysis, DuckDB-WASM, WebAssembly, text-to-SQL, open language models, data
 quality.}

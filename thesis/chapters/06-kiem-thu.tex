@@ -222,15 +222,41 @@ từng cột.
 Ở bảng 10 nghìn dòng, trang đầu tiên (29 ms) chậm hơn ở các bảng lớn hơn vì đó là các truy vấn đầu tiên của một trang
 vừa mở, khi trình duyệt còn đang biên dịch mã WebAssembly và JavaScript; các phép đo sau được hưởng lợi từ việc này.
 
-\subsection{So sánh với phiên bản xử lí ở máy chủ}
-Phiên bản thứ hai của đồ án (Mục~\ref{sec:history}) xử lí dữ liệu bằng DuckDB bản gốc trên máy chủ và đã được đo trên cùng máy, cùng
-bộ dữ liệu, qua API. Với bảng một triệu dòng, phiên bản trong trình duyệt nhập tệp nhanh hơn (1,14 so với 1,93 giây),
-trả trang nhanh hơn (10 so với 51 ms; 40 so với 180 ms khi sắp xếp) và gom nhóm nhanh hơn (70 so với 87 ms), vì không còn
-bước tuần tự hoá JSON và đi qua HTTP. Ngược lại, tìm kiếm chậm hơn (651 so với 498 ms), còn thống kê đầu cột và Inspector
-gần như bằng nhau (621 so với 634 ms; 4,03 so với 3,98 giây). Lí do là DuckDB bản gốc quét song song trên 22 luồng, còn
-bản WebAssembly ở đây chạy một luồng; với các thao tác quét toàn bảng, lợi thế bỏ được mạng bị bù trừ bởi việc mất song
-song. Cần lưu ý rằng phép đo phiên bản cũ chạy máy chủ ngay trên cùng máy; khi triển khai thật, phiên bản đó còn phải
-cộng thêm thời gian tải tệp lên và độ trễ mạng cho mỗi trang, những chi phí không tồn tại ở phiên bản trong trình duyệt.
+\subsection{Cải tiến so với phiên bản xử lí ở máy chủ}
+Phiên bản thứ hai của đồ án (Mục~\ref{sec:history}) xử lí dữ liệu bằng DuckDB bản gốc trên máy chủ và đã được đo trên
+cùng máy, cùng bộ dữ liệu, qua API. Bảng~\ref{tab:improvements} tổng hợp những gì phiên bản cuối đã cải tiến so với
+phiên bản đó, cả về chức năng lẫn số đo với bảng một triệu dòng.
+
+\begin{table}[htbp]{Cải tiến của phiên bản cuối so với phiên bản xử lí ở máy chủ}
+\centering
+\small
+\begin{tabular}{|L{4.2cm}|L{4.9cm}|L{5.4cm}|}
+\hline
+\textbf{Tiêu chí} & \textbf{Phiên bản thứ hai (máy chủ)} & \textbf{Phiên bản cuối (trình duyệt)} \\ \hline
+Nơi xử lí dữ liệu & Máy chủ, một tệp DuckDB cho mỗi không gian làm việc & Trình duyệt, DuckDB-WASM lưu trong OPFS \\ \hline
+Dữ liệu gửi lên máy chủ & Toàn bộ tệp được tải lên & Không có (kiểm thử tự động xác nhận) \\ \hline
+Mô hình ngôn ngữ nhận & Lược đồ và giá trị mẫu & Chỉ lược đồ \\ \hline
+Mô hình dùng được & OpenAI, DeepSeek; Ollama khi máy chủ cho phép & WebLLM trong trình duyệt, Ollama, OpenAI, Anthropic, Groq, DeepSeek \\ \hline
+Câu trả lời của trợ lý & Hiện khi đã trả lời xong & Truyền dần \\ \hline
+PostgreSQL & Chỉ sao chép bảng về & Sao chép, hoặc truy vấn trực tiếp ở chế độ chỉ đọc \\ \hline
+Khung SQL & Biểu đồ cột, đường, phân tán & Thêm biểu đồ tròn, miền, lưu ảnh PNG; gợi ý tối ưu trước khi chạy \\ \hline
+Giao diện & Tiếng Anh & Anh -- Việt, phần giới thiệu, xem hai bảng song song \\ \hline
+Nhập tệp 55 MB & 1,93 giây & 1,14 giây \\ \hline
+Trang 1.000 dòng; có sắp xếp & 51 ms; 180 ms & 10 ms; 40 ms \\ \hline
+Gom nhóm & 87 ms & 70 ms \\ \hline
+Thống kê đầu cột; Inspector & 634 ms; 3,98 giây & 621 ms; 4,03 giây (tương đương) \\ \hline
+Tìm kiếm trên mọi cột & 498 ms & 651 ms (chậm hơn) \\ \hline
+Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 1.800 dòng Python \\ \hline
+Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 15 ca máy chủ, 7 ca động cơ, 15 kịch bản đầu-cuối \\ \hline
+\end{tabular}
+\label{tab:improvements}
+\end{table}
+
+Các thao tác trả trang và gom nhóm nhanh hơn vì không còn bước tuần tự hoá JSON và đi qua HTTP. Tìm kiếm thì chậm hơn,
+còn thống kê và Inspector gần như bằng nhau, vì DuckDB bản gốc quét song song trên 22 luồng trong khi bản WebAssembly ở
+đây chạy một luồng; với các thao tác quét toàn bảng, lợi thế bỏ được mạng bị bù trừ bởi việc mất song song. Cần lưu ý
+rằng phép đo phiên bản cũ chạy máy chủ ngay trên cùng máy; khi triển khai thật, phiên bản đó còn phải cộng thêm thời gian
+tải tệp lên và độ trễ mạng cho mỗi trang, những chi phí không tồn tại ở phiên bản trong trình duyệt.
 
 \subsection{Độ chính xác của Inspector trên dữ liệu có lỗi cố ý}
 Trên cả ba kích thước, Inspector cho cùng một kết quả: điểm sức khoẻ 98, với đầy đủ 96, duy nhất 100 và nhất quán 98, cùng
@@ -335,22 +361,83 @@ hai cấu hình, kịch bản phím tắt, kịch bản đổi ngôn ngữ và k
 cấu trúc mô-đun, ba bộ kiểm thử tự động và Ruff. NFR16 được thể hiện ngay trong phép đo hiệu năng, vốn chạy khi không có
 máy chủ cầu nối nào. NFR17 mới được kiểm chứng với mô hình dịch vụ qua giao diện tương thích OpenAI.
 
-\section{So sánh với các công cụ cùng loại}
+\section{So sánh với các công cụ tương tự}
+\label{sec:compare}
 
-So với nhóm công cụ phân tích dữ liệu chạy trong trình duyệt (Bảng~\ref{tab:tools}), VDAgent đạt được những điểm cốt lõi
-của nhóm: dữ liệu không rời máy, nhập nhiều định dạng, SQL và Python ngay trong trình duyệt, giao diện một màn hình. Điểm
-khác của VDAgent là bảng Inspector chấm điểm sức khoẻ dữ liệu với cách tính đã được kiểm chứng ở trên, trợ lý chỉ gửi
-lược đồ và dùng được mô hình mở chạy ngay trong trình duyệt, cùng gợi ý tối ưu truy vấn. Tuy nhiên, một số tính năng của
-các công cụ đó chưa có trong VDAgent:
+Mục này so sánh VDAgent với đại diện của các nhóm công cụ ở Bảng~\ref{tab:tools}, bằng số đo khi có thể. Đại diện được
+chọn là: pandas~\cite{mckinney2010}, thư viện mặc định để khám phá dữ liệu trong sổ tay Jupyter; pandas chạy trong trình
+duyệt qua Pyodide~\cite{pyodide}, cách các sổ tay chạy trên trình duyệt đang làm; DuckDB bản gốc gọi từ Python, cùng lõi
+với VDAgent nhưng chạy trực tiếp trên hệ điều hành với 22 luồng; và bảng tính, qua các giới hạn đã được công bố.
 
-\begin{itemize}
-\item Sửa trực tiếp giá trị trong ô của lưới dữ liệu, và xem dạng cây cho cột JSON lồng nhau.
-\item Đăng nhập và đồng bộ không gian làm việc giữa các máy; hiện mỗi trình duyệt là một không gian làm việc riêng.
-\item Truy vấn trực tiếp các hệ quản trị CSDL khác ngoài PostgreSQL.
-\item DuckDB-WASM đa luồng, giúp các thao tác quét toàn bảng như tìm kiếm và Inspector nhanh hơn trên bảng lớn.
-\end{itemize}
+\subsection{Hiệu năng trên cùng các thao tác}
+Các phép đo dùng cùng máy, cùng ba bảng đơn hàng và cùng cách lấy trung vị như Bảng~\ref{tab:perf}: pandas 2.3.3 trên
+Python 3.13; DuckDB 2.0.1; pandas 2.3.3 trong Pyodide 0.29.5 trên cùng trình duyệt Chromium (với bảng một triệu dòng chỉ
+chạy một lần vì mỗi thao tác mất nhiều giây). Mỗi thao tác được viết theo cách thông dụng của công cụ đó: với pandas,
+sắp xếp là \code{sort\_values(...).head(1000)}, tìm kiếm là đổi mọi cột sang chuỗi rồi dùng \code{str.contains}, gom nhóm
+là \code{groupby(...).agg(...)}; với DuckDB là đúng các câu lệnh SQL mà VDAgent chạy. Kết quả với bảng một triệu dòng ở
+Bảng~\ref{tab:compare-perf}; số dòng tìm được (233.164) giống nhau ở cả bốn công cụ.
 
-Những điểm này được đưa vào hướng phát triển ở Chương~7.
+\begin{table}[htbp]{Thời gian xử lí bảng một triệu dòng trên các công cụ (mili giây)}
+\centering
+\small
+\begin{tabular}{|L{3.6cm}|R{2.4cm}|R{2.6cm}|R{2.4cm}|R{2.6cm}|}
+\hline
+\textbf{Thao tác} & \textbf{VDAgent (trình duyệt)} & \textbf{pandas trong trình duyệt} & \textbf{pandas (Python)} & \textbf{DuckDB bản gốc (Python)} \\ \hline
+Nhập tệp CSV 55 MB & 1.140 & 1.259 & 759 & 189 \\ \hline
+Trang đầu, sắp xếp & 40 & 548 & 203 & 16 \\ \hline
+Tìm kiếm trên mọi cột & 651 & 4.090 & 2.570 & 119 \\ \hline
+Gom nhóm, tính doanh thu & 70 & 234 & 173 & 26 \\ \hline
+\end{tabular}
+\label{tab:compare-perf}
+\end{table}
+
+Có thể rút ra ba nhận xét. Thứ nhất, \textit{trong nhóm công cụ chạy trong trình duyệt}, VDAgent nhanh hơn pandas trên
+Pyodide ở mọi thao tác: sắp xếp nhanh hơn 13,6 lần, tìm kiếm 6,3 lần, gom nhóm 3,4 lần, nhập tệp tương đương. Pyodide còn
+cần 6--13 giây để tải trình thông dịch và pandas trước khi làm được việc gì, trong khi động cơ của VDAgent sẵn sàng sau
+khoảng 1,1--1,4 giây kể từ khi mở trang (đo với ứng dụng phục vụ từ máy cục bộ; Pyodide tải từ CDN). Thứ hai, dù chạy
+trong trình duyệt và chỉ một luồng, VDAgent vẫn nhanh hơn pandas bản gốc ở các thao tác tương tác: sắp xếp nhanh hơn 5
+lần, tìm kiếm 3,9 lần, gom nhóm 2,5 lần; pandas chỉ nhanh hơn ở việc đọc tệp (0,76 so với 1,14 giây). Lợi thế này đến từ
+động cơ dạng cột, thực thi vector hoá của DuckDB và việc chỉ lấy ra đúng một trang 1.000 dòng. Thứ ba, VDAgent \textit{chậm
+hơn} DuckDB bản gốc từ 2,5 đến 6 lần ở mọi thao tác; đó là cái giá của WebAssembly một luồng. Với bảng nhỏ (10 nghìn
+dòng), mọi công cụ đều trả lời gần như tức thì và pandas bản gốc nhanh hơn VDAgent; lợi thế của VDAgent so với pandas chỉ
+rõ dần từ khoảng 100 nghìn dòng.
+
+\subsection{So sánh theo tình huống sử dụng}
+Hiệu năng chỉ là một mặt. Bảng~\ref{tab:compare-cases} so sánh theo tám tình huống thường gặp khi khám phá dữ liệu, ghi
+rõ tình huống nào VDAgent tốt hơn và tình huống nào kém hơn công cụ khác.
+
+\begin{table}[htbp]{So sánh VDAgent với các công cụ khác theo tình huống}
+\centering
+\small
+\begin{tabular}{|C{0.6cm}|L{3.4cm}|L{4.4cm}|L{4.6cm}|C{1.2cm}|}
+\hline
+\textbf{STT} & \textbf{Tình huống} & \textbf{VDAgent} & \textbf{Công cụ khác} & \textbf{Kết quả} \\ \hline
+1 & Mở bảng 2 triệu dòng (111 MB) & Nhập trong 4,6 giây, lật trang 19 ms, gom nhóm 0,3 giây & Bảng tính: tối đa 1.048.576 dòng mỗi trang tính~\cite{excellimits}, phần còn lại không mở được & Hơn \\ \hline
+2 & Tìm lỗi chất lượng không cần viết mã (bảng 1 triệu dòng có 3 lỗi cố ý) & Inspector báo đúng 3/3 lỗi kèm điểm sức khoẻ, sau một cú nhấn & pandas \code{describe()}: liệt kê số giá trị khác rỗng và số giá trị phân biệt (cột khu vực có 5) nhưng không chỉ ra lỗi nào & Hơn \\ \hline
+3 & Hỏi trợ lý AI về dữ liệu nhạy cảm & Gửi khoảng 1.500 kí tự lược đồ; dùng mô hình trong trình duyệt thì không gì rời máy & Trợ lý phân tích kiểu tải tệp lên dịch vụ: gửi cả tệp (336 KB với bảng 5.000 dòng) & Hơn \\ \hline
+4 & Bắt đầu phân tích trên một máy mới & Mở trang web, không cài đặt; động cơ sẵn sàng sau khoảng 1,4 giây & Jupyter: cài Python và thư viện; Metabase: máy chủ Java và CSDL; pandas trên Pyodide: chờ 6--13 giây & Hơn \\ \hline
+5 & Tốc độ cao nhất trên dữ liệu rất lớn & DuckDB-WASM một luồng & DuckDB bản gốc nhanh hơn 2,5--6 lần & Kém \\ \hline
+6 & Sửa từng ô, công thức & Chỉ làm sạch theo cột bằng SQL & Bảng tính sửa trực tiếp, có công thức & Kém \\ \hline
+7 & Bảng điều khiển, chia sẻ cho nhóm & Một người, một trình duyệt & Metabase có bảng điều khiển, phân quyền, nhiều người dùng~\cite{metabase} & Kém \\ \hline
+8 & Học máy, thư viện chuyên sâu & Python trong trình duyệt, chỉ các gói Pyodide hỗ trợ & Jupyter bản gốc dùng mọi thư viện, cả GPU & Kém \\ \hline
+\end{tabular}
+\label{tab:compare-cases}
+\end{table}
+
+Tình huống 2 cho thấy thêm một điểm đáng chú ý. Để tìm được ba lỗi đó bằng pandas, người phân tích phải tự viết kiểm
+tra: đếm giá trị thiếu, đếm dòng trùng và so mỗi chuỗi với chính nó sau khi cắt khoảng trắng. Cách viết kiểm tra khoảng
+trắng thường gặp, \code{(s.str.strip() != s).sum()}, cho kết quả sai: vì giá trị thiếu không bằng chính nó, cách này báo
+nhầm 300.232 ô trống của cột ghi chú là có khoảng trắng thừa, bên cạnh 199.714 giá trị đúng là có lỗi của cột khu vực.
+Inspector xử lí riêng giá trị thiếu nên chỉ báo đúng cột khu vực. Tình huống 1 được đo qua ô chọn tệp như người dùng thật;
+Inspector trên bảng hai triệu dòng mất 10,3 giây, vẫn dùng được nhưng đã chạm giới hạn của bản một luồng.
+
+Tóm lại, VDAgent không phải là công cụ tối ưu ở mọi mặt: DuckDB bản gốc nhanh hơn, bảng tính linh hoạt hơn khi sửa từng
+ô, Metabase phù hợp hơn cho làm việc nhóm, Jupyter bản gốc mạnh hơn cho học máy. Nhưng trong bốn tình huống đầu, vốn là
+những việc chiếm phần lớn thời gian của bước khám phá dữ liệu, VDAgent tốt hơn các công cụ còn lại: xử lí được bảng vượt
+giới hạn của bảng tính, nhanh hơn pandas cả bản gốc lẫn bản trong trình duyệt ở các thao tác tương tác, tìm lỗi chất lượng
+không cần viết mã và không mắc lỗi thường gặp khi tự viết, và cho phép hỏi trợ lý AI mà dữ liệu không rời khỏi máy ngay
+khi mở trang, không phải cài đặt gì. Các điểm kém ở tình huống 5--7 được đưa vào hướng phát triển ở Chương~7; tình huống
+8 nằm ngoài phạm vi của một công cụ khám phá dữ liệu.
 
 \section{Kết chương}
 
@@ -358,6 +445,9 @@ Hệ thống đạt toàn bộ 15 ca kiểm thử máy chủ, 7 ca kiểm thử 
 trên hai cấu hình và kịch bản trên máy chủ thật. Các kiểm thử khẳng định được rằng việc nhập, xem và kiểm tra dữ liệu
 không gửi gì lên máy chủ, và mô hình không bao giờ nhận được giá trị của bảng. Với bảng một triệu dòng xử lí hoàn toàn
 trong trình duyệt, việc nhập tệp 55 MB mất 1,14 giây, các trang dữ liệu dưới 50 ms, tìm kiếm khoảng 0,65 giây và
-Inspector khoảng 4 giây, đều đáp ứng yêu cầu; Inspector chấm điểm đúng như tính toán lí thuyết. Trợ lý được kiểm chứng ở
+Inspector khoảng 4 giây, đều đáp ứng yêu cầu; Inspector chấm điểm đúng như tính toán lí thuyết. So với các công cụ tương
+tự trên cùng máy, VDAgent nhanh hơn pandas trong trình duyệt 3,4--13,6 lần và nhanh hơn cả pandas bản gốc 2,5--5 lần ở
+các thao tác tương tác, nhưng chậm hơn DuckDB bản gốc 2,5--6 lần; VDAgent tốt hơn ở bốn trong tám tình huống sử dụng được
+xét và kém hơn ở bốn tình huống còn lại. Trợ lý được kiểm chứng ở
 đường đi và tính riêng tư nhưng chưa được đo độ chính xác với mô hình thật; đây là hạn chế chính của phần đánh giá, cùng
 với việc chưa thử với một máy chủ PostgreSQL thật.

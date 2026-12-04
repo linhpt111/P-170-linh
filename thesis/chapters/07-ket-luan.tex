@@ -9,8 +9,8 @@ lượng, truy vấn, lập trình và hỏi đáp dữ liệu vào một màn h
 \textbf{Về kiến trúc}, toàn bộ việc xử lí dữ liệu nằm trong trình duyệt: DuckDB-WASM giữ các bảng trong OPFS nên dữ liệu
 còn nguyên sau khi tải lại trang, Pyodide chạy Python, và WebLLM chạy mô hình ngôn ngữ. Máy chủ chỉ còn là một cầu nối
 nhỏ với ba việc mà trình duyệt không tự làm được: tải tệp từ địa chỉ bị chặn bởi CORS, kết nối PostgreSQL và chuyển tiếp
-yêu cầu tới mô hình dịch vụ. Việc thu gọn này bỏ khoảng 4.100 dòng mã Python, và kiểm thử khẳng định được rằng việc nhập,
-xem và kiểm tra dữ liệu không gửi gì lên máy chủ.
+yêu cầu tới mô hình dịch vụ. Mã máy chủ giảm từ khoảng 4.900 xuống 1.800 dòng Python, và kiểm thử khẳng định được rằng
+việc nhập, xem và kiểm tra dữ liệu không gửi gì lên máy chủ.
 
 \textbf{Về nhập dữ liệu}, hệ thống nhập được tệp CSV, TSV, JSON, NDJSON, Parquet, Excel (kể cả dạng nén) và cả thư mục,
 từ địa chỉ web, Amazon S3, Google Cloud Storage, HuggingFace, Google Sheets, MotherDuck và PostgreSQL. Bộ đọc tệp có các
@@ -40,6 +40,14 @@ không cần khoá API nào.
 họ, nên máy chủ không thực thi mã nào của người dùng; chức năng tải từ xa kiểm tra địa chỉ ở mọi bước chuyển hướng để
 chống SSRF; nguồn PostgreSQL bắt buộc dùng tài khoản chỉ đọc; mật khẩu chỉ được lưu khi đã mã hoá; điểm cuối mô hình tuỳ ý
 bị tắt mặc định. Tất cả các hành vi tấn công được thử nghiệm đều bị chặn.
+
+\textbf{Về so sánh với các công cụ tương tự}, đo trên cùng máy và cùng dữ liệu một triệu dòng, VDAgent nhanh hơn pandas
+chạy trong trình duyệt ở mọi thao tác (sắp xếp nhanh hơn 13,6 lần, tìm kiếm 6,3 lần, gom nhóm 3,4 lần) và nhanh hơn cả
+pandas bản gốc ở các thao tác tương tác (2,5--5 lần). VDAgent tốt hơn các công cụ khác ở bốn tình huống: mở bảng vượt giới
+hạn dòng của bảng tính, tìm lỗi chất lượng không cần viết mã, hỏi trợ lý AI mà dữ liệu không rời máy, và bắt đầu làm việc
+mà không cài đặt gì. Ngược lại, VDAgent chậm hơn DuckDB bản gốc 2,5--6 lần và kém bảng tính, Metabase, Jupyter bản gốc
+ở việc sửa từng ô, làm việc nhóm và học máy. VDAgent vì vậy không tối ưu ở mọi mặt, nhưng tốt hơn ở đúng những việc
+chiếm phần lớn thời gian của bước khám phá dữ liệu.
 
 \textbf{Về trải nghiệm}, giao diện song ngữ Anh -- Việt theo ngôn ngữ của trình duyệt, có phần giới thiệu ở lần mở đầu,
 sáu màu nhấn trên nền tối, phím tắt cho các thao tác thường dùng, và dùng được trên điện thoại.
