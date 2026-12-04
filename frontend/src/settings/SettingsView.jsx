@@ -3,11 +3,23 @@
  * connections stays in this browser. */
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, CircleAlert, Database, Gauge, Palette, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, Database, Download, Gauge, Palette, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { EmptyState, PageHeader, Panel, SideNav } from "../shared/ui.jsx";
 import { deleteConnection } from "../services/api.js";
 import { fetchAssistantStatus } from "../services/dataApi.js";
 import { ACCENTS } from "../workbench/usePreferences.js";
+import {
+  DEFAULT_OLLAMA_URL,
+  PROVIDERS,
+  WEBLLM_MODELS,
+  activeLlm,
+  listOllamaModels,
+  preloadWebLlm,
+  providerById,
+  webGpuAvailable,
+  webLlmCached,
+} from "../assistant/llm.js";
+import { LANGUAGE_NAMES, t } from "../i18n/index.js";
 
 const SECTIONS = [
   { id: "ai", label: "AI assistant", icon: Sparkles },
@@ -51,7 +63,7 @@ export function SettingsView({
 
   return (
     <section className="settings-page">
-      <PageHeader eyebrow="Workbench" title="Settings" description="Preferences for this browser and the connections saved on the server." />
+      <PageHeader eyebrow={t("Workbench")} title={t("Settings")} description={t("Preferences for this browser and the database connections saved on the server.")} />
       <div className="settings-shell">
         <SideNav items={navItems} activeId={activeSection} onSelect={setActiveSection} ariaLabel="Settings sections" />
 
@@ -61,19 +73,15 @@ export function SettingsView({
           ) : null}
 
           {activeSection === "appearance" && preferences ? (
-            <Panel title="Appearance" description="How the workspace looks in this browser.">
+            <Panel title={t("Appearance")} description={t("How the workspace looks in this browser.")}>
               <div className="wb-setting-row">
-                <span>Theme</span>
-                <div className="wb-segmented">
-                  {["system", "light", "dark"].map((theme) => (
-                    <button key={theme} type="button" className={preferences.theme === theme ? "active" : ""} onClick={() => onUpdatePreferences({ theme })}>
-                      {theme[0].toUpperCase() + theme.slice(1)}
-                    </button>
-                  ))}
-                </div>
+                <span>{t("Language")}</span>
+                <select value={preferences.language} onChange={(event) => onUpdatePreferences({ language: event.target.value })} aria-label={t("Language")}>
+                  {Object.entries(LANGUAGE_NAMES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                </select>
               </div>
               <div className="wb-setting-row">
-                <span>Accent colour</span>
+                <span>{t("Accent colour")}</span>
                 <div className="wb-swatches">
                   {Object.entries(ACCENTS).map(([id, accent]) => (
                     <button
@@ -82,14 +90,14 @@ export function SettingsView({
                       className={`wb-swatch ${preferences.accent === id ? "active" : ""}`}
                       style={{ background: accent.value }}
                       onClick={() => onUpdatePreferences({ accent: id })}
-                      aria-label={accent.label}
-                      title={accent.label}
+                      aria-label={t(accent.label)}
+                      title={t(accent.label)}
                     />
                   ))}
                 </div>
               </div>
               <div className="wb-setting-row">
-                <span>Rows per preview page</span>
+                <span>{t("Rows per preview page")}</span>
                 <select value={preferences.previewPageSize} onChange={(event) => onUpdatePreferences({ previewPageSize: Number(event.target.value) })}>
                   {[100, 500, 1000, 5000].map((size) => <option key={size} value={size}>{size.toLocaleString()}</option>)}
                 </select>
@@ -99,8 +107,8 @@ export function SettingsView({
 
           {activeSection === "connections" ? (
             <Panel
-              title="Database connections"
-              description="Saved from the import dialog and listed under Remote Sources. Removing one keeps the tables already imported from it."
+              title={t("Database connections")}
+              description={t("Saved from the import dialog and listed under Remote Sources. Removing one keeps the tables already imported from it.")}
               aside={`${connections.length} saved`}
             >
               {connections.length ? (
@@ -111,13 +119,12 @@ export function SettingsView({
                         <strong>{connection.name}</strong>
                         <p>{connection.type} · {connection.host}{connection.port ? `:${connection.port}` : ""}/{connection.database}</p>
                         <small>
-                          {connection.has_secret ? "Password saved, encrypted" : "Asks for the password on use"}
+                          {connection.has_secret ? t("Password saved, encrypted") : t("Asks for the password on use")}
                           {connection.last_test_status ? ` · last test: ${connection.last_test_status}` : ""}
                         </small>
                       </div>
                       <button type="button" className="secondary-button danger" onClick={() => removeConnection(connection)}>
-                        <Trash2 size={14} /> Remove
-                      </button>
+                        <Trash2 size={14} />{" "}{t("Remove")}</button>
                     </article>
                   ))}
                 </div>
@@ -125,23 +132,18 @@ export function SettingsView({
                 <EmptyState
                   icon={Database}
                   size="compact"
-                  title="No saved connections"
-                  description="Connect a PostgreSQL or SQL Server database from Import → Database; it is tested before it is saved."
+                  title={t("No saved connections")}
+                  description={t("Connect a PostgreSQL database from Import → Database; it is tested before it is saved.")}
                 />
               )}
             </Panel>
           ) : null}
 
           {activeSection === "runtime" ? (
-            <Panel title="Runtime" description="Where this browser sends its requests.">
-              <label>
-                API base URL
-                <input value={apiBase} onChange={(event) => setApiBase(event.target.value)} />
+            <Panel title={t("Runtime")} description={t("Where this browser sends its requests.")}>
+              <label>{t("API base URL")}<input value={apiBase} onChange={(event) => setApiBase(event.target.value)} />
               </label>
-              <p className="helper-text">
-                Kept in this browser only. Source-database credentials are never stored here — they are
-                saved as connections on the server, encrypted, and only when you ask for it.
-              </p>
+              <p className="helper-text">{t("Kept in this browser only. Source-database credentials are never stored here — they are saved as connections on the server, encrypted, and only when you ask for it.")}</p>
             </Panel>
           ) : null}
         </div>
@@ -150,75 +152,143 @@ export function SettingsView({
   );
 }
 
-/* Which model the data assistant uses from this browser. A key typed here is
- * the analyst's own: it stays in this browser and is sent only with their
- * assistant requests, never stored on the server. */
+/* Which model the data assistant uses. Open models run in this browser
+ * (WebLLM) or on this machine (Ollama) and need no key; hosted ones go through
+ * the VDAgent server. A key typed here stays in this browser and is sent only
+ * with this analyst's own requests. */
 function AiSettings({ apiBase, ai, onUpdateAi }) {
   const [status, setStatus] = useState(null);
+  const [ollamaModels, setOllamaModels] = useState([]);
+  const [ollamaError, setOllamaError] = useState("");
+  const [download, setDownload] = useState(null);
+  const [cached, setCached] = useState(false);
+  const llm = activeLlm(ai);
+  const provider = providerById(llm.provider);
+  const serverProvider = status?.providers?.find((item) => item.id === llm.provider);
+
   useEffect(() => {
     fetchAssistantStatus(apiBase).then(setStatus).catch(() => setStatus(null));
   }, [apiBase]);
-  const providers = status?.providers || [];
-  const current = providers.find((item) => item.id === ai.provider);
+
+  useEffect(() => {
+    if (llm.provider !== "webllm") return;
+    let live = true;
+    webLlmCached(llm.model).then((value) => live && setCached(value));
+    return () => {
+      live = false;
+    };
+  }, [llm.provider, llm.model, download?.done]);
+
+  async function refreshOllama() {
+    setOllamaError("");
+    try {
+      setOllamaModels(await listOllamaModels(ai.ollamaUrl || DEFAULT_OLLAMA_URL));
+    } catch (problem) {
+      setOllamaModels([]);
+      setOllamaError(`${problem.message} Is Ollama running?`);
+    }
+  }
+
+  useEffect(() => {
+    if (llm.provider === "ollama") refreshOllama();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llm.provider, ai.ollamaUrl]);
+
+  async function preload() {
+    setDownload({ progress: 0, text: t("Starting") });
+    try {
+      await preloadWebLlm(llm.model, (report) => setDownload({ progress: report.progress, text: report.text }));
+      setDownload({ progress: 1, text: t("Ready"), done: true });
+    } catch (problem) {
+      setDownload({ error: problem.message });
+    }
+  }
+
   return (
-    <Panel title="AI assistant" description="The model that writes SQL for your questions in the Assistant panel.">
-      <div className="wb-ai-status">
-        {status?.configured ? <CheckCircle2 size={14} /> : <CircleAlert size={14} />}
-        <span>
-          {status
-            ? status.configured
-              ? <>The server provides <b>{status.provider}</b> · {status.model}.</>
-              : <>No server key is configured. Add your own key below, or the assistant uses its built-in analyses.</>
-            : "Could not reach the assistant service."}
-        </span>
-      </div>
+    <Panel title={t("AI assistant")} description={t("The model that writes SQL for your questions in the Assistant panel.")}>
       <div className="form-grid">
-        <label>
-          Provider
-          <select value={ai.provider} onChange={(event) => onUpdateAi({ provider: event.target.value, model: "" })}>
-            <option value="default">Server default</option>
-            {providers.map((provider) => (
-              <option key={provider.id} value={provider.id} disabled={!provider.allowed}>
-                {provider.label}{provider.allowed ? "" : " (disabled on this server)"}
-              </option>
-            ))}
+        <label>{t("Provider")}<select value={llm.provider} onChange={(event) => onUpdateAi({ provider: event.target.value, model: "" })}>
+            <optgroup label={t("Open models, no key")}>
+              {PROVIDERS.filter((item) => item.open).map((item) => <option key={item.id} value={item.id}>{t(item.label)}</option>)}
+            </optgroup>
+            <optgroup label={t("Hosted models")}>
+              {PROVIDERS.filter((item) => item.proxied).map((item) => <option key={item.id} value={item.id}>{t(item.label)}</option>)}
+            </optgroup>
           </select>
         </label>
-        {ai.provider !== "default" ? (
-          <label>
-            Model
-            <input
-              list="wb-model-options"
-              value={ai.model}
-              placeholder={current?.default_model || "model name"}
-              onChange={(event) => onUpdateAi({ model: event.target.value })}
-            />
-            <datalist id="wb-model-options">
-              {(current?.models || []).map((model) => <option key={model} value={model} />)}
-            </datalist>
+
+        {llm.provider === "webllm" ? (
+          <label>{t("Model")}<select value={llm.model} onChange={(event) => onUpdateAi({ model: event.target.value })}>
+              {WEBLLM_MODELS.map((model) => <option key={model.id} value={model.id}>{t(model.label)} · {model.size}</option>)}
+            </select>
           </label>
-        ) : null}
-        {ai.provider !== "default" && ai.provider !== "ollama" ? (
-          <label>
-            API key {current?.configured ? <small>(optional — the server has one)</small> : null}
-            <input type="password" value={ai.apiKey} autoComplete="off" onChange={(event) => onUpdateAi({ apiKey: event.target.value })} placeholder="sk-…" />
-          </label>
-        ) : null}
-        {ai.provider === "custom" ? (
-          <label>
-            Base URL
-            <input value={ai.baseUrl} onChange={(event) => onUpdateAi({ baseUrl: event.target.value })} placeholder="https://host/v1" />
-          </label>
-        ) : null}
+        ) : llm.provider === "ollama" ? (
+          <>
+            <label>{t("Ollama address")}<input value={ai.ollamaUrl || ""} placeholder={DEFAULT_OLLAMA_URL} onChange={(event) => onUpdateAi({ ollamaUrl: event.target.value })} />
+            </label>
+            <label>{t("Model")}<input list="wb-ollama-models" value={ai.model || ""} placeholder={provider.defaultModel} onChange={(event) => onUpdateAi({ model: event.target.value })} />
+              <datalist id="wb-ollama-models">{ollamaModels.map((model) => <option key={model} value={model} />)}</datalist>
+            </label>
+          </>
+        ) : (
+          <>
+            <label>{t("Model")}<input list="wb-model-options" value={ai.model || ""} placeholder={provider.defaultModel || t("model name")} onChange={(event) => onUpdateAi({ model: event.target.value })} />
+              <datalist id="wb-model-options">{provider.models.map((model) => <option key={model} value={model} />)}</datalist>
+            </label>
+            <label>{t("API key")}{" "}{serverProvider?.configured ? <small>{t("(optional — the server has one)")}</small> : null}
+              <input type="password" value={ai.apiKey} autoComplete="off" onChange={(event) => onUpdateAi({ apiKey: event.target.value })} placeholder={t("Your key")} />
+            </label>
+            {llm.provider === "custom" ? (
+              <label>{t("Base URL")}<input value={ai.baseUrl} onChange={(event) => onUpdateAi({ baseUrl: event.target.value })} placeholder={t("https://host/v1")} />
+              </label>
+            ) : null}
+          </>
+        )}
       </div>
-      <label className="wb-check">
-        <input type="checkbox" checked={ai.explainResults !== false} onChange={(event) => onUpdateAi({ explainResults: event.target.checked })} />
-        Explain results in words after the queries run (one more model call)
-      </label>
-      <p className="helper-text">
-        Keys typed here stay in this browser and are sent only with your own assistant requests. The assistant only ever
-        runs read-only SQL, and sees table schemas and a few example values, not whole tables.
-      </p>
+
+      {llm.provider === "webllm" ? (
+        <div className="wb-ai-status">
+          {webGpuAvailable() ? <CheckCircle2 size={14} /> : <CircleAlert size={14} />}
+          <span>
+            {!webGpuAvailable()
+              ? t("This browser has no WebGPU. Use a recent Chrome or Edge on a computer, or pick Ollama or a hosted model.")
+              : cached
+                ? t("The model is downloaded and runs on this computer's GPU. Nothing leaves the browser.")
+                : t("The model downloads once (see its size above), then runs on this computer's GPU. Nothing leaves the browser.")}
+          </span>
+          {webGpuAvailable() && !cached ? (
+            <button type="button" className="secondary-button" onClick={preload} disabled={Boolean(download && !download.done && !download.error)}>
+              <Download size={14} />{" "}{t("Download now")}</button>
+          ) : null}
+        </div>
+      ) : null}
+      {download && !download.done ? (
+        <div className="wb-model-progress" role="status">
+          <span>{download.error || download.text}</span>
+          {!download.error ? <progress max={1} value={download.progress || 0} /> : null}
+        </div>
+      ) : null}
+      {llm.provider === "ollama" ? (
+        <div className="wb-ai-status">
+          {ollamaError ? <CircleAlert size={14} /> : <CheckCircle2 size={14} />}
+          <span>{ollamaError || (ollamaModels.length ? `${ollamaModels.length} models available on this machine.` : t("Looking for Ollama…"))}</span>
+          <button type="button" className="secondary-button" onClick={refreshOllama}><RefreshCw size={14} />{" "}{t("Refresh")}</button>
+        </div>
+      ) : null}
+      {provider.proxied ? (
+        <div className="wb-ai-status">
+          {status ? <CheckCircle2 size={14} /> : <CircleAlert size={14} />}
+          <span>
+            {!status
+              ? t("The VDAgent server is not reachable, so hosted models cannot be used right now.")
+              : serverProvider?.configured
+                ? <>{t("The server holds a key for")}{" "}<b>{t(provider.label)}</b>.</>
+                : <>{t("No server key is configured for")}{" "}{t(provider.label)}{t(". Add your own key above.")}</>}
+          </span>
+        </div>
+      ) : null}
+
+      <p className="helper-text">{t("The assistant sends your question and the structure of the tables in context (names, column types, row counts) — never their rows. Its SQL runs here, read-only, on your data in this browser.")}</p>
     </Panel>
   );
 }

@@ -1,8 +1,9 @@
 /* Breadcrumb, view switcher and the per-view actions above the canvas. */
 
 import React from "react";
-import { BarChart3, ChevronRight, ClipboardCheck, Code2, Eye, NotebookPen, Search } from "lucide-react";
+import { BarChart3, ChevronRight, ClipboardCheck, Code2, Columns2, Eye, NotebookPen, Search } from "lucide-react";
 import { IconButton, MOD_KEY } from "./primitives.jsx";
+import { t } from "../i18n/index.js";
 
 export const VIEW_MODES = [
   { id: "preview", label: "Preview", icon: Eye, description: "Browse the rows of the selected table" },
@@ -18,6 +19,8 @@ export function TopBar({
   tableActions = true,
   statsOpen,
   onToggleStats,
+  splitOpen,
+  onToggleSplit,
   inspectorOpen,
   onToggleInspector,
   searchOpen,
@@ -28,7 +31,7 @@ export function TopBar({
 }) {
   return (
     <header className="wb-topbar">
-      <nav className="wb-crumbs" aria-label="Location">
+      <nav className="wb-crumbs" aria-label={t("Location")}>
         {title ? (
           <span className="wb-crumb current">{title}</span>
         ) : (
@@ -42,20 +45,20 @@ export function TopBar({
       </nav>
 
       {showModes ? (
-        <div className="wb-modes" role="tablist" aria-label="View">
+        <div className="wb-modes" role="tablist" aria-label={t("View")}>
           {VIEW_MODES.map((mode) => (
             <button
               key={mode.id}
               type="button"
               role="tab"
               aria-selected={viewMode === mode.id}
-              aria-label={mode.label}
+              aria-label={t(mode.label)}
               className={`wb-mode ${viewMode === mode.id ? "active" : ""}`}
               onClick={() => onViewModeChange(mode.id)}
-              title={mode.description}
+              title={t(mode.description)}
             >
               <mode.icon size={14} />
-              <span>{mode.label}</span>
+              <span>{t(mode.label)}</span>
             </button>
           ))}
         </div>
@@ -66,12 +69,13 @@ export function TopBar({
           <>
             <IconButton
               icon={BarChart3}
-              label={statsOpen ? "Hide stats" : "Show stats"}
+              label={statsOpen ? t("Hide stats") : t("Show stats")}
               active={statsOpen}
               onClick={onToggleStats}
             />
-            <IconButton icon={Search} label="Search rows" active={searchOpen} onClick={onToggleSearch} kbd={`${MOD_KEY} F`} />
-            <IconButton icon={ClipboardCheck} label="Inspector" active={inspectorOpen} onClick={onToggleInspector} />
+            <IconButton icon={Search} label={t("Search rows")} active={searchOpen} onClick={onToggleSearch} kbd={`${MOD_KEY} F`} />
+            <IconButton icon={ClipboardCheck} label={t("Inspector")} active={inspectorOpen} onClick={onToggleInspector} />
+            <IconButton icon={Columns2} label={t("Split view")} active={splitOpen} onClick={onToggleSplit} />
           </>
         ) : null}
         <button
@@ -80,7 +84,7 @@ export function TopBar({
           onClick={onToggleAssistant}
           title={`Assistant (${MOD_KEY} K)`}
           aria-pressed={assistantOpen}
-          aria-label="Assistant"
+          aria-label={t("Assistant")}
         >
           <kbd className="wb-kbd">{MOD_KEY === "⌘" ? "⌘K" : `${MOD_KEY} K`}</kbd>
         </button>

@@ -1,4 +1,5 @@
 import React, { Component } from "react";
+import { t } from "../i18n/index.js";
 
 export class ErrorBoundary extends Component {
   constructor(props) {
@@ -14,7 +15,7 @@ export class ErrorBoundary extends Component {
     if (this.state.error) {
       return (
         <div className="fatal-error">
-          <strong>Frontend render error</strong>
+          <strong>{t("Frontend render error")}</strong>
           <pre>{this.state.error.message}</pre>
         </div>
       );

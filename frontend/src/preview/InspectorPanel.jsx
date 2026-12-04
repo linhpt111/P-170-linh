@@ -16,9 +16,10 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { datasetExportUrl, inspectDataset, saveBlob } from "../services/dataApi.js";
+import { downloadDataset, inspectDataset, saveBlob } from "../services/dataApi.js";
 import { KIND_ICONS, compact } from "./ColumnHeader.jsx";
 import { Spinner } from "../workbench/primitives.jsx";
+import { t } from "../i18n/index.js";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
@@ -51,14 +52,14 @@ export function InspectorPanel({ apiBase, userId, dataset, width, onClose, onOpe
 
   const problemCount = report?.problems?.length || 0;
   return (
-    <aside className="wb-inspector" style={{ width }} aria-label="Inspector">
+    <aside className="wb-inspector" style={{ width }} aria-label={t("Inspector")}>
       <header className="wb-inspector-head">
         <div>
-          <strong>Inspector</strong>
+          <strong>{t("Inspector")}</strong>
           <span className="wb-muted" title={dataset.name}>{dataset.name}</span>
         </div>
-        <button type="button" className="wb-icon-button" onClick={() => setReload((value) => value + 1)} aria-label="Re-analyse"><RefreshCw size={14} /></button>
-        <button type="button" className="wb-icon-button" onClick={onClose} aria-label="Close inspector"><X size={14} /></button>
+        <button type="button" className="wb-icon-button" onClick={() => setReload((value) => value + 1)} aria-label={t("Re-analyse")}><RefreshCw size={14} /></button>
+        <button type="button" className="wb-icon-button" onClick={onClose} aria-label={t("Close inspector")}><X size={14} /></button>
       </header>
       <div className="wb-inspector-tabs" role="tablist">
         {VIEWS.map((item) => (
@@ -70,20 +71,20 @@ export function InspectorPanel({ apiBase, userId, dataset, width, onClose, onOpe
             className={view === item.id ? "active" : ""}
             onClick={() => setView(item.id)}
           >
-            {item.label}
+            {t(item.label)}
             {item.id === "problems" && problemCount ? <span className="wb-tab-badge">{problemCount}</span> : null}
           </button>
         ))}
       </div>
       <div className="wb-inspector-body">
-        {loading && !report ? <div className="wb-inspector-loading"><Spinner label="Analysing every column" /></div> : null}
+        {loading && !report ? <div className="wb-inspector-loading"><Spinner label={t("Analysing every column")} /></div> : null}
         {error ? <p className="wb-error">{error}</p> : null}
         {report ? (
           <>
             {view === "overview" ? <Overview report={report} onShowProblems={() => setView("problems")} onAskAssistant={onAskAssistant} dataset={dataset} /> : null}
             {view === "columns" ? <Columns report={report} onOpenSql={onOpenSql} /> : null}
             {view === "problems" ? <Problems report={report} onOpenSql={onOpenSql} onAskAssistant={onAskAssistant} /> : null}
-            {view === "export" ? <Export apiBase={apiBase} userId={userId} dataset={dataset} report={report} /> : null}
+            {view === "export" ? <Export dataset={dataset} report={report} /> : null}
           </>
         ) : null}
       </div>
@@ -103,7 +104,7 @@ function Overview({ report, onShowProblems, onAskAssistant, dataset }) {
         </svg>
         <div className="wb-health-score">
           <strong>{health.score}</strong>
-          <span>Health</span>
+          <span>{t("Health")}</span>
         </div>
         <div className="wb-health-parts">
           {[
@@ -120,10 +121,10 @@ function Overview({ report, onShowProblems, onAskAssistant, dataset }) {
         </div>
       </div>
       <dl className="wb-ins-stats">
-        <div><dt>Rows</dt><dd>{report.row_count.toLocaleString("en-US")}</dd></div>
-        <div><dt>Columns</dt><dd>{report.column_count}</dd></div>
-        <div><dt>Missing cells</dt><dd>{compact(report.missing_cells)}</dd></div>
-        <div><dt>Duplicate rows</dt><dd>{compact(report.duplicate_rows)}</dd></div>
+        <div><dt>{t("Rows")}</dt><dd>{report.row_count.toLocaleString("en-US")}</dd></div>
+        <div><dt>{t("Columns")}</dt><dd>{report.column_count}</dd></div>
+        <div><dt>{t("Missing cells")}</dt><dd>{compact(report.missing_cells)}</dd></div>
+        <div><dt>{t("Duplicate rows")}</dt><dd>{compact(report.duplicate_rows)}</dd></div>
       </dl>
       <div className="wb-ins-types">
         {Object.entries(report.type_counts).map(([kind, count]) => {
@@ -133,18 +134,18 @@ function Overview({ report, onShowProblems, onAskAssistant, dataset }) {
       </div>
       <div className="wb-ins-section">
         <div className="wb-ins-section-head">
-          <strong>Top problems</strong>
-          {report.problems.length ? <button type="button" className="wb-link" onClick={onShowProblems}>See all {report.problems.length}</button> : null}
+          <strong>{t("Top problems")}</strong>
+          {report.problems.length ? <button type="button" className="wb-link" onClick={onShowProblems}>{t("See all")}{" "}{report.problems.length}</button> : null}
         </div>
         {report.problems.length ? (
           report.problems.slice(0, 4).map((problem) => (
             <div key={problem.id} className={`wb-problem compact ${problem.severity}`}>
               <AlertTriangle size={13} />
-              <span>{problem.title}</span>
+              <span>{t(problem.title)}</span>
             </div>
           ))
         ) : (
-          <p className="wb-muted">No problems found. Every check passed.</p>
+          <p className="wb-muted">{t("No problems found. Every check passed.")}</p>
         )}
       </div>
       <button
@@ -152,8 +153,7 @@ function Overview({ report, onShowProblems, onAskAssistant, dataset }) {
         className="secondary-button wb-full"
         onClick={() => onAskAssistant(`Summarise the data quality of ${dataset.table_name} and suggest what to clean first.`)}
       >
-        <MessageSquare size={14} /> Ask the assistant to explain
-      </button>
+        <MessageSquare size={14} />{" "}{t("Ask the assistant to explain")}</button>
     </div>
   );
 }
@@ -181,7 +181,7 @@ function Columns({ report, onOpenSql }) {
               <Icon size={13} />
               <span className="wb-col-name" title={column.name}>{column.name}</span>
               <span className="wb-col-type">{column.type}</span>
-              {column.null_count ? <span className="wb-col-null" title="Missing">{column.null_percentage}% ∅</span> : null}
+              {column.null_count ? <span className="wb-col-null" title={t("Missing")}>{column.null_percentage}% ∅</span> : null}
             </button>
             {expanded ? <ColumnDetail column={column} onOpenSql={onOpenSql} /> : null}
           </div>
@@ -229,8 +229,8 @@ function ColumnDetail({ column, onOpenSql }) {
       {top.length && column.kind !== "numeric" ? (
         <div className="wb-top-values">
           {top.map((item) => (
-            <div key={item.label} className="wb-top-value" title={`${item.label}: ${item.count}`}>
-              <span className="wb-top-label">{item.label}</span>
+            <div key={t(item.label)} className="wb-top-value" title={`${item.label}: ${item.count}`}>
+              <span className="wb-top-label">{t(item.label)}</span>
               <span className="wb-bar"><i style={{ width: `${Math.max(item.pct, 1)}%` }} /></span>
               <em>{item.pct}%</em>
             </div>
@@ -239,10 +239,10 @@ function ColumnDetail({ column, onOpenSql }) {
       ) : null}
       {column.suggested_queries?.length ? (
         <div className="wb-suggested">
-          <span className="wb-muted">Suggested queries</span>
+          <span className="wb-muted">{t("Suggested queries")}</span>
           {column.suggested_queries.map((query) => (
-            <button key={query.title} type="button" className="wb-suggested-query" onClick={() => onOpenSql(query.sql)}>
-              <Code2 size={12} /> {query.title}
+            <button key={t(query.title)} type="button" className="wb-suggested-query" onClick={() => onOpenSql(query.sql)}>
+              <Code2 size={12} /> {t(query.title)}
             </button>
           ))}
         </div>
@@ -252,7 +252,7 @@ function ColumnDetail({ column, onOpenSql }) {
 }
 
 function Problems({ report, onOpenSql, onAskAssistant }) {
-  if (!report.problems.length) return <p className="wb-muted">No problems found. Missing values, duplicates, type issues, spacing and outliers were all checked.</p>;
+  if (!report.problems.length) return <p className="wb-muted">{t("No problems found. Missing values, duplicates, type issues, spacing and outliers were all checked.")}</p>;
   const groups = ["high", "medium", "low"].map((severity) => [severity, report.problems.filter((item) => item.severity === severity)]);
   return (
     <div className="wb-ins-problems">
@@ -264,9 +264,9 @@ function Problems({ report, onOpenSql, onAskAssistant }) {
               <article key={problem.id} className={`wb-problem ${problem.severity}`}>
                 <div className="wb-problem-title">
                   <AlertTriangle size={13} />
-                  <strong>{problem.title}</strong>
+                  <strong>{t(problem.title)}</strong>
                 </div>
-                <p>{problem.detail}</p>
+                <p>{t(problem.detail)}</p>
                 {problem.examples?.length ? (
                   <div className="wb-problem-examples">
                     {problem.examples.map((example) => <code key={example}>{example}</code>)}
@@ -275,12 +275,11 @@ function Problems({ report, onOpenSql, onAskAssistant }) {
                 <div className="wb-problem-actions">
                   {problem.fix_sql ? (
                     <button type="button" className="wb-link" onClick={() => onOpenSql(problem.fix_sql)}>
-                      <Code2 size={12} /> {problem.fix_sql.trim().toUpperCase().startsWith("SELECT") ? "Show rows" : "Fix in SQL"}
+                      <Code2 size={12} /> {problem.fix_sql.trim().toUpperCase().startsWith("SELECT") ? t("Show rows") : t("Fix in SQL")}
                     </button>
                   ) : null}
                   <button type="button" className="wb-link" onClick={() => onAskAssistant(`How should I handle this problem: ${problem.title}? ${problem.detail}`)}>
-                    <MessageSquare size={12} /> Ask
-                  </button>
+                    <MessageSquare size={12} />{" "}{t("Ask")}</button>
                 </div>
               </article>
             ))}
@@ -291,36 +290,50 @@ function Problems({ report, onOpenSql, onAskAssistant }) {
   );
 }
 
-function Export({ apiBase, userId, dataset, report }) {
+function Export({ dataset, report }) {
+  const [busy, setBusy] = useState(null);
+  const [failure, setFailure] = useState("");
   const formats = [
     ["csv", "CSV", "Opens anywhere"],
     ["parquet", "Parquet", "Typed and compact"],
     ["json", "JSON", "Array of records"],
     ["xlsx", "Excel", "Up to 1M rows"],
   ];
+  async function download(format) {
+    setBusy(format);
+    setFailure("");
+    try {
+      await downloadDataset(dataset.id, format);
+    } catch (problem) {
+      setFailure(problem.message);
+    } finally {
+      setBusy(null);
+    }
+  }
   return (
     <div className="wb-ins-export">
-      <h4>Download the table</h4>
+      <h4>{t("Download the table")}</h4>
+      {failure ? <p className="wb-error-text">{failure}</p> : null}
       <div className="wb-export-grid">
         {formats.map(([format, label, hint]) => (
-          <a key={format} className="wb-export" href={datasetExportUrl(apiBase, dataset.id, { userId, format })} download>
-            <Download size={14} />
+          <button key={format} type="button" className="wb-export" onClick={() => download(format)} disabled={Boolean(busy)}>
+            {busy === format ? <Spinner size={14} /> : <Download size={14} />}
             <strong>{label}</strong>
             <small>{hint}</small>
-          </a>
+          </button>
         ))}
       </div>
-      <h4>Download this analysis</h4>
+      <h4>{t("Download this analysis")}</h4>
       <div className="wb-export-grid">
         <button type="button" className="wb-export" onClick={() => saveBlob(new Blob([inspectionHtml(dataset, report)], { type: "text/html" }), `${dataset.table_name}_inspection.html`)}>
           <FileDown size={14} />
-          <strong>HTML report</strong>
-          <small>Shareable, self-contained</small>
+          <strong>{t("HTML report")}</strong>
+          <small>{t("Shareable, self-contained")}</small>
         </button>
         <button type="button" className="wb-export" onClick={() => saveBlob(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }), `${dataset.table_name}_inspection.json`)}>
           <FileDown size={14} />
-          <strong>JSON</strong>
-          <small>Every statistic</small>
+          <strong>{t("JSON")}</strong>
+          <small>{t("Every statistic")}</small>
         </button>
       </div>
     </div>

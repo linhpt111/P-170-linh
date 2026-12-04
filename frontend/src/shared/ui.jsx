@@ -3,6 +3,7 @@
 
 import React from "react";
 import { CheckCircle2, X, XCircle } from "lucide-react";
+import { t } from "../i18n/index.js";
 
 export function PageHeader({ eyebrow, title, description, actions, className = "", children }) {
   return (
@@ -47,7 +48,7 @@ export function SideNav({ items = [], activeId, onSelect, ariaLabel = "Sections"
           onClick={() => onSelect?.(item.id)}
         >
           {item.icon ? <item.icon size={14} /> : null}
-          <span title={item.label}>{item.label}</span>
+          <span title={t(item.label)}>{t(item.label)}</span>
           {item.count === undefined ? null : <b>{item.count}</b>}
         </button>
       ))}
@@ -74,7 +75,7 @@ export function Modal({ title, subject, onClose, footer, children, size = "defau
       <Body className={`ui-modal ${size}`} onSubmit={onSubmit}>
         <div className="ui-modal-head">
           <h3>{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Close"><X size={16} /></button>
+          <button type="button" onClick={onClose} aria-label={t("Close")}><X size={16} /></button>
         </div>
         {subject ? <p className="ui-modal-subject" title={subject}>{subject}</p> : null}
         <div className="ui-modal-body">{children}</div>

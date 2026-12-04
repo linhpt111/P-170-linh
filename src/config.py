@@ -1,7 +1,6 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,15 +16,17 @@ class Settings(BaseSettings):
     app_env: Literal["development", "production", "test"] = "development"
     cors_origins: str = "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
 
-    # LLM
-    llm_provider: Literal["openai", "deepseek"] = "openai"
+    # Hosted models the assistant can reach through /ai/chat. A key here is used
+    # when the browser sends none; open models (WebLLM, Ollama) need no key.
     openai_api_key: str = ""
     openai_base_url: str = ""
-    model_name: str = "gpt-4o-mini"
+    anthropic_api_key: str = ""
+    groq_api_key: str = ""
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com/v1"
-    deepseek_model: str = "deepseek-chat"
-    llm_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    # Lets the browser name its own OpenAI-compatible endpoint. Off by default on
+    # shared deployments, since the server would call any address it is given.
+    allow_custom_llm_endpoints: bool = False
 
     # Database
     database_url: str = "sqlite:///./data/agent_state.db"
@@ -35,16 +36,10 @@ class Settings(BaseSettings):
     # store a password and asks for it on each use.
     connection_secret_key: str = ""
 
-    # Data workspace (imported tables, SQL, notebooks, assistant).
-    data_max_upload_mb: int = Field(default=200, ge=1, le=2048)
-    data_memory_limit: str = "1GB"
-    # Remote imports refuse hosts on private networks so a URL cannot reach the
-    # server's own neighbours. Enable only on a single-user local install.
+    # Remote files are fetched for the browser only from public addresses, so a
+    # URL cannot reach the server's own neighbours. Enable only on a single-user
+    # local install.
     data_allow_private_urls: bool = False
-    # The assistant may call a local Ollama server or a custom OpenAI-compatible
-    # address chosen in the UI. Off by default on shared deployments.
-    data_allow_custom_llm_endpoints: bool = False
-    ollama_base_url: str = "http://localhost:11434/v1"
 
 
 @lru_cache

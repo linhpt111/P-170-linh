@@ -1,0 +1,154 @@
+[
+  {
+    "id": "college_sleep_and_gpa",
+    "name": "College Sleep And Gpa",
+    "description": "Sleep, screen time and GPA reported by college students.",
+    "file_name": "college_sleep_and_gpa.csv",
+    "path": "college_sleep_and_gpa.csv",
+    "size_bytes": 86897
+  },
+  {
+    "id": "ecommerce_sales_analytics_5000",
+    "name": "Ecommerce Sales Analytics 5000",
+    "description": "5,000 online orders with products, prices, discounts and regions.",
+    "file_name": "ecommerce_sales_analytics_5000.csv",
+    "path": "ecommerce_sales_analytics_5000.csv",
+    "size_bytes": 336630
+  },
+  {
+    "id": "student_performance_dataset",
+    "name": "Student Performance Dataset",
+    "description": "Student demographics, study habits and exam scores.",
+    "file_name": "student_performance_dataset.csv",
+    "path": "student_performance_dataset.csv",
+    "size_bytes": 55537
+  },
+  {
+    "id": "WICAgencies2013ytd/Average_Food_Cost_Per_Person",
+    "name": "WICAgencies2013ytd · Average Food Cost Per Person",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Average_Food_Cost_Per_Person.csv",
+    "path": "WICAgencies2013ytd/Average_Food_Cost_Per_Person.csv",
+    "size_bytes": 11978
+  },
+  {
+    "id": "WICAgencies2013ytd/Children_Participating",
+    "name": "WICAgencies2013ytd · Children Participating",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Children_Participating.csv",
+    "path": "WICAgencies2013ytd/Children_Participating.csv",
+    "size_bytes": 11097
+  },
+  {
+    "id": "WICAgencies2013ytd/Food_Costs",
+    "name": "WICAgencies2013ytd · Food Costs",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Food_Costs.csv",
+    "path": "WICAgencies2013ytd/Food_Costs.csv",
+    "size_bytes": 12602
+  },
+  {
+    "id": "WICAgencies2013ytd/Infants_Fully_Breastfed",
+    "name": "WICAgencies2013ytd · Infants Fully Breastfed",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Infants_Fully_Breastfed.csv",
+    "path": "WICAgencies2013ytd/Infants_Fully_Breastfed.csv",
+    "size_bytes": 9554
+  },
+  {
+    "id": "WICAgencies2013ytd/Infants_Fully_Formula-fed",
+    "name": "WICAgencies2013ytd · Infants Fully Formula-fed",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Infants_Fully_Formula-fed.csv",
+    "path": "WICAgencies2013ytd/Infants_Fully_Formula-fed.csv",
+    "size_bytes": 10576
+  },
+  {
+    "id": "WICAgencies2013ytd/Infants_Partially_Breastfed",
+    "name": "WICAgencies2013ytd · Infants Partially Breastfed",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Infants_Partially_Breastfed.csv",
+    "path": "WICAgencies2013ytd/Infants_Partially_Breastfed.csv",
+    "size_bytes": 9543
+  },
+  {
+    "id": "WICAgencies2013ytd/Nut_Services_Admin_Costs",
+    "name": "WICAgencies2013ytd · Nut Services Admin Costs",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Nut_Services_Admin_Costs.csv",
+    "path": "WICAgencies2013ytd/Nut_Services_Admin_Costs.csv",
+    "size_bytes": 2431
+  },
+  {
+    "id": "WICAgencies2013ytd/Postpartum_Women_Participating",
+    "name": "WICAgencies2013ytd · Postpartum Women Participating",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Postpartum_Women_Participating.csv",
+    "path": "WICAgencies2013ytd/Postpartum_Women_Participating.csv",
+    "size_bytes": 10074
+  },
+  {
+    "id": "WICAgencies2013ytd/Pregnant_Women_Participating",
+    "name": "WICAgencies2013ytd · Pregnant Women Participating",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Pregnant_Women_Participating.csv",
+    "path": "WICAgencies2013ytd/Pregnant_Women_Participating.csv",
+    "size_bytes": 10343
+  },
+  {
+    "id": "WICAgencies2013ytd/Rebates_Received",
+    "name": "WICAgencies2013ytd · Rebates Received",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Rebates_Received.csv",
+    "path": "WICAgencies2013ytd/Rebates_Received.csv",
+    "size_bytes": 10605
+  },
+  {
+    "id": "WICAgencies2013ytd/Total_Breastfeeding_Women",
+    "name": "WICAgencies2013ytd · Total Breastfeeding Women",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Total_Breastfeeding_Women.csv",
+    "path": "WICAgencies2013ytd/Total_Breastfeeding_Women.csv",
+    "size_bytes": 9995
+  },
+  {
+    "id": "WICAgencies2013ytd/Total_Infants",
+    "name": "WICAgencies2013ytd · Total Infants",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Total_Infants.csv",
+    "path": "WICAgencies2013ytd/Total_Infants.csv",
+    "size_bytes": 10724
+  },
+  {
+    "id": "WICAgencies2013ytd/Total_Number_of_Participants",
+    "name": "WICAgencies2013ytd · Total Number of Participants",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Total_Number_of_Participants.csv",
+    "path": "WICAgencies2013ytd/Total_Number_of_Participants.csv",
+    "size_bytes": 11468
+  },
+  {
+    "id": "WICAgencies2013ytd/Total_Women",
+    "name": "WICAgencies2013ytd · Total Women",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Total_Women.csv",
+    "path": "WICAgencies2013ytd/Total_Women.csv",
+    "size_bytes": 10738
+  },
+  {
+    "id": "WICAgencies2013ytd/Women_Fully_Breastfeeding",
+    "name": "WICAgencies2013ytd · Women Fully Breastfeeding",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Women_Fully_Breastfeeding.csv",
+    "path": "WICAgencies2013ytd/Women_Fully_Breastfeeding.csv",
+    "size_bytes": 9664
+  },
+  {
+    "id": "WICAgencies2013ytd/Women_Partially_Breastfeeding",
+    "name": "WICAgencies2013ytd · Women Partially Breastfeeding",
+    "description": "WIC agency statistics (US food programme), one indicator per file.",
+    "file_name": "Women_Partially_Breastfeeding.csv",
+    "path": "WICAgencies2013ytd/Women_Partially_Breastfeeding.csv",
+    "size_bytes": 9633
+  }
+]

@@ -1,5 +1,5 @@
 /* Screenshots of every workbench view on desktop and mobile, plus an overflow
- * check, against a running frontend and backend.
+ * check, against a running frontend (tables load into the browser's DuckDB).
  *
  *   UI_AUDIT_URL     frontend address (default http://127.0.0.1:5173)
  *   UI_AUDIT_OUTPUT  where screenshots go (default: <tmp>/p170-ui-audit)
@@ -23,7 +23,10 @@ const browser = await chromium.launch({ headless: true });
 try {
   const results = {};
   for (const [device, viewport] of [["desktop", { width: 1440, height: 960 }], ["mobile", { width: 390, height: 844 }]]) {
-    const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+    // English UI: the labels below are the English ones, whatever the machine's language.
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, locale: "en-US" });
+    // The welcome tour would cover the views being audited.
+    await page.addInitScript(() => window.localStorage.setItem("vdagent.tour.seen", "1"));
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.locator(".wb-shell").waitFor({ timeout: 30000 });
     await selectTable(page);

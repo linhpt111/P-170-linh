@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Search, Table2 } from "lucide-react";
 import { KIND_ICONS } from "../preview/ColumnHeader.jsx";
 import { quoteIdent } from "./sqlText.js";
+import { t } from "../i18n/index.js";
 
 export function SchemaBrowser({ datasets, activeDatasetId, onInsert, onQueryTable }) {
   const [filter, setFilter] = useState("");
@@ -21,7 +22,7 @@ export function SchemaBrowser({ datasets, activeDatasetId, onInsert, onQueryTabl
     <div className="wb-schema">
       <label className="wb-schema-search">
         <Search size={13} />
-        <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Find a table or column" />
+        <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("Find a table or column")} />
       </label>
       <div className="wb-schema-list">
         {visible.map((dataset) => {
@@ -29,15 +30,15 @@ export function SchemaBrowser({ datasets, activeDatasetId, onInsert, onQueryTabl
           return (
             <div key={dataset.id} className={`wb-schema-table ${dataset.id === activeDatasetId ? "active" : ""}`}>
               <div className="wb-schema-row">
-                <button type="button" className="wb-schema-toggle" onClick={() => setOpen((current) => ({ ...current, [dataset.id]: !expanded }))} aria-label={expanded ? "Collapse" : "Expand"}>
+                <button type="button" className="wb-schema-toggle" onClick={() => setOpen((current) => ({ ...current, [dataset.id]: !expanded }))} aria-label={expanded ? t("Collapse") : t("Expand")}>
                   {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                 </button>
                 <button
                   type="button"
                   className="wb-schema-name"
-                  onClick={() => onInsert(quoteIdent(dataset.table_name))}
+                  onClick={() => onInsert(dataset.sql_name || quoteIdent(dataset.table_name))}
                   onDoubleClick={() => onQueryTable(dataset)}
-                  title={`${dataset.table_name} · ${dataset.row_count.toLocaleString()} rows — click to insert, double-click to query`}
+                  title={`${dataset.table_name}${dataset.row_count === null || dataset.row_count === undefined ? "" : ` · ${dataset.row_count.toLocaleString()} rows`} — click to insert, double-click to query`}
                 >
                   <Table2 size={13} />
                   <span>{dataset.table_name}</span>
@@ -60,7 +61,7 @@ export function SchemaBrowser({ datasets, activeDatasetId, onInsert, onQueryTabl
             </div>
           );
         })}
-        {!visible.length ? <p className="wb-muted wb-pad">{datasets.length ? "Nothing matches." : "Import a table to query it."}</p> : null}
+        {!visible.length ? <p className="wb-muted wb-pad">{datasets.length ? t("Nothing matches.") : t("Import a table to query it.")}</p> : null}
       </div>
     </div>
   );

@@ -1,23 +1,23 @@
-/* Workbench behaviour, against a mocked API.
+/* VDAgent in the browser, end to end.
  *
- * This suite covers what the shell does regardless of the data: opening
- * straight into the workbench (there is no sign-in), folders in the file tree,
- * importing a table, moving between the Preview / SQL / Notebook views without
- * overflowing the viewport, the assistant, settings and saved connections.
+ * Tables live in the browser's DuckDB, so importing, previewing, querying and
+ * the Inspector run for real here. The server's parts — saved connections, the
+ * model proxy and remote file fetching — are mocked (see support/mockApi.js).
  */
 
 import { expect, test } from "@playwright/test";
 import { installMockApi, savedConnection, trackRuntimeErrors } from "./support/mockApi.js";
 
+const HOSTED_MODEL = { version: 3, theme: "dark", accent: "teal", language: "en", ai: { provider: "openai", model: "gpt-4o-mini", apiKey: "test-key" } };
+
 async function importSample(page) {
   await page.getByRole("button", { name: /Ui Flow/ }).click();
-  await expect(page.locator(".wb-grid tbody tr")).toHaveCount(4);
+  await expect(page.locator(".wb-grid tbody tr")).toHaveCount(4, { timeout: 30_000 });
 }
 
 /* Narrow (phone) layouts collapse the sidebar; open it when a test needs it,
  * and close it again where it would cover the canvas. */
 async function ensureSidebar(page) {
-  // isVisible() does not wait, so wait for the shell to render first.
   await page.locator(".wb-sidebar").waitFor();
   const expand = page.getByRole("button", { name: "Expand sidebar" });
   if (await expand.isVisible()) await expand.click();
@@ -35,6 +35,12 @@ async function closeOverlaySidebar(page) {
   if (await collapse.isVisible()) await collapse.click();
 }
 
+async function openAssistant(page) {
+  const assistant = page.getByRole("complementary", { name: "Assistant" });
+  if (!(await assistant.isVisible())) await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  return assistant;
+}
+
 test("the workbench opens straight away, with one file tree and no sign-in", async ({ page }) => {
   await installMockApi(page);
   const runtimeErrors = trackRuntimeErrors(page);
@@ -44,10 +50,24 @@ test("the workbench opens straight away, with one file tree and no sign-in", asy
   await expect(page.getByText("Sign in")).toHaveCount(0);
   await ensureSidebar(page);
   await expect(page.locator(".wb-tree-row.folder", { hasText: "General" })).toBeVisible();
-  await expect(page.locator(".wb-workspace-switch")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Review center" })).toHaveCount(0);
   await expect(page.getByRole("tab")).toHaveText(["Preview", "SQL", "Notebook"]);
   expect(runtimeErrors).toEqual([]);
+});
+
+test("the welcome tour opens on the first visit and not after it is closed", async ({ page }) => {
+  await installMockApi(page, { tour: true });
+  await page.goto("/");
+
+  const tour = page.getByRole("dialog", { name: "Welcome tour" });
+  await expect(tour.getByRole("heading", { name: "Welcome to VDAgent" })).toBeVisible();
+  await tour.getByRole("button", { name: /Next/ }).click();
+  await expect(tour.getByRole("heading", { name: "Bring in any table" })).toBeVisible();
+  await tour.getByRole("button", { name: "Close the tour" }).click();
+  await expect(tour).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Get started with VDAgent" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Welcome tour" })).toHaveCount(0);
 });
 
 test("folders are created, renamed and deleted from the sidebar", async ({ page }) => {
@@ -76,8 +96,8 @@ test("folders are created, renamed and deleted from the sidebar", async ({ page 
   expect(runtimeErrors).toEqual([]);
 });
 
-test("a sample imports into the workspace and opens in the preview with the inspector", async ({ page }) => {
-  await installMockApi(page);
+test("a sample loads into the browser database, with column stats on demand and the inspector", async ({ page }) => {
+  const api = await installMockApi(page);
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
 
@@ -86,7 +106,6 @@ test("a sample imports into the workspace and opens in the preview with the insp
   await expect(page.locator(".wb-tree-row.item.selected")).toContainText("ui_flow.csv");
   await closeOverlaySidebar(page);
   await expect(page.locator(".wb-grid-head").first()).toContainText("score");
-  // Column stats stay out of the headers until asked for.
   await expect(page.locator(".wb-head-foot")).toHaveCount(0);
   await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page.locator(".wb-head-foot").first()).toContainText("uniq: 4");
@@ -95,6 +114,47 @@ test("a sample imports into the workspace and opens in the preview with the insp
 
   await page.getByRole("button", { name: "Inspector", exact: true }).click();
   await expect(page.locator(".wb-health-score")).toContainText("100");
+
+  // Importing, previewing and inspecting never sent anything to the server:
+  // the only calls are the reads the workbench makes at start-up.
+  expect(api.requests.every((request) => request.startsWith("GET "))).toBe(true);
+  expect(api.requests.some((request) => /\/data|\/upload/.test(request))).toBe(false);
+
+  // The table is kept in the browser: it is still there after a reload.
+  await page.reload();
+  await ensureSidebar(page);
+  await expect(page.locator(".wb-tree-row.item", { hasText: "ui_flow.csv" })).toBeVisible();
+  expect(runtimeErrors).toEqual([]);
+});
+
+test("column actions in the grid header rename and delete columns", async ({ page }) => {
+  await installMockApi(page);
+  await page.goto("/");
+  await importSample(page);
+
+  await page.locator(".wb-grid-head", { hasText: "group" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: /Rename column/ }).click();
+  await page.getByLabel("New name").fill("team");
+  await page.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(page.locator(".wb-grid-head", { hasText: "team" })).toBeVisible();
+
+  await page.locator(".wb-grid-head", { hasText: "hours" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete column" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.locator(".wb-grid-head", { hasText: "hours" })).toHaveCount(0);
+  await expect(page.locator(".wb-grid tbody tr")).toHaveCount(4);
+});
+
+test("a remote file is fetched through the server and opens as a table", async ({ page }) => {
+  await installMockApi(page);
+  const runtimeErrors = trackRuntimeErrors(page);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: /Remote Sources/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Import data" });
+  await dialog.getByPlaceholder("https://example.com/data.csv").fill("https://example.com/remote_scores.csv");
+  await dialog.locator('button[type="submit"]').click();
+  await expect(page.locator(".wb-grid tbody tr")).toHaveCount(4, { timeout: 30_000 });
   expect(runtimeErrors).toEqual([]);
 });
 
@@ -118,35 +178,126 @@ test("every view is reachable for the selected table and none of them overflow",
   expect(runtimeErrors).toEqual([]);
 });
 
-test("the SQL view runs a query and shows its result", async ({ page }) => {
+test("the SQL view runs queries in the browser, charts them and offers tips", async ({ page }) => {
   await installMockApi(page);
   await page.goto("/");
   await importSample(page);
 
   await page.getByRole("tab", { name: "SQL", exact: true }).click();
   await page.getByRole("button", { name: /Execute/ }).click();
-  await expect(page.locator(".wb-sql-results .wb-result-table tbody tr")).toHaveCount(2);
-  await expect(page.locator(".wb-sql-results")).toContainText("2 rows");
+  await expect(page.locator(".wb-sql-results .wb-result-table tbody tr")).toHaveCount(4);
+  await expect(page.locator(".wb-sql-results")).toContainText("4 rows");
+
+  await page.getByRole("button", { name: "Chart", exact: true }).click();
+  await page.getByRole("button", { name: "pie", exact: true }).click();
+  await expect(page.locator(".wb-chart .recharts-pie")).toBeVisible();
+
+  await page.getByRole("button", { name: /Tips/ }).click();
+  await expect(page.locator(".wb-sql-tips")).toBeVisible();
 });
 
-test("the assistant answers with the SQL it ran, and opens it in the editor", async ({ page }) => {
+test("split view shows a second table beside the first", async ({ page }) => {
   await installMockApi(page);
+  await page.goto("/");
+  await importSample(page);
+  await ensureSidebar(page);
+  await page.getByRole("button", { name: "Import from cloud or database" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Import data" });
+  await dialog.getByRole("button", { name: /Sample datasets/ }).click();
+  await dialog.getByRole("button", { name: "Import", exact: true }).first().click();
+  await expect(dialog).toHaveCount(0);
+  await closeOverlaySidebar(page);
+
+  await page.getByRole("button", { name: "Split view" }).click();
+  const second = page.getByLabel("Second table");
+  await expect(second.locator(".wb-grid tbody tr")).toHaveCount(4, { timeout: 30_000 });
+  await second.getByRole("button", { name: "Close split view" }).click();
+  await expect(page.getByLabel("Second table")).toHaveCount(0);
+});
+
+test("the assistant streams its answer, runs the SQL here and sends no rows", async ({ page }) => {
+  const api = await installMockApi(page, { preferences: HOSTED_MODEL });
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
   await importSample(page);
 
-  const assistant = page.getByRole("complementary", { name: "Assistant" });
-  if (!(await assistant.isVisible())) await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const assistant = await openAssistant(page);
   await assistant.getByRole("button", { name: /Quick stats/ }).click();
-  await expect(assistant.locator(".wb-qcard")).toBeVisible();
-  await expect(assistant.getByText("Both groups have 2 rows.")).toBeVisible();
+  await expect(assistant.locator(".wb-qcard")).toBeVisible({ timeout: 20_000 });
+  await expect(assistant.getByText("Both groups appear twice.")).toBeVisible();
+  await expect(assistant.locator(".wb-qcard")).toContainText("2 rows");
+
+  const sent = JSON.stringify(api.chats[0].messages);
+  expect(sent).toContain("ui_flow");
+  expect(sent).toContain("(4 rows)");
+  expect(sent).not.toContain("85");
 
   await assistant.getByRole("button", { name: "View full" }).first().click();
   await expect(page.getByText("SQL Editor")).toBeVisible();
   expect(runtimeErrors).toEqual([]);
 });
 
-test("settings covers the assistant, appearance and saved connections", async ({ page }) => {
+test("keyboard shortcuts search the table, run SQL and open the assistant", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chromium", "a phone has no keyboard shortcuts");
+  await installMockApi(page);
+  await page.goto("/");
+  await importSample(page);
+
+  await page.keyboard.press("Control+f");
+  const search = page.getByPlaceholder(/Search all columns of/);
+  await expect(search).toBeFocused();
+  await search.fill("B");
+  await expect(page.locator(".wb-grid tbody tr")).toHaveCount(2);
+
+  await page.getByRole("tab", { name: "SQL", exact: true }).click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+Enter");
+  await expect(page.locator(".wb-sql-results")).toContainText("4 rows");
+
+  const assistant = page.getByRole("complementary", { name: "Assistant" });
+  const wasOpen = await assistant.isVisible();
+  await page.keyboard.press("Control+k");
+  await expect(assistant).toHaveCount(wasOpen ? 0 : 1);
+  await page.keyboard.press("Control+k");
+  await expect(assistant).toHaveCount(wasOpen ? 1 : 0);
+});
+
+test("a failing query gets one repair round that carries only the SQL and the error", async ({ page }) => {
+  const api = await installMockApi(page, {
+    preferences: HOSTED_MODEL,
+    reply: ["1. Average score\n\n```sql\nSELECT avg(scor) AS mean FROM ui_flow;\n```", "```sql\nSELECT avg(score) AS mean FROM ui_flow;\n```"],
+  });
+  await page.goto("/");
+  await importSample(page);
+
+  const assistant = await openAssistant(page);
+  await assistant.getByRole("button", { name: /Quick stats/ }).click();
+  const card = assistant.locator(".wb-qcard");
+  await expect(card).toContainText("82.5", { timeout: 20_000 });
+  await expect(card).toContainText("Fixed");
+
+  expect(api.chats).toHaveLength(2);
+  const repairRound = JSON.stringify(api.chats[1].messages);
+  expect(repairRound).toContain("avg(scor)");
+  expect(repairRound).toContain("scor");
+  for (const value of ["70", "80", "85", "95"]) expect(repairRound).not.toContain(value);
+});
+
+test("the assistant refuses to run SQL that would change the data", async ({ page }) => {
+  await installMockApi(page, { preferences: HOSTED_MODEL, reply: "1. Remove the table\n\n```sql\nDROP TABLE ui_flow;\n```" });
+  await page.goto("/");
+  await importSample(page);
+
+  const assistant = await openAssistant(page);
+  await assistant.getByRole("button", { name: /Quick stats/ }).click();
+  await expect(assistant.locator(".wb-qcard")).toContainText("Only read-only queries run automatically", { timeout: 20_000 });
+
+  await assistant.getByRole("button", { name: "Close assistant" }).click();
+  await ensureSidebar(page);
+  await expect(page.locator(".wb-tree-row.item", { hasText: "ui_flow.csv" })).toBeVisible();
+});
+
+test("settings covers the models, connections and the Vietnamese interface", async ({ page }) => {
   await installMockApi(page, { connections: [savedConnection] });
   const runtimeErrors = trackRuntimeErrors(page);
   await page.goto("/");
@@ -154,16 +305,18 @@ test("settings covers the assistant, appearance and saved connections", async ({
 
   await page.locator(".wb-foot-link", { hasText: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByText("No server key is configured")).toBeVisible();
-
-  await page.getByRole("button", { name: /Appearance/ }).click();
-  await page.getByRole("button", { name: "Light", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByLabel("Provider").selectOption("openai");
+  await expect(page.getByText("No server key is configured for")).toBeVisible();
 
   await page.getByRole("button", { name: /Connections/ }).click();
   await expect(page.getByText("db.example.com:5432/analytics")).toBeVisible();
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No saved connections")).toBeVisible();
+
+  await page.getByRole("button", { name: /Appearance/ }).click();
+  await page.getByLabel("Language").selectOption("vi");
+  await expect(page.locator("html")).toHaveAttribute("lang", "vi");
+  await expect(page.getByRole("heading", { name: "Cài đặt" })).toBeVisible();
   expect(runtimeErrors).toEqual([]);
 });
 

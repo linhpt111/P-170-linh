@@ -1,6 +1,33 @@
-/* The page side of the Python worker: one kernel per open workspace. */
+/* The page side of the Python worker: one kernel per open workspace.
+ *
+ * The worker has no database of its own: sql(), load_table() and save_table()
+ * arrive here as requests and run on the page's DuckDB. */
+
+import * as workspace from "../engine/workspace.js";
 
 let sequence = 0;
+
+const HANDLERS = {
+  async query({ sql, limit }) {
+    return JSON.stringify(await workspace.runQuery({ sql, limit, source: "notebook" }));
+  },
+  async tableCsv({ name }) {
+    const { datasets } = await workspace.tree();
+    const dataset = datasets.find((item) => item.table_name.toLowerCase() === name.toLowerCase());
+    if (!dataset) throw new Error(`No table named ${name}. Call tables() to list them.`);
+    const { blob } = await workspace.exportDataset(dataset.id, "csv");
+    return blob.text();
+  },
+  async saveTable({ csv, name }) {
+    const [dataset] = await workspace.importSource({
+      source: new File([csv], `${name}.csv`, { type: "text/csv" }),
+      fileName: `${name}.csv`,
+      sourceType: "notebook",
+      sourceLabel: "Saved from a notebook",
+    });
+    return dataset.table_name;
+  },
+};
 
 export function createKernel({ context, onStatus, onTablesChanged }) {
   let worker = null;
@@ -18,6 +45,7 @@ export function createKernel({ context, onStatus, onTablesChanged }) {
       const message = event.data;
       if (message.type === "status") return setStatus({ status: message.status, detail: message.detail });
       if (message.type === "tables-changed") return onTablesChanged?.();
+      if (message.type === "rpc") return answer(message);
       const entry = pending.get(message.id);
       if (!entry) return;
       if (message.type === "output") entry.onOutput?.(message.output);
@@ -34,6 +62,19 @@ export function createKernel({ context, onStatus, onTablesChanged }) {
     worker.onerror = (event) => setStatus({ status: "error", detail: event.message || "The Python worker crashed." });
     setStatus({ status: "loading", detail: "Starting Python" });
     worker.postMessage({ type: "init", context });
+  }
+
+  async function answer({ rid, method, args }) {
+    const target = worker;
+    try {
+      const handler = HANDLERS[method];
+      if (!handler) throw new Error(`Unknown request: ${method}`);
+      const result = await handler(args);
+      if (method === "saveTable") onTablesChanged?.();
+      target?.postMessage({ type: "rpc-result", rid, result });
+    } catch (problem) {
+      target?.postMessage({ type: "rpc-result", rid, error: problem?.message || String(problem) });
+    }
   }
 
   function send(type, payload, onOutput) {

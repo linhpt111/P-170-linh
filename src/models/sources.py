@@ -1,25 +1,12 @@
-"""Schemas for folders and saved database connections."""
+"""Schemas for saved PostgreSQL connections."""
 
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class Folder(BaseModel):
-    id: str
-    workspace_id: str
-    name: str
-    is_default: bool = False
-    created_at: str
-    updated_at: str
-
-
-class FolderRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=128)
-
-
 class DatabaseConnectionConfig(BaseModel):
-    type: str = Field(..., pattern="^(sql_server|postgresql)$", description="Database type")
+    type: str = Field(default="postgresql", pattern="^postgresql$", description="Database type (PostgreSQL)")
     host: str = Field(..., description="Database host or server")
     database: str = Field(
         default="",
@@ -27,8 +14,7 @@ class DatabaseConnectionConfig(BaseModel):
     )
     username: str | None = Field(default=None, description="Database username")
     password: str | None = Field(default=None, description="Database password")
-    port: int = Field(default=1433, ge=1, le=65535, description="Database port")
-    driver: str | None = Field(default=None, description="Optional SQL Server ODBC driver")
+    port: int = Field(default=5432, ge=1, le=65535, description="Database port")
     auth_type: str = Field(
         default="username_password",
         pattern="^(username_password|azure_ad_token|aws_iam|gcp_service_account|client_certificate)$",
@@ -44,8 +30,6 @@ class DatabaseConnectionConfig(BaseModel):
     ssl_cert_path: str | None = Field(default=None, description="Client certificate path")
     ssl_key_path: str | None = Field(default=None, description="Client private key path")
     ssl_root_cert_path: str | None = Field(default=None, description="Root CA certificate path")
-    encrypt: bool = Field(default=True, description="SQL Server encryption flag")
-    trust_server_certificate: bool = Field(default=False, description="SQL Server TrustServerCertificate flag")
 
 
 class DatabaseConnectionStatus(BaseModel):
@@ -99,3 +83,20 @@ class SavedConnection(BaseModel):
 class SavedConnectionUseRequest(BaseModel):
     password: str | None = Field(default=None, description="Supply when the secret was not stored")
     access_token: str | None = None
+
+
+class DatabaseExtractRequest(SavedConnectionUseRequest):
+    """Copy a table (or a query's result) out of a source, as CSV for the browser."""
+
+    schema_name: str | None = None
+    table_name: str | None = None
+    query: str | None = Field(default=None, max_length=50_000)
+    limit: int = Field(default=100_000, ge=1, le=1_000_000)
+    name: str | None = Field(default=None, max_length=128)
+
+
+class DatabaseQueryRequest(SavedConnectionUseRequest):
+    """Run one read-only query on a source and return its first rows."""
+
+    sql: str = Field(..., min_length=1, max_length=100_000)
+    limit: int = Field(default=1000, ge=1, le=10_000)

@@ -2,88 +2,109 @@
 
 ## The shape of the product
 
-One screen, no sign-in. A single local analyst imports tables into one file tree,
-then works on the selected table in three views, with an assistant beside them:
+One screen, no sign-in. The analyst imports tables into one file tree, then works
+on the selected table in three views, with an assistant beside them:
 
 ```text
 sidebar (folders, Remote Sources, Temporary Tables) | Preview · SQL · Notebook | Assistant
 ```
 
-- **Preview** pages through the rows server-side (sort, search, column stats in the
-  header) and opens the **Inspector**: a health score, per-column statistics and
-  problems with the SQL that fixes them.
-- **SQL** runs scripts against every table, pages the last result, charts it, saves
-  it as a table or a saved query, and keeps a history.
+- **Preview** pages through the rows (sort, search, column stats in the header on
+  demand), cleans a column from its header menu, shows two tables side by side, and
+  opens the **Inspector**: a health score, per-column statistics and problems, each
+  with a `SELECT` that shows the rows behind it.
+- **SQL** runs scripts against every table, pages the last result, charts it (bar,
+  line, area, pie, scatter; PNG export), offers tips before it runs, saves it as a
+  table or a saved query, and keeps a history. With a saved PostgreSQL connection it
+  can also run read-only queries on that database directly.
 - **Notebook** runs Python in the browser (Pyodide); `sql()`, `load_table()` and
-  `save_table()` reach the workspace through the API.
+  `save_table()` reach the same tables through a message bridge.
 - **Assistant** answers questions with SQL it actually ran, and shows the result
   under each query.
 
-The browser keeps a fixed user id (`da_analyst`) and the default workspace
-(`ws-unclassified`); the API still takes both, so the storage layout does not
-assume a single user.
+## Where the work happens
 
-## The data workspace
-
-Everything an analyst imports becomes a table in the **workspace's DuckDB file**
-(`APP_DATA_PATH/datawork/<user>/<workspace>/workspace.duckdb`), so every view and
-the assistant read the same rows.
+Everything runs in the browser. The server is an optional bridge for the three
+things a browser cannot do on its own.
 
 ```text
-import (file · folder · URL · S3 · GCS · HuggingFace · Google Sheets · database · sample)
-        │
+browser ─────────────────────────────────────────────────────────────────────────
+  DuckDB-WASM (worker) ── database file in OPFS (opfs://vdagent.duckdb)
+    ├── user tables
+    └── __vdagent.docs: folders, datasets, saved queries, notebooks, history
+  Pyodide (worker)    ── notebook kernel, talks to DuckDB through the page
+  WebLLM (worker)     ── open models on WebGPU, optional
+        │  HTTP
         ▼
- workspace DuckDB ──► Preview (paged rows, column stats, Inspector)
-                  ──► SQL (scripts, paged results, save as table, history)
-                  ──► Notebook (Pyodide in the browser, via /data/query and export)
-                  ──► Assistant (schema → SQL → run read-only → answer)
+bridge server (FastAPI) ─────────────────────────────────────────────────────────
+  /remote/fetch   fetch a public file the browser cannot (CORS), stream it back
+  /connections    saved PostgreSQL connections: schema, read-only query, extract
+  /ai             relay chat to hosted models (OpenAI, Anthropic, Groq, DeepSeek)
 ```
 
-DuckDB is the source of truth for which tables exist, because SQL can create and
-drop them; the metadata (name, folder, source) is reconciled against it on every
-listing. Each workspace has one connection, guarded by a lock, and that connection
-is sandboxed before use: external access off except for the workspace's staging
-directory, configuration locked, statements interrupted after two minutes.
+No endpoint takes the analyst's tables or files. A local file is registered with
+DuckDB-WASM and read in place; a remote file or a PostgreSQL extract comes back as a
+file and is imported the same way. The page works without the bridge: only remote
+fetching, PostgreSQL and hosted models are then unavailable.
 
-Remote imports fetch public files only: every address and redirect must resolve
-to a public IP unless `DATA_ALLOW_PRIVATE_URLS` is set. Database imports copy a
-table or a read-only query from a saved PostgreSQL or SQL Server connection; the
-source connection is opened read-only.
+The page is served cross-origin isolated (`Cross-Origin-Opener-Policy: same-origin`,
+`Cross-Origin-Embedder-Policy: credentialless`), which the MotherDuck client needs;
+`credentialless` keeps fonts and the Pyodide CDN loading without extra headers.
+
+## The browser database
+
+DuckDB is the source of truth for which tables exist, because SQL can create and
+drop them. Metadata (display name, folder, source) lives in the same database, in
+`__vdagent.docs(kind, id, body JSON, updated_at)`, and is reconciled against the
+table list on every listing. Operations that change tables (imports, renames,
+deletes, save-as-table) run one at a time through a promise-chain lock, so an import
+and a reconciliation never interleave.
+
+Two connections share the database: `app` for the app's own reads and writes, and
+`user` for SQL the analyst types, so a `BEGIN` left open in the editor cannot
+swallow the app's bookkeeping. Writes are followed by a `CHECKPOINT` so a reload
+finds them. When OPFS is unavailable (an old browser, or another tab holds the
+file) the app falls back to an in-memory database and says so.
 
 ## The assistant
 
-The assistant never invents a number. It is given the schema and a few example
-values, writes SQL, and the app runs that SQL read-only and shows the result under
-it; a failed query is sent back once with its error, and a second call turns the
-results into a short answer. Models are reached through LangChain's OpenAI-compatible
-client (OpenAI, DeepSeek, and — when `DATA_ALLOW_CUSTOM_LLM_ENDPOINTS` is on — Ollama
-or a custom URL). With no model configured a built-in planner answers the common
-questions (overview, missing values, duplicates, top values, statistics,
-correlations) with fixed SQL, and explains a failed query from its error.
+The model sees the structure of the tables in context — names, column types, row
+counts — and the conversation, never a value from a table. It writes SQL in fenced
+blocks (at most three); each block runs only if every statement in it is a read,
+and then on the browser's DuckDB, with the result shown under it. A failing query
+gets one repair round that sends only the SQL and DuckDB's error. Replies stream.
 
-## Storage
+Models:
 
-Platform state is SQLite by default and PostgreSQL in production, behind one
-repository split into mixins (`src/storage/`): folders, saved database connections,
-and the workspace records (tables, saved queries, query history, notebooks). The
-rows of imported tables are not there; they live in the DuckDB files.
+- **WebLLM** in the browser on WebGPU (default Qwen2.5-Coder 1.5B, about 1.6 GB of
+  GPU memory; others up to 7B). No key, nothing leaves the machine.
+- **Ollama** on the same machine, called directly at `http://localhost:11434`. Ollama
+  answers pages from `localhost` by default; a deployed VDAgent needs
+  `OLLAMA_ORIGINS` set to its address.
+- **Hosted models** through `/ai/chat`, with the analyst's key or the server's.
 
-A saved connection stores its password only when `CONNECTION_SECRET_KEY` is
-configured and the analyst opts in; the value is encrypted before it is written and
-never returned to the browser. Without the key the platform refuses to store it and
-asks on each use — failing closed is the right default for a credential.
+## Storage on the server
+
+The bridge keeps only saved PostgreSQL connections, in SQLite by default and
+PostgreSQL in production (`src/storage/`). A password is stored only when
+`CONNECTION_SECRET_KEY` is configured and the analyst opts in; it is encrypted
+before it is written and never returned to the browser. A source must use a
+SELECT-only account: on every new connection the server checks the account's
+privileges and refuses one that can write, then sets the session read-only with a
+60-second statement timeout.
 
 ## Where things live
 
 | Area | Module |
 | --- | --- |
-| App and router composition | `src/main.py`, `src/api/routes.py` |
-| Data workspace API | `src/api/datawork_routes.py` |
-| Folders and connections API | `src/api/folder_routes.py`, `src/api/source_routes.py` |
-| Tables, SQL, inspection, imports | `src/datawork/` |
-| Assistant | `src/datawork/assistant.py` |
-| Source databases (read-only) | `src/sources/` |
-| Platform state | `src/storage/` |
-| Workbench shell | `frontend/src/workbench/` |
-| Preview, SQL, notebook, assistant UI | `frontend/src/{preview,sql,notebook,assistant}/` |
-| Settings | `frontend/src/settings/` |
+| DuckDB-WASM, Arrow → JSON | `frontend/src/engine/duckdb.js` |
+| Imports, catalog, SQL, exports | `frontend/src/engine/{ingest,catalog,workspace,sqlScript}.js` |
+| Excel read and write | `frontend/src/engine/xlsx.js`, `xlsxWrite.js` |
+| Column stats and Inspector | `frontend/src/engine/stats.js` |
+| Assistant loop and models | `frontend/src/assistant/{agent,llm}.js`, `webllm.worker.js` |
+| Notebook kernel | `frontend/src/notebook/{kernel,pyodide.worker}.js` |
+| Workbench shell, preview, SQL, settings UI | `frontend/src/{workbench,preview,sql,settings}/` |
+| Translations | `frontend/src/i18n/` |
+| Bridge app and routes | `src/main.py`, `src/api/{ai,remote,source}_routes.py` |
+| Remote fetching, PostgreSQL sources | `src/sources/` |
+| Saved connections | `src/storage/` |

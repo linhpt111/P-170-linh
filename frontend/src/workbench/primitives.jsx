@@ -3,6 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Modal } from "../shared/ui.jsx";
+import { t } from "../i18n/index.js";
 
 export function IconButton({ icon: Icon, label, onClick, active = false, badge, kbd, disabled = false, size = 16, className = "", ...rest }) {
   return (
@@ -69,13 +70,13 @@ export function ContextMenu({ menu, onClose }) {
 
   return (
     <div ref={ref} className="wb-menu" role="menu" style={position}>
-      {menu.title ? <div className="wb-menu-title">{menu.title}</div> : null}
+      {menu.title ? <div className="wb-menu-title">{t(menu.title)}</div> : null}
       {menu.items.filter(Boolean).map((item, index) =>
         item.divider ? (
           <div key={`divider-${index}`} className="wb-menu-divider" role="separator" />
         ) : (
           <button
-            key={item.label}
+            key={t(item.label)}
             type="button"
             role="menuitem"
             className={`wb-menu-item ${item.danger ? "danger" : ""} ${item.active ? "active" : ""}`}
@@ -86,8 +87,8 @@ export function ContextMenu({ menu, onClose }) {
             }}
           >
             {item.icon ? <item.icon size={14} /> : <span className="wb-menu-icon-space" />}
-            <span>{item.label}</span>
-            {item.hint ? <span className="wb-menu-hint">{item.hint}</span> : null}
+            <span>{t(item.label)}</span>
+            {item.hint ? <span className="wb-menu-hint">{t(item.hint)}</span> : null}
           </button>
         ),
       )}
@@ -117,8 +118,8 @@ export function useContextMenu() {
 export function usePrompt() {
   const [prompt, setPrompt] = useState(null);
 
-  function ask({ title, label, initial = "", confirm = "Save", placeholder = "" }) {
-    return new Promise((resolve) => setPrompt({ title, label, initial, confirm, placeholder, resolve }));
+  function ask({ title, label, initial = "", confirm = "Save", placeholder = "", type = "text" }) {
+    return new Promise((resolve) => setPrompt({ title, label, initial, confirm, placeholder, type, resolve }));
   }
 
   const element = prompt ? (
@@ -133,7 +134,7 @@ export function usePrompt() {
   return { ask, element };
 }
 
-function PromptDialog({ title, label, initial, confirm, placeholder, onDone }) {
+function PromptDialog({ title, label, initial, confirm, placeholder, type = "text", onDone }) {
   const [value, setValue] = useState(initial);
   const inputRef = useRef(null);
   useEffect(() => {
@@ -152,14 +153,14 @@ function PromptDialog({ title, label, initial, confirm, placeholder, onDone }) {
       }}
       footer={
         <>
-          <button type="button" className="secondary-button" onClick={() => onDone(null)}>Cancel</button>
+          <button type="button" className="secondary-button" onClick={() => onDone(null)}>{t("Cancel")}</button>
           <button type="submit" className="primary-button" disabled={!value.trim()}>{confirm}</button>
         </>
       }
     >
       <label className="wb-field">
         <span>{label}</span>
-        <input ref={inputRef} value={value} placeholder={placeholder} onChange={(event) => setValue(event.target.value)} />
+        <input ref={inputRef} type={type} autoComplete={type === "password" ? "off" : undefined} value={value} placeholder={placeholder} onChange={(event) => setValue(event.target.value)} />
       </label>
     </Modal>
   );
@@ -173,7 +174,7 @@ export function useConfirm() {
   }
   const element = state ? (
     <Modal
-      title={state.title}
+      title={t(state.title)}
       size="small"
       onClose={() => {
         state.resolve(false);
@@ -181,9 +182,7 @@ export function useConfirm() {
       }}
       footer={
         <>
-          <button type="button" className="secondary-button" onClick={() => { state.resolve(false); setState(null); }}>
-            Cancel
-          </button>
+          <button type="button" className="secondary-button" onClick={() => { state.resolve(false); setState(null); }}>{t("Cancel")}</button>
           <button
             type="button"
             className={state.danger ? "danger-button" : "primary-button"}

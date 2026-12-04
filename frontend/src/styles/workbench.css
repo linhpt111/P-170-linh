@@ -4117,3 +4117,281 @@ body.is-resizing-y * {
     margin: 0 8px 8px;
   }
 }
+
+/* ---- Split view ------------------------------------------------------------------ */
+
+.wb-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.wb-split-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wb-split.on .wb-split-pane + .wb-split-pane {
+  border-left: 1px solid var(--fd-hair);
+}
+
+.wb-split-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  padding: 0 12px 0 24px;
+  color: var(--fd-text-muted);
+}
+
+.wb-split-head select {
+  max-width: 70%;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--fd-border-strong);
+  border-radius: var(--fd-radius-sm);
+  background: var(--fd-bg-panel);
+  color: var(--fd-text);
+  font: inherit;
+  font-size: var(--fd-text-small);
+}
+
+@media (max-width: 860px) {
+  .wb-split.on {
+    flex-direction: column;
+  }
+
+  .wb-split.on .wb-split-pane + .wb-split-pane {
+    border-left: 0;
+    border-top: 1px solid var(--fd-hair);
+  }
+}
+
+/* ---- Model download progress -------------------------------------------------------- */
+
+.wb-model-progress {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  color: var(--fd-text-muted);
+  font-size: var(--fd-text-small);
+}
+
+.wb-model-progress progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: var(--fd-radius-pill);
+  background: var(--fd-bg-hover);
+  overflow: hidden;
+}
+
+.wb-model-progress progress::-webkit-progress-bar {
+  background: var(--fd-bg-hover);
+}
+
+.wb-model-progress progress::-webkit-progress-value {
+  background: var(--fd-accent);
+}
+
+.wb-model-progress progress::-moz-progress-bar {
+  background: var(--fd-accent);
+}
+
+.wb-error-text {
+  margin: 0 0 8px;
+  color: var(--fd-critical);
+  font-size: var(--fd-text-small);
+}
+
+.wb-msg.agent.answer.streaming .wb-answer-meta {
+  display: none;
+}
+
+/* ---- SQL: where it runs, and tips ----------------------------------------------------- */
+
+.wb-run-target {
+  height: 28px;
+  max-width: 220px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--fd-border-strong);
+  border-radius: var(--fd-radius-sm);
+  background: var(--fd-bg-panel);
+  color: var(--fd-text-2);
+  font: inherit;
+  font-size: var(--fd-text-label);
+}
+
+.wb-tip-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: var(--fd-radius-pill);
+  background: var(--fd-warning);
+  color: #1c1200;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.wb-sql-tips {
+  display: grid;
+  gap: 6px;
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--fd-hair);
+  background: var(--wb-raise);
+}
+
+.wb-sql-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius-sm);
+}
+
+.wb-sql-tip > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--fd-accent);
+}
+
+.wb-sql-tip.warning > svg {
+  color: var(--fd-warning);
+}
+
+.wb-sql-tip > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.wb-sql-tip strong {
+  font-size: var(--fd-text-small);
+}
+
+.wb-sql-tip p {
+  margin: 2px 0 0;
+  color: var(--fd-text-muted);
+  font-size: var(--fd-text-label);
+}
+
+.wb-chart-frame {
+  min-width: 0;
+}
+
+/* ---- Welcome tour ---------------------------------------------------------------------- */
+
+.wb-tour-backdrop {
+  backdrop-filter: blur(6px);
+}
+
+.wb-tour {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 18px 18px 20px;
+  border: 1px solid var(--fd-border-strong);
+  border-radius: var(--fd-radius-lg);
+  background: var(--fd-bg-page);
+  box-shadow: var(--fd-shadow-overlay);
+}
+
+.wb-tour-close {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--fd-border-strong);
+  border-radius: var(--fd-radius-pill);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--fd-text);
+  cursor: pointer;
+}
+
+.wb-tour-shot {
+  overflow: hidden;
+  border: 1px solid var(--fd-hair);
+  border-radius: var(--fd-radius);
+  background: var(--wb-raise);
+  aspect-ratio: 16 / 10;
+}
+
+.wb-tour-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.wb-tour-text h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.wb-tour-text p {
+  margin: 0;
+  color: var(--fd-text-2);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.wb-tour-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wb-tour-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.wb-tour-dots button {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fd-radius-pill);
+  background: var(--fd-bg-selected);
+  cursor: pointer;
+}
+
+.wb-tour-dots button.active {
+  background: var(--fd-accent);
+  box-shadow: var(--wb-glow);
+}
+
+.wb-tour-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Long labels (and translations) wrap the editor's tools onto a second row
+   rather than pushing Execute out of sight. */
+.wb-sql-editor .wb-pane-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}

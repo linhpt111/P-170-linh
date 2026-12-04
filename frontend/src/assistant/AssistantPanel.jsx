@@ -20,13 +20,15 @@ import {
   Table2,
   X,
 } from "lucide-react";
-import { askDataAssistant, fetchAssistantStatus, runQuery } from "../services/dataApi.js";
+import { fetchAssistantStatus, runQuery } from "../services/dataApi.js";
+import { FENCE, askAssistant } from "./agent.js";
+import { PROVIDERS, WEBLLM_MODELS, activeLlm, providerById } from "./llm.js";
 import { Markdown } from "../shared/Markdown.jsx";
 import { PythonCard, QueryCard } from "./QueryCard.jsx";
 import { IconButton, Spinner, useContextMenu, useResizer } from "../workbench/primitives.jsx";
+import { t } from "../i18n/index.js";
 
 const HISTORY_KEY = (workspaceId) => `profiling-agent.assistant.${workspaceId}`;
-const FENCE = /```(sql|duckdb|python|py)?\s*\n([\s\S]*?)```/gi;
 
 export function AssistantPanel({
   apiBase,
@@ -89,48 +91,57 @@ export function AssistantPanel({
     return datasets.filter((dataset) => ids.includes(dataset.id));
   }, [datasets, activeDataset, extraTables]);
 
-  const modelLabel = useMemo(() => describeModel(status, aiPreferences), [status, aiPreferences]);
+  const modelLabel = useMemo(() => describeModel(aiPreferences), [aiPreferences]);
 
   async function send(text = input) {
     const message = String(text || "").trim();
     if (!message || busy) return;
     setInput("");
     const userMessage = { id: `u${Date.now()}`, role: "user", text: message };
-    const history = messages.slice(-10).map((item) => ({
-      role: item.role === "user" ? "user" : "assistant",
-      content: item.role === "user" ? item.text : [item.response?.reply, item.response?.summary].filter(Boolean).join("\n\n") || item.text || "",
-    })).filter((item) => item.content);
-    setMessages((current) => [...current, userMessage]);
+    const history = messages
+      .slice(-10)
+      .map((item) => ({
+        role: item.role === "user" ? "user" : "assistant",
+        content: item.role === "user" ? item.text : item.response?.reply || item.text || "",
+      }))
+      .filter((item) => item.content);
+    const answerId = `a${Date.now()}`;
+    const llm = activeLlm(aiPreferences);
+    const provider = providerById(llm.provider);
+    setMessages((current) => [
+      ...current,
+      userMessage,
+      { id: answerId, role: "assistant", response: { reply: "", queries: [], streaming: true, provider: provider.label, model: llm.model || provider.defaultModel, mode: "llm" } },
+    ]);
+    const patch = (update) =>
+      setMessages((current) => current.map((item) => (item.id === answerId ? { ...item, response: { ...item.response, ...update(item.response) } } : item)));
     setBusy(true);
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const response = await askDataAssistant(
+      const response = await askAssistant({
         apiBase,
-        {
-          user_id: userId,
-          workspace_id: workspaceId,
-          message,
-          history,
-          dataset_ids: contextTables.map((dataset) => dataset.id),
-          active_dataset_id: activeDataset?.id || null,
-          explain_results: aiPreferences.explainResults !== false,
-          llm: {
-            provider: aiPreferences.provider || "default",
-            model: aiPreferences.model || null,
-            api_key: aiPreferences.apiKey || null,
-            base_url: aiPreferences.baseUrl || null,
-          },
-        },
-        controller.signal,
-      );
-      setMessages((current) => [...current, { id: `a${Date.now()}`, role: "assistant", response }]);
+        llm,
+        message,
+        history,
+        tables: contextTables.length ? contextTables : datasets,
+        signal: controller.signal,
+        onDelta: (piece, full) => patch(() => ({ reply: full, progress: null })),
+        onProgress: (report) => patch(() => ({ progress: report })),
+        onStage: (stage) => patch(() => ({ stage })),
+      });
+      patch(() => ({ ...response, streaming: false, stage: null, progress: null }));
     } catch (problem) {
-      if (problem.name === "AbortError") {
-        setMessages((current) => [...current, { id: `a${Date.now()}`, role: "assistant", text: "Stopped.", error: true }]);
-      } else {
-        setMessages((current) => [...current, { id: `a${Date.now()}`, role: "assistant", text: problem.message, error: true }]);
-      }
+      const stopped = problem.name === "AbortError";
+      setMessages((current) =>
+        current.map((item) =>
+          item.id !== answerId
+            ? item
+            : item.response?.reply && stopped
+              ? { ...item, response: { ...item.response, streaming: false, stage: null, notice: "Stopped." } }
+              : { id: answerId, role: "assistant", text: stopped ? "Stopped." : problem.message, error: true },
+        ),
+      );
     } finally {
       setBusy(false);
       abortRef.current = null;
@@ -140,7 +151,7 @@ export function AssistantPanel({
   async function rerun(messageId, query) {
     setRunningQuery(query.sql);
     try {
-      const result = await runQuery(apiBase, { user_id: userId, workspace_id: workspaceId, sql: query.sql, limit: 200, source: "assistant" });
+      const result = await runQuery(apiBase, { sql: query.sql, limit: 200, source: "assistant" });
       updateQuery(messageId, query.sql, { result, error: null });
     } catch (problem) {
       updateQuery(messageId, query.sql, { error: problem.message, result: null });
@@ -160,26 +171,27 @@ export function AssistantPanel({
   }
 
   function chooseModel(event) {
-    const providers = (status?.providers || []).filter((provider) => provider.allowed);
+    const current = activeLlm(aiPreferences);
+    const pick = (providerId, model) => ({
+      icon: current.provider === providerId && current.model === model ? Check : Cpu,
+      onClick: () => onUpdateAi({ provider: providerId, model }),
+    });
+    const serverKeys = new Map((status?.providers || []).map((provider) => [provider.id, provider.configured]));
+    const hosted = PROVIDERS.filter((provider) => provider.proxied && provider.id !== "custom");
     menus.openAt(
       event,
       [
-        {
-          label: `Server default${status ? ` (${status.provider} · ${status.model})` : ""}`,
-          icon: aiPreferences.provider === "default" ? Check : Cpu,
-          onClick: () => onUpdateAi({ provider: "default", model: "" }),
-        },
+        ...WEBLLM_MODELS.map((model) => ({ label: `${model.label} · in browser`, hint: model.size, ...pick("webllm", model.id) })),
         { divider: true },
-        ...providers.flatMap((provider) =>
-          (provider.models.length ? provider.models : [provider.default_model || "model"]).map((model) => ({
-            label: `${provider.label} · ${model}`,
-            icon: aiPreferences.provider === provider.id && (aiPreferences.model || provider.default_model) === model ? Check : Cpu,
-            hint: provider.configured || aiPreferences.apiKey ? "" : "needs key",
-            onClick: () => onUpdateAi({ provider: provider.id, model }),
-          })),
-        ),
+        { label: `Ollama · ${current.provider === "ollama" ? current.model : providerById("ollama").defaultModel}`, hint: t("this machine"), ...pick("ollama", current.provider === "ollama" ? current.model : providerById("ollama").defaultModel) },
         { divider: true },
-        { label: "AI settings…", icon: Settings, onClick: onOpenSettings },
+        ...hosted.map((provider) => ({
+          label: `${provider.label} · ${current.provider === provider.id ? current.model : provider.defaultModel}`,
+          hint: serverKeys.get(provider.id) || (current.provider === provider.id && aiPreferences.apiKey) ? "" : "needs key",
+          ...pick(provider.id, current.provider === provider.id ? current.model : provider.defaultModel),
+        })),
+        { divider: true },
+        { label: t("AI settings…"), icon: Settings, onClick: onOpenSettings },
       ],
       "Model",
     );
@@ -205,36 +217,36 @@ export function AssistantPanel({
   const suggestions = activeDataset ? buildSuggestions(activeDataset.table_name) : [];
 
   return (
-    <aside className="wb-assistant" style={{ width }} aria-label="Assistant">
-      <div className="wb-panel-resizer left" onMouseDown={resize} role="separator" aria-label="Resize assistant" />
+    <aside className="wb-assistant" style={{ width }} aria-label={t("Assistant")}>
+      <div className="wb-panel-resizer left" onMouseDown={resize} role="separator" aria-label={t("Resize assistant")} />
       <header className="wb-assistant-head">
-        <strong>Assistant</strong>
+        <strong>{t("Assistant")}</strong>
         <span className="wb-pane-spacer" />
-        <button type="button" className="wb-model-pill" onClick={chooseModel} title="Model">
+        <button type="button" className="wb-model-pill" onClick={chooseModel} title={t("Model")}>
           <Sparkles size={12} /> {modelLabel} <ChevronDown size={11} />
         </button>
-        <IconButton icon={RefreshCw} label="New conversation" size={14} onClick={() => setMessages([])} />
-        <IconButton icon={X} label="Close assistant" size={14} onClick={onClose} />
+        <IconButton icon={RefreshCw} label={t("New conversation")} size={14} onClick={() => setMessages([])} />
+        <IconButton icon={X} label={t("Close assistant")} size={14} onClick={onClose} />
       </header>
 
       <div className="wb-assistant-body" ref={scrollRef}>
         {!messages.length ? (
           <div className="wb-assistant-empty">
             <Sparkles size={22} />
-            <h3>Ask about your data</h3>
+            <h3>{t("Ask about your data")}</h3>
             <p>
               {activeDataset
-                ? <>Questions go to <code>{activeDataset.table_name}</code>{contextTables.length > 1 ? ` and ${contextTables.length - 1} more` : ""}. Answers come with the SQL that produced them.</>
+                ? <>{t("Questions go to")}{" "}<code>{activeDataset.table_name}</code>{contextTables.length > 1 ? ` and ${contextTables.length - 1} more` : ""}{t(". Answers come with the SQL that produced them.")}</>
                 : datasets.length
-                  ? "Select a table, or ask across every table in the workspace."
-                  : "Import a table first, then ask anything about it."}
+                  ? t("Select a table, or ask across every table in the workspace.")
+                  : t("Import a table first, then ask anything about it.")}
             </p>
             {suggestions.length ? (
               <div className="wb-suggestions">
-                <span><Lightbulb size={12} /> Try</span>
+                <span><Lightbulb size={12} />{" "}{t("Try")}</span>
                 {suggestions.map((item) => (
-                  <button key={item.title} type="button" className="wb-suggestion" onClick={() => send(item.prompt)}>
-                    <strong>{item.title}</strong>
+                  <button key={t(item.title)} type="button" className="wb-suggestion" onClick={() => send(item.prompt)}>
+                    <strong>{t(item.title)}</strong>
                     <small>{item.prompt}</small>
                   </button>
                 ))}
@@ -244,13 +256,13 @@ export function AssistantPanel({
         ) : null}
         {messages.map((message) =>
           message.role === "user" ? (
-            <div key={message.id} className="wb-msg user"><p>{message.text}</p></div>
+            <div key={message.id} className="wb-msg user"><p>{t(message.text)}</p></div>
           ) : message.error ? (
             <div key={message.id} className="wb-msg agent error">
               <AlertCircle size={14} />
-              <span>{message.text}</span>
+              <span>{t(message.text)}</span>
               {/key|401|model|provider/i.test(message.text) ? (
-                <button type="button" className="wb-link" onClick={onOpenSettings}><Settings size={12} /> AI settings</button>
+                <button type="button" className="wb-link" onClick={onOpenSettings}><Settings size={12} />{" "}{t("AI settings")}</button>
               ) : null}
             </div>
           ) : (
@@ -265,17 +277,12 @@ export function AssistantPanel({
             />
           ),
         )}
-        {busy ? (
-          <div className="wb-msg agent thinking">
-            <Spinner size={13} label="Writing and running SQL" />
-          </div>
-        ) : null}
       </div>
 
       <div className="wb-assistant-context">
-        <button type="button" className="wb-context-pill" onClick={chooseTables} title="Choose the tables in context">
+        <button type="button" className="wb-context-pill" onClick={chooseTables} title={t("Choose the tables in context")}>
           {contextTables.length ? <FileText size={13} /> : <Table2 size={13} />}
-          <span>{contextTables.length ? `${contextTables[0].table_name}${contextTables.length > 1 ? ` +${contextTables.length - 1}` : ""}` : "All tables"}</span>
+          <span>{contextTables.length ? `${contextTables[0].table_name}${contextTables.length > 1 ? ` +${contextTables.length - 1}` : ""}` : t("All tables")}</span>
           <ChevronDown size={11} />
         </button>
       </div>
@@ -298,15 +305,15 @@ export function AssistantPanel({
               send();
             }
           }}
-          placeholder={messages.length ? "Ask a follow-up question" : "Ask about your data"}
-          aria-label="Message"
+          placeholder={messages.length ? t("Ask a follow-up question") : t("Ask about your data")}
+          aria-label={t("Message")}
         />
         <div className="wb-assistant-send">
-          <kbd className="wb-kbd" title="Enter to send · Shift+Enter for a new line">↵</kbd>
+          <kbd className="wb-kbd" title={t("Enter to send · Shift+Enter for a new line")}>↵</kbd>
           {busy ? (
-            <button type="button" className="wb-send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop"><Square size={13} /></button>
+            <button type="button" className="wb-send stop" onClick={() => abortRef.current?.abort()} aria-label={t("Stop")}><Square size={13} /></button>
           ) : (
-            <button type="submit" className="wb-send" disabled={!input.trim()} aria-label="Send"><Send size={14} /></button>
+            <button type="submit" className="wb-send" disabled={!input.trim()} aria-label={t("Send")}><Send size={14} /></button>
           )}
         </div>
       </form>
@@ -317,13 +324,22 @@ export function AssistantPanel({
 
 function AssistantAnswer({ message, runningQuery, onRun, onOpenSql, onOpenNotebook, showToast }) {
   const { response } = message;
-  const segments = useMemo(() => splitReply(response.reply), [response.reply]);
+  const segments = useMemo(() => splitReply(response.reply || ""), [response.reply]);
   let sqlIndex = 0;
+  const waiting = response.streaming && !response.reply;
   return (
-    <div className="wb-msg agent answer">
+    <div className={`wb-msg agent answer ${response.streaming ? "streaming" : ""}`}>
       {response.notice ? <div className="wb-notice"><AlertCircle size={13} /> {response.notice}</div> : null}
+      {response.progress ? (
+        <div className="wb-model-progress" role="status">
+          <span>{response.progress.text || t("Loading the model")}</span>
+          <progress max={1} value={response.progress.progress || 0} />
+        </div>
+      ) : waiting ? (
+        <Spinner size={13} label={t("Thinking")} />
+      ) : null}
       {segments.map((segment, index) => {
-        if (segment.type === "markdown") return segment.text.trim() ? <Markdown key={index}>{segment.text}</Markdown> : null;
+        if (segment.type === "markdown") return segment.text.trim() ? <Markdown key={index}>{t(segment.text)}</Markdown> : null;
         if (segment.type === "python") return <PythonCard key={index} code={segment.code} onOpenNotebook={onOpenNotebook} showToast={showToast} />;
         const query = response.queries[sqlIndex] || { sql: segment.code };
         sqlIndex += 1;
@@ -331,7 +347,7 @@ function AssistantAnswer({ message, runningQuery, onRun, onOpenSql, onOpenNotebo
           <QueryCard
             key={index}
             query={query}
-            running={runningQuery === query.sql}
+            running={runningQuery === query.sql || (response.streaming && !segment.open && !query.result && !query.error)}
             onRun={onRun}
             onOpenSql={onOpenSql}
             showToast={showToast}
@@ -340,15 +356,20 @@ function AssistantAnswer({ message, runningQuery, onRun, onOpenSql, onOpenNotebo
       })}
       {response.summary ? (
         <div className="wb-answer-summary">
-          <strong>Answer</strong>
+          <strong>{t("Answer")}</strong>
           <Markdown>{response.summary}</Markdown>
         </div>
       ) : null}
-      <span className="wb-answer-meta">{response.mode === "builtin" ? "Built-in analysis" : `${response.provider} · ${response.model}`}</span>
+      {response.stage ? <Spinner size={12} label={response.stage} /> : null}
+      {!response.streaming ? (
+        <span className="wb-answer-meta">{response.mode === "builtin" ? t("Built-in analysis") : `${response.provider} · ${response.model}`}</span>
+      ) : null}
     </div>
   );
 }
 
+/* Prose and code blocks in order. While a reply streams in, an unclosed block
+ * is shown as code too, marked `open`. */
 function splitReply(reply) {
   const segments = [];
   let last = 0;
@@ -360,26 +381,31 @@ function splitReply(reply) {
     segments.push({ type: language.startsWith("py") ? "python" : "sql", code: match[2].trim() });
     last = match.index + match[0].length;
   }
-  segments.push({ type: "markdown", text: reply.slice(last) });
+  const rest = reply.slice(last);
+  const open = /```(sql|duckdb|python|py)?\s*\n([\s\S]*)$/i.exec(rest);
+  if (open) {
+    segments.push({ type: "markdown", text: rest.slice(0, open.index) });
+    const language = (open[1] || "sql").toLowerCase();
+    segments.push({ type: language.startsWith("py") ? "python" : "sql", code: open[2].trim(), open: true });
+  } else {
+    segments.push({ type: "markdown", text: rest });
+  }
   return segments;
 }
 
 function buildSuggestions(table) {
   return [
-    { title: "Explore the data", prompt: `Give me an overview of ${table}: its size, its columns and anything unusual.` },
-    { title: "Find patterns", prompt: `What patterns or correlations stand out in ${table}?` },
-    { title: "Check data quality", prompt: `Which columns of ${table} have missing, duplicate or inconsistent values?` },
-    { title: "Quick stats", prompt: `Show the key statistics of the numeric columns in ${table}.` },
+    { title: t("Explore the data"), prompt: t("Give me an overview of {table}: its size, its columns and anything unusual.", { table }) },
+    { title: t("Find patterns"), prompt: t("What patterns or correlations stand out in {table}?", { table }) },
+    { title: t("Check data quality"), prompt: t("Which columns of {table} have missing, duplicate or inconsistent values?", { table }) },
+    { title: t("Quick stats"), prompt: t("Show the key statistics of the numeric columns in {table}.", { table }) },
   ];
 }
 
-function describeModel(status, preferences) {
-  if (!preferences.provider || preferences.provider === "default") {
-    if (!status) return "Default";
-    return status.configured ? status.model : "Built-in";
-  }
-  const provider = status?.providers?.find((item) => item.id === preferences.provider);
-  return preferences.model || provider?.default_model || preferences.provider;
+function describeModel(preferences) {
+  const llm = activeLlm(preferences);
+  if (llm.provider === "webllm") return WEBLLM_MODELS.find((model) => model.id === llm.model)?.label || llm.model;
+  return llm.model || providerById(llm.provider).label;
 }
 
 function loadHistory(workspaceId) {

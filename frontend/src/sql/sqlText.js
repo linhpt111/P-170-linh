@@ -11,7 +11,7 @@ export function quoteIdent(name) {
 }
 
 export function defaultQueryFor(dataset) {
-  return `SELECT *\nFROM ${quoteIdent(dataset.table_name)}\nLIMIT 100;`;
+  return `SELECT *\nFROM ${dataset.sql_name || quoteIdent(dataset.table_name)}\nLIMIT 100;`;
 }
 
 /* The statement under the cursor, for "run selection or current statement". */

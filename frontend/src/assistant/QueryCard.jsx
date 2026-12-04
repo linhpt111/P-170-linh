@@ -5,6 +5,7 @@ import { AlertTriangle, BarChart3, ChevronDown, ChevronUp, Code2, Copy, Maximize
 import { ResultChart } from "../sql/ResultChart.jsx";
 import { ResultTable } from "../sql/ResultTable.jsx";
 import { IconButton, Spinner } from "../workbench/primitives.jsx";
+import { t } from "../i18n/index.js";
 
 const KEYWORDS = /\b(SELECT|FROM|WHERE|GROUP|BY|ORDER|HAVING|LIMIT|OFFSET|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|ON|AS|WITH|UNION|ALL|DISTINCT|CASE|WHEN|THEN|ELSE|END|AND|OR|NOT|IN|IS|NULL|LIKE|ILIKE|BETWEEN|DESC|ASC|OVER|PARTITION|SUMMARIZE|DESCRIBE|QUALIFY|FILTER|CAST|TRY_CAST|INTERVAL|EXCLUDE|REPLACE|PIVOT|UNPIVOT|USING|NULLS|FIRST|LAST)\b/gi;
 const FUNCTIONS = /\b([a-z_][a-z0-9_]*)(?=\()/gi;
@@ -19,28 +20,29 @@ export function QueryCard({ query, onRun, onOpenSql, showToast, running }) {
     <div className={`wb-qcard ${query.error ? "failed" : ""}`}>
       <header className="wb-qcard-head">
         <Code2 size={13} />
-        <span>Query</span>
-        {query.primary ? <span className="wb-qcard-badge">Primary</span> : null}
-        {query.title ? <span className="wb-qcard-title" title={query.title}>{query.title}</span> : null}
+        <span>{t("Query")}</span>
+        {query.primary ? <span className="wb-qcard-badge">{t("Primary")}</span> : null}
+        {query.repaired ? <span className="wb-qcard-badge" title={t("The first version failed; the model fixed it once.")}>{t("Fixed")}</span> : null}
+        {query.title ? <span className="wb-qcard-title" title={t(query.title)}>{t(query.title)}</span> : null}
         <span className="wb-pane-spacer" />
-        {!result && !query.error ? <IconButton icon={Play} label="Run" size={13} onClick={() => onRun(query)} disabled={running} /> : null}
-        <IconButton icon={collapsed ? ChevronDown : ChevronUp} label={collapsed ? "Show SQL" : "Hide SQL"} size={13} onClick={() => setCollapsed((value) => !value)} />
-        <IconButton icon={Copy} label="Copy SQL" size={13} onClick={() => navigator.clipboard?.writeText(query.sql).then(() => showToast?.("Copied", "success"))} />
-        <IconButton icon={Pencil} label="Edit in SQL editor" size={13} onClick={() => onOpenSql(query.sql, false)} />
+        {!result && !query.error ? <IconButton icon={Play} label={t("Run")} size={13} onClick={() => onRun(query)} disabled={running} /> : null}
+        <IconButton icon={collapsed ? ChevronDown : ChevronUp} label={collapsed ? t("Show SQL") : t("Hide SQL")} size={13} onClick={() => setCollapsed((value) => !value)} />
+        <IconButton icon={Copy} label={t("Copy SQL")} size={13} onClick={() => navigator.clipboard?.writeText(query.sql).then(() => showToast?.("Copied", "success"))} />
+        <IconButton icon={Pencil} label={t("Edit in SQL editor")} size={13} onClick={() => onOpenSql(query.sql, false)} />
       </header>
       {!collapsed ? <pre className="wb-qcard-sql" dangerouslySetInnerHTML={{ __html: highlightSql(query.sql) }} /> : null}
-      {running ? <div className="wb-qcard-foot"><Spinner size={12} label="Running" /></div> : null}
+      {running ? <div className="wb-qcard-foot"><Spinner size={12} label={t("Running")} /></div> : null}
       {query.error ? (
         <div className="wb-qcard-error">
           <AlertTriangle size={13} />
-          <span>{query.blocked ? "Blocked: " : ""}{query.error}</span>
+          <span>{query.blocked ? t("Blocked: ") : ""}{query.error}</span>
         </div>
       ) : null}
       {result ? (
         <>
           <div className="wb-qcard-foot">
             <Table2 size={12} />
-            <span>{result.total_rows.toLocaleString("en-US")} rows, {result.columns.length} columns</span>
+            <span>{result.total_rows.toLocaleString("en-US")}{" "}{t("rows,")}{" "}{result.columns.length}{" "}{t("columns")}</span>
             <span className="wb-pane-spacer" />
             {result.columns.some((column) => column.kind === "numeric") && result.rows.length > 1 ? (
               <div className="wb-segmented small">
@@ -49,8 +51,7 @@ export function QueryCard({ query, onRun, onOpenSql, showToast, running }) {
               </div>
             ) : null}
             <button type="button" className="wb-qcard-full" onClick={() => onOpenSql(query.sql, true)}>
-              <Maximize2 size={12} /> View full
-            </button>
+              <Maximize2 size={12} />{" "}{t("View full")}</button>
           </div>
           {result.columns.length ? (
             view === "chart" ? (
@@ -70,12 +71,11 @@ export function PythonCard({ code, onOpenNotebook, showToast }) {
     <div className="wb-qcard python">
       <header className="wb-qcard-head">
         <NotebookPen size={13} />
-        <span>Python</span>
+        <span>{t("Python")}</span>
         <span className="wb-pane-spacer" />
-        <IconButton icon={Copy} label="Copy code" size={13} onClick={() => navigator.clipboard?.writeText(code).then(() => showToast?.("Copied", "success"))} />
+        <IconButton icon={Copy} label={t("Copy code")} size={13} onClick={() => navigator.clipboard?.writeText(code).then(() => showToast?.("Copied", "success"))} />
         <button type="button" className="wb-qcard-full" onClick={() => onOpenNotebook(code)}>
-          <Play size={12} /> Run in notebook
-        </button>
+          <Play size={12} />{" "}{t("Run in notebook")}</button>
       </header>
       <pre className="wb-qcard-sql">{code}</pre>
     </div>

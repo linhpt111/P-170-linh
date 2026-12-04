@@ -2,8 +2,8 @@
  *
  * Every stylesheet reads the --fd-* tokens, so a theme only redefines them.
  * The data attributes on <html> are set by usePreferences:
- *   data-theme   dark (default) | light
- *   data-accent  teal (default) | slate | violet | amber | rose
+ *   data-theme   dark (the only theme; the light values below are the base the dark ones override)
+ *   data-accent  teal (default) | blue | purple | red | green | coral
  *
  * The dark palette is the product's look: a near-black ground, panels that are
  * told apart by hairline white borders rather than by fill, white text at a few
@@ -63,44 +63,6 @@
    this rule above it. */
 :root :is(h1, h2, h3, h4) {
   font-family: var(--wb-font-heading);
-}
-
-/* ---- Light accents --------------------------------------------------------- */
-
-:root[data-accent="teal"] {
-  --fd-accent: #0d8f83;
-  --fd-accent-hover: #0b7a70;
-  --fd-accent-pressed: #08655d;
-  --fd-accent-muted: #8ccfc7;
-  --fd-accent-border: #cfe9e5;
-  --fd-accent-subtle: #effaf8;
-}
-
-:root[data-accent="violet"] {
-  --fd-accent: #6d3fd6;
-  --fd-accent-hover: #5b33b6;
-  --fd-accent-pressed: #4b2a96;
-  --fd-accent-muted: #bba6ec;
-  --fd-accent-border: #e5dcf8;
-  --fd-accent-subtle: #f6f2fd;
-}
-
-:root[data-accent="amber"] {
-  --fd-accent: #b45309;
-  --fd-accent-hover: #974507;
-  --fd-accent-pressed: #7c3906;
-  --fd-accent-muted: #e5b98a;
-  --fd-accent-border: #f5e3cf;
-  --fd-accent-subtle: #fdf7ef;
-}
-
-:root[data-accent="rose"] {
-  --fd-accent: #be2f5a;
-  --fd-accent-hover: #a2274c;
-  --fd-accent-pressed: #85203f;
-  --fd-accent-muted: #e9a3b8;
-  --fd-accent-border: #f7dbe3;
-  --fd-accent-subtle: #fdf2f5;
 }
 
 /* ---- Dark (the default) ------------------------------------------------------ */
@@ -175,23 +137,27 @@
   --wb-cat-4: color-mix(in srgb, var(--fd-accent) 24%, black);
 }
 
-:root[data-theme="dark"][data-accent="slate"] {
-  --fd-accent: hsl(213 94% 62%);
+:root[data-theme="dark"][data-accent="blue"] {
+  --fd-accent: #3498db;
 }
 
-:root[data-theme="dark"][data-accent="violet"] {
-  --fd-accent: hsl(271 75% 60%);
+:root[data-theme="dark"][data-accent="purple"] {
+  --fd-accent: #9b59b6;
   --wb-series-2: hsl(175 100% 36%);
 }
 
-:root[data-theme="dark"][data-accent="amber"] {
-  --fd-accent: hsl(38 92% 50%);
-  --fd-accent-on: #1c1200;
-  --wb-series-3: hsl(175 100% 36%);
+:root[data-theme="dark"][data-accent="red"] {
+  --fd-accent: #e74c3c;
+  --wb-series-4: hsl(175 100% 36%);
 }
 
-:root[data-theme="dark"][data-accent="rose"] {
-  --fd-accent: hsl(347 77% 56%);
+:root[data-theme="dark"][data-accent="green"] {
+  --fd-accent: #2ecc71;
+  --fd-accent-on: #062312;
+}
+
+:root[data-theme="dark"][data-accent="coral"] {
+  --fd-accent: #ff6b6b;
   --wb-series-4: hsl(175 100% 36%);
 }
 

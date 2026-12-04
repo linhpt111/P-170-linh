@@ -1,3 +1,5 @@
+import * as workspace from "../engine/workspace.js";
+
 export const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
 export async function requestJson(url, options = {}) {
@@ -51,26 +53,22 @@ export function databaseConnectionFromForm(values) {
   };
 }
 
-/* ---- Folders of the file tree --------------------------------------------- */
+/* ---- Folders of the file tree (kept in the browser with the tables) -------- */
 
-export function listFolders(apiBase) {
-  return requestJson(`${apiBase}/folders`);
+export function listFolders() {
+  return workspace.listFolders();
 }
 
 export function createFolder(apiBase, name) {
-  return postJson(`${apiBase}/folders`, { name });
+  return workspace.createFolder(name);
 }
 
 export function renameFolder(apiBase, folderId, name) {
-  return requestJson(`${apiBase}/folders/${folderId}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
-  });
+  return workspace.renameFolder(folderId, name);
 }
 
 export function deleteFolder(apiBase, folderId) {
-  return requestJson(`${apiBase}/folders/${folderId}`, { method: "DELETE" });
+  return workspace.deleteFolder(folderId);
 }
 
 /* ---- Saved connections --------------------------------------------------- */
@@ -112,4 +110,18 @@ export function deleteConnection(apiBase, connectionId, userId) {
     `${apiBase}/connections/${connectionId}?user_id=${encodeURIComponent(userId)}`,
     { method: "DELETE" },
   );
+}
+
+/* Run a read-only query directly on a saved PostgreSQL connection. */
+export function queryConnection(apiBase, connectionId, { userId, password, sql, limit }) {
+  return postJson(`${apiBase}/connections/${connectionId}/query?user_id=${encodeURIComponent(userId)}`, {
+    password: password || null,
+    sql,
+    limit,
+  });
+}
+
+/* Tables and columns of a saved PostgreSQL connection. */
+export function connectionSchema(apiBase, connectionId, { userId, password }) {
+  return postJson(`${apiBase}/connections/${connectionId}/schema?user_id=${encodeURIComponent(userId)}`, { password: password || null });
 }

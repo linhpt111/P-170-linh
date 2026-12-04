@@ -1,8 +1,7 @@
-"""Copy the application metadata tables from a SQLite file into PostgreSQL.
+"""Copy the server's saved connections from a SQLite file into PostgreSQL.
 
-Run this once before switching a deployed app's ``DATABASE_URL``. The imported
-tables themselves live in DuckDB files under ``APP_DATA_PATH`` and are
-intentionally not copied by this metadata migration.
+Run this once before switching a deployed server's ``DATABASE_URL``. The
+analyst's tables live in their browser and are not on the server at all.
 """
 
 from __future__ import annotations
@@ -13,15 +12,7 @@ from pathlib import Path
 
 from src.storage.repository import Repository
 
-TABLES = (
-    "workspaces",
-    "workspace_folders",
-    "saved_connections",
-    "data_datasets",
-    "data_saved_queries",
-    "data_query_history",
-    "data_notebooks",
-)
+TABLES = ("saved_connections",)
 
 
 def migrate(source_path: Path, target_url: str) -> dict[str, int]:

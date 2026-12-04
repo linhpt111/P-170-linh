@@ -17,6 +17,7 @@ import {
   Database,
   Download,
   Eraser,
+  History,
   FilePlus2,
   FileUp,
   LayoutTemplate,
@@ -40,6 +41,7 @@ import { createKernel, sanitizeHtml } from "./kernel.js";
 import { fromIpynb, newCellId, toIpynb } from "./ipynb.js";
 import { TEMPLATES, TEMPLATE_CATEGORIES, fillTemplate, welcomeCells } from "./templates.js";
 import { IconButton, Kbd, MOD_KEY, Spinner, useConfirm } from "../workbench/primitives.jsx";
+import { t } from "../i18n/index.js";
 
 const PRELOADED = ["pandas", "numpy", "matplotlib", "micropip"];
 const MAX_SAVED_OUTPUT_CHARS = 1_500_000;
@@ -71,6 +73,7 @@ export function NotebookWorkspace({
   const [editing, setEditing] = useState({});
   // The side panel overlays the cells on a phone, so it starts closed there.
   const [panel, setPanel] = useState(() => (window.innerWidth >= 860 ? "templates" : null));
+  const [runs, setRuns] = useState(() => loadRuns(workspaceId));
   const [kernelStatus, setKernelStatus] = useState({ status: "idle", detail: "" });
   const [runningAll, setRunningAll] = useState(false);
   const counter = useRef(0);
@@ -168,7 +171,7 @@ export function NotebookWorkspace({
 
   async function newNotebook() {
     if (dirty && !notebook.id) {
-      const ok = await confirm.confirm({ title: "Discard this notebook?", message: "It has not been saved yet.", confirmLabel: "Discard" });
+      const ok = await confirm.confirm({ title: t("Discard this notebook?"), message: t("It has not been saved yet."), confirmLabel: t("Discard") });
       if (!ok) return;
     }
     setNotebook({ id: null, name: "Untitled notebook", folder_id: folderId });
@@ -179,7 +182,7 @@ export function NotebookWorkspace({
   }
 
   async function removeNotebook(item) {
-    const ok = await confirm.confirm({ title: `Delete "${item.name}"?`, message: "The notebook and its outputs are deleted. This cannot be undone." });
+    const ok = await confirm.confirm({ title: `Delete "${item.name}"?`, message: t("The notebook and its outputs are deleted. This cannot be undone.") });
     if (!ok) return;
     try {
       await deleteNotebook(apiBase, item.id, userId);
@@ -266,6 +269,14 @@ export function NotebookWorkspace({
     );
     counter.current += 1;
     const count = counter.current;
+    setRuns((current) => {
+      const next = [
+        { id: `run-${Date.now()}-${count}`, code: cell.source, at: new Date().toISOString(), elapsed: result.elapsed, ok: !result.error, error: result.error?.ename || null },
+        ...current,
+      ].slice(0, RUN_HISTORY_LIMIT);
+      saveRuns(workspaceId, next);
+      return next;
+    });
     setCells((current) =>
       current.map((item) =>
         item.id === id
@@ -324,12 +335,13 @@ export function NotebookWorkspace({
   const ready = kernelStatus.status === "ready";
   return (
     <div className="wb-notebook">
-      <nav className="wb-nb-rail" aria-label="Notebook tools">
-        <IconButton icon={ListTree} label="Notebooks" active={panel === "notebooks"} onClick={() => setPanel(panel === "notebooks" ? null : "notebooks")} />
-        <IconButton icon={LayoutTemplate} label="Templates" active={panel === "templates"} onClick={() => setPanel(panel === "templates" ? null : "templates")} />
-        <IconButton icon={Database} label="Tables" active={panel === "tables"} onClick={() => setPanel(panel === "tables" ? null : "tables")} />
-        <IconButton icon={Box} label="Packages" active={panel === "packages"} onClick={() => setPanel(panel === "packages" ? null : "packages")} />
-        <IconButton icon={Variable} label="Variables" active={panel === "variables"} onClick={() => setPanel(panel === "variables" ? null : "variables")} />
+      <nav className="wb-nb-rail" aria-label={t("Notebook tools")}>
+        <IconButton icon={ListTree} label={t("Notebooks")} active={panel === "notebooks"} onClick={() => setPanel(panel === "notebooks" ? null : "notebooks")} />
+        <IconButton icon={LayoutTemplate} label={t("Templates")} active={panel === "templates"} onClick={() => setPanel(panel === "templates" ? null : "templates")} />
+        <IconButton icon={Database} label={t("Tables")} active={panel === "tables"} onClick={() => setPanel(panel === "tables" ? null : "tables")} />
+        <IconButton icon={Box} label={t("Packages")} active={panel === "packages"} onClick={() => setPanel(panel === "packages" ? null : "packages")} />
+        <IconButton icon={Variable} label={t("Variables")} active={panel === "variables"} onClick={() => setPanel(panel === "variables" ? null : "variables")} />
+        <IconButton icon={History} label={t("Run history")} active={panel === "history"} onClick={() => setPanel(panel === "history" ? null : "history")} />
       </nav>
 
       {panel ? (
@@ -359,6 +371,16 @@ export function NotebookWorkspace({
           ) : null}
           {panel === "packages" ? <PackagesPanel kernel={kernelRef.current} ready={ready} showToast={showToast} /> : null}
           {panel === "variables" ? <VariablesPanel kernel={kernelRef.current} ready={ready} cells={cells} /> : null}
+          {panel === "history" ? (
+            <RunHistoryPanel
+              runs={runs}
+              onInsert={(code) => insertCell("code", activeCell || cellsRef.current[cellsRef.current.length - 1]?.id, code)}
+              onClear={() => {
+                setRuns([]);
+                saveRuns(workspaceId, []);
+              }}
+            />
+          ) : null}
         </aside>
       ) : null}
 
@@ -372,36 +394,34 @@ export function NotebookWorkspace({
               setNotebook((current) => ({ ...current, name: event.target.value }));
               setDirty(true);
             }}
-            aria-label="Notebook name"
+            aria-label={t("Notebook name")}
           />
           {dirty ? (
-            <span className="wb-unsaved"><AlertCircle size={12} /> {notebook.id ? "Saving…" : "Unsaved"}</span>
+            <span className="wb-unsaved"><AlertCircle size={12} /> {notebook.id ? t("Saving…") : t("Unsaved")}</span>
           ) : (
-            <span className="wb-saved"><CheckCircle2 size={12} /> Saved</span>
+            <span className="wb-saved"><CheckCircle2 size={12} />{" "}{t("Saved")}</span>
           )}
           <span className="wb-pane-spacer" />
-          <button type="button" className="wb-text-button" onClick={() => insertCell("code", activeCell)}><Plus size={14} /> Code</button>
-          <button type="button" className="wb-text-button" onClick={() => insertCell("markdown", activeCell)}><Plus size={14} /> Text</button>
+          <button type="button" className="wb-text-button" onClick={() => insertCell("code", activeCell)}><Plus size={14} />{" "}{t("Code")}</button>
+          <button type="button" className="wb-text-button" onClick={() => insertCell("markdown", activeCell)}><Plus size={14} />{" "}{t("Text")}</button>
           <button type="button" className="wb-text-button" onClick={runAll} disabled={!ready || runningAll}>
-            {runningAll ? <Spinner size={13} /> : <Play size={14} />} Run all <Kbd>{MOD_KEY} ⇧ ↵</Kbd>
+            {runningAll ? <Spinner size={13} /> : <Play size={14} />}{" "}{t("Run all")}{" "}<Kbd>{MOD_KEY} ⇧ ↵</Kbd>
           </button>
-          <IconButton icon={Eraser} label="Clear outputs" onClick={clearOutputs} />
-          <IconButton icon={RotateCcw} label="Restart Python" onClick={() => { counter.current = 0; kernelRef.current?.restart(); }} />
-          <IconButton icon={Download} label="Export as .ipynb" onClick={() => saveBlob(new Blob([toIpynb(notebook.name, cells)], { type: "application/json" }), `${notebook.name || "notebook"}.ipynb`)} />
+          <IconButton icon={Eraser} label={t("Clear outputs")} onClick={clearOutputs} />
+          <IconButton icon={RotateCcw} label={t("Restart Python")} onClick={() => { counter.current = 0; kernelRef.current?.restart(); }} />
+          <IconButton icon={Download} label={t("Export as .ipynb")} onClick={() => saveBlob(new Blob([toIpynb(notebook.name, cells)], { type: "application/json" }), `${notebook.name || "notebook"}.ipynb`)} />
           <button type="button" className="primary-button small" onClick={() => save()} disabled={saving}>
-            {saving ? <Spinner size={13} /> : <Save size={13} />} Save
-          </button>
+            {saving ? <Spinner size={13} /> : <Save size={13} />}{" "}{t("Save")}</button>
           <KernelBadge status={kernelStatus} />
         </header>
 
         {kernelStatus.status === "error" ? (
           <div className="wb-nb-banner error">
-            <AlertCircle size={14} /> Python could not start: {kernelStatus.detail}. Notebooks need internet access to download Python the first time.
-            <button type="button" className="wb-link" onClick={() => kernelRef.current?.restart()}>Retry</button>
+            <AlertCircle size={14} />{" "}{t("Python could not start:")}{" "}{t(kernelStatus.detail)}{t(". Notebooks need internet access to download Python the first time.")}<button type="button" className="wb-link" onClick={() => kernelRef.current?.restart()}>{t("Retry")}</button>
           </div>
         ) : null}
         {kernelStatus.status === "loading" ? (
-          <div className="wb-nb-banner"><Spinner size={13} label={`${kernelStatus.detail || "Starting Python"}… (first start downloads about 30 MB)`} /></div>
+          <div className="wb-nb-banner"><Spinner size={13} label={`${kernelStatus.detail || t("Starting Python")}… (first start downloads about 30 MB)`} /></div>
         ) : null}
 
         <div className="wb-nb-cells">
@@ -426,8 +446,8 @@ export function NotebookWorkspace({
             />
           ))}
           <div className="wb-nb-add">
-            <button type="button" onClick={() => insertCell("code")}><Code2 size={13} /> Code cell</button>
-            <button type="button" onClick={() => insertCell("markdown")}><Type size={13} /> Text cell</button>
+            <button type="button" onClick={() => insertCell("code")}><Code2 size={13} />{" "}{t("Code cell")}</button>
+            <button type="button" onClick={() => insertCell("markdown")}><Type size={13} />{" "}{t("Text cell")}</button>
           </div>
         </div>
       </section>
@@ -443,7 +463,7 @@ function NotebookCell({ cell, index, total, active, editing, ready, onFocus, onC
       <div className="wb-cell-gutter">
         {cell.type === "code" ? (
           <>
-            <button type="button" className="wb-cell-run" onClick={(event) => { event.stopPropagation(); onRun(false); }} disabled={!ready || cell.running} aria-label="Run cell">
+            <button type="button" className="wb-cell-run" onClick={(event) => { event.stopPropagation(); onRun(false); }} disabled={!ready || cell.running} aria-label={t("Run cell")}>
               {cell.running ? <Spinner size={13} /> : <Play size={13} />}
             </button>
             <span className="wb-cell-count">[{cell.running ? "*" : cell.execution_count ?? " "}]</span>
@@ -454,13 +474,13 @@ function NotebookCell({ cell, index, total, active, editing, ready, onFocus, onC
       </div>
       <div className="wb-cell-body">
         <div className="wb-cell-tools">
-          <IconButton icon={ArrowUp} label="Move up" size={13} disabled={index === 0} onClick={() => onMove(-1)} />
-          <IconButton icon={ArrowDown} label="Move down" size={13} disabled={index === total - 1} onClick={() => onMove(1)} />
-          <IconButton icon={cell.type === "code" ? Type : Code2} label={cell.type === "code" ? "Make text cell" : "Make code cell"} size={13} onClick={onToggleType} />
-          <IconButton icon={Trash2} label="Delete cell" size={13} onClick={onDelete} />
+          <IconButton icon={ArrowUp} label={t("Move up")} size={13} disabled={index === 0} onClick={() => onMove(-1)} />
+          <IconButton icon={ArrowDown} label={t("Move down")} size={13} disabled={index === total - 1} onClick={() => onMove(1)} />
+          <IconButton icon={cell.type === "code" ? Type : Code2} label={cell.type === "code" ? t("Make text cell") : t("Make code cell")} size={13} onClick={onToggleType} />
+          <IconButton icon={Trash2} label={t("Delete cell")} size={13} onClick={onDelete} />
         </div>
         {cell.type === "markdown" && !editing ? (
-          <div className="wb-cell-markdown" onDoubleClick={onEdit} title="Double-click to edit">
+          <div className="wb-cell-markdown" onDoubleClick={onEdit} title={t("Double-click to edit")}>
             <Markdown>{cell.source}</Markdown>
           </div>
         ) : (
@@ -472,7 +492,7 @@ function NotebookCell({ cell, index, total, active, editing, ready, onFocus, onC
             onRunAlt={() => onRun(true)}
             lineNumbers={false}
             minHeight="38px"
-            placeholder={cell.type === "code" ? "df = await sql('SELECT …')" : "Write notes in Markdown"}
+            placeholder={cell.type === "code" ? t("df = await sql('SELECT …')") : t("Write notes in Markdown")}
             className="wb-cell-editor"
           />
         )}
@@ -481,16 +501,15 @@ function NotebookCell({ cell, index, total, active, editing, ready, onFocus, onC
             {cell.outputs.map((output, outputIndex) => <CellOutput key={outputIndex} output={output} />)}
             {error ? (
               <button type="button" className="wb-link" onClick={() => onAskAssistant(`This notebook cell failed:\n\n\`\`\`python\n${cell.source}\n\`\`\`\n\n${error.ename}: ${error.evalue}\n\nHow do I fix it?`)}>
-                <MessageSquare size={12} /> Ask the assistant to fix it
-              </button>
+                <MessageSquare size={12} />{" "}{t("Ask the assistant to fix it")}</button>
             ) : null}
             {cell.elapsed !== undefined && !cell.running ? <span className="wb-cell-elapsed">{formatElapsed(cell.elapsed)}</span> : null}
           </div>
         ) : null}
         {active ? (
           <div className="wb-cell-insert">
-            <button type="button" onClick={(event) => { event.stopPropagation(); onInsertBelow("code"); }}><Plus size={12} /> Code</button>
-            <button type="button" onClick={(event) => { event.stopPropagation(); onInsertBelow("markdown"); }}><Plus size={12} /> Text</button>
+            <button type="button" onClick={(event) => { event.stopPropagation(); onInsertBelow("code"); }}><Plus size={12} />{" "}{t("Code")}</button>
+            <button type="button" onClick={(event) => { event.stopPropagation(); onInsertBelow("markdown"); }}><Plus size={12} />{" "}{t("Text")}</button>
           </div>
         ) : null}
       </div>
@@ -499,8 +518,8 @@ function NotebookCell({ cell, index, total, active, editing, ready, onFocus, onC
 }
 
 function CellOutput({ output }) {
-  if (output.type === "stream") return <pre className={`wb-out-stream ${output.name}`}>{output.text}</pre>;
-  if (output.type === "text") return <pre className="wb-out-text">{output.text}</pre>;
+  if (output.type === "stream") return <pre className={`wb-out-stream ${output.name}`}>{t(output.text)}</pre>;
+  if (output.type === "text") return <pre className="wb-out-text">{t(output.text)}</pre>;
   if (output.type === "html") return <div className="wb-out-html" dangerouslySetInnerHTML={{ __html: sanitizeHtml(output.html) }} />;
   if (output.type === "image") return <img className="wb-out-image" alt="Figure" src={`data:image/png;base64,${output.data}`} />;
   if (output.type === "error") {
@@ -509,7 +528,7 @@ function CellOutput({ output }) {
         <strong>{output.ename}</strong>: {output.evalue}
         {output.traceback ? (
           <details>
-            <summary>Traceback</summary>
+            <summary>{t("Traceback")}</summary>
             <pre>{output.traceback}</pre>
           </details>
         ) : null}
@@ -522,7 +541,7 @@ function CellOutput({ output }) {
 function KernelBadge({ status }) {
   const label = { idle: "Python idle", loading: "Starting…", ready: status.detail || "Python ready", error: "Python error" }[status.status];
   return (
-    <span className={`wb-kernel ${status.status}`} title={status.detail}>
+    <span className={`wb-kernel ${status.status}`} title={t(status.detail)}>
       <i /> {label}
     </span>
   );
@@ -533,9 +552,9 @@ function NotebookList({ notebooks, currentId, onOpen, onNew, onDelete, onImport 
   return (
     <div className="wb-nb-section">
       <header>
-        <strong>Notebooks</strong>
-        <IconButton icon={FileUp} label="Import .ipynb" onClick={() => input.current?.click()} />
-        <IconButton icon={FilePlus2} label="New notebook" onClick={onNew} />
+        <strong>{t("Notebooks")}</strong>
+        <IconButton icon={FileUp} label={t("Import .ipynb")} onClick={() => input.current?.click()} />
+        <IconButton icon={FilePlus2} label={t("New notebook")} onClick={onNew} />
       </header>
       <input ref={input} type="file" accept=".ipynb,application/json" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) onImport(file); }} />
       <div className="wb-nb-list">
@@ -545,13 +564,13 @@ function NotebookList({ notebooks, currentId, onOpen, onNew, onDelete, onImport 
               <BookOpen size={13} />
               <span>
                 <strong>{item.name}</strong>
-                <small>{item.cell_count} cells · {new Date(item.updated_at).toLocaleDateString()}</small>
+                <small>{item.cell_count}{" "}{t("cells ·")}{" "}{new Date(item.updated_at).toLocaleDateString()}</small>
               </span>
             </button>
-            <IconButton icon={Trash2} label="Delete notebook" size={13} onClick={() => onDelete(item)} />
+            <IconButton icon={Trash2} label={t("Delete notebook")} size={13} onClick={() => onDelete(item)} />
           </div>
         ))}
-        {!notebooks.length ? <p className="wb-muted wb-pad">No saved notebooks yet.</p> : null}
+        {!notebooks.length ? <p className="wb-muted wb-pad">{t("No saved notebooks yet.")}</p> : null}
       </div>
     </div>
   );
@@ -568,38 +587,38 @@ function TemplatesPanel({ dataset, onUse, showToast }) {
   );
   return (
     <div className="wb-nb-section">
-      <header><strong>Templates</strong></header>
+      <header><strong>{t("Templates")}</strong></header>
       <label className="wb-ins-search">
         <Search size={13} />
-        <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Search templates" />
+        <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("Search templates")} />
       </label>
       <div className="wb-chips">
         {TEMPLATE_CATEGORIES.map((item) => (
           <button key={item} type="button" className={`wb-chip-button ${category === item ? "active" : ""}`} onClick={() => setCategory(item)}>{item}</button>
         ))}
       </div>
-      {dataset ? <p className="wb-muted wb-small">Filled in for <code>{dataset.table_name}</code></p> : <p className="wb-muted wb-small">Select a table to fill the templates in.</p>}
+      {dataset ? <p className="wb-muted wb-small">{t("Filled in for")}{" "}<code>{dataset.table_name}</code></p> : <p className="wb-muted wb-small">{t("Select a table to fill the templates in.")}</p>}
       <div className="wb-template-list">
         {items.map((item) => {
           const code = fillTemplate(item.code, dataset);
           return (
             <article key={item.id} className="wb-template">
               <div className="wb-template-head">
-                <strong>{item.title}</strong>
-                <IconButton icon={Copy} label="Copy code" size={13} onClick={() => navigator.clipboard?.writeText(code).then(() => showToast("Copied", "success"))} />
-                <button type="button" className="secondary-button small" onClick={() => onUse(code)}><Play size={12} /> Use</button>
+                <strong>{t(item.title)}</strong>
+                <IconButton icon={Copy} label={t("Copy code")} size={13} onClick={() => navigator.clipboard?.writeText(code).then(() => showToast(t("Copied"), "success"))} />
+                <button type="button" className="secondary-button small" onClick={() => onUse(code)}><Play size={12} />{" "}{t("Use")}</button>
               </div>
-              <p>{item.description}</p>
+              <p>{t(item.description)}</p>
               {item.requires.length ? <span className="wb-template-req"><Box size={11} /> {item.requires.join(", ")}</span> : null}
               <button type="button" className="wb-link" onClick={() => setOpen(open === item.id ? null : item.id)}>
-                <Code2 size={11} /> {open === item.id ? "Hide code" : "Show code"}
+                <Code2 size={11} /> {open === item.id ? t("Hide code") : t("Show code")}
               </button>
               {open === item.id ? <pre className="wb-template-code">{code}</pre> : null}
             </article>
           );
         })}
       </div>
-      <p className="wb-muted wb-small">{TEMPLATES.length} templates</p>
+      <p className="wb-muted wb-small">{TEMPLATES.length}{" "}{t("templates")}</p>
     </div>
   );
 }
@@ -607,8 +626,8 @@ function TemplatesPanel({ dataset, onUse, showToast }) {
 function TablesPanel({ datasets, onInsert }) {
   return (
     <div className="wb-nb-section">
-      <header><strong>Tables</strong></header>
-      <p className="wb-muted wb-small">Click to load a table into a new cell.</p>
+      <header><strong>{t("Tables")}</strong></header>
+      <p className="wb-muted wb-small">{t("Click to load a table into a new cell.")}</p>
       <div className="wb-nb-list">
         {datasets.map((dataset) => {
           const variable = `df_${dataset.table_name.replace(/[^A-Za-z0-9_]/g, "_").toLowerCase()}`.slice(0, 40);
@@ -617,12 +636,12 @@ function TablesPanel({ datasets, onInsert }) {
               <Database size={13} />
               <span>
                 <strong>{dataset.table_name}</strong>
-                <small>{dataset.row_count.toLocaleString()} rows · {dataset.column_count} columns</small>
+                <small>{dataset.row_count.toLocaleString()}{" "}{t("rows ·")}{" "}{dataset.column_count}{" "}{t("columns")}</small>
               </span>
             </button>
           );
         })}
-        {!datasets.length ? <p className="wb-muted wb-pad">Import a table first.</p> : null}
+        {!datasets.length ? <p className="wb-muted wb-pad">{t("Import a table first.")}</p> : null}
       </div>
     </div>
   );
@@ -650,14 +669,67 @@ function PackagesPanel({ kernel, ready, showToast }) {
   }
   return (
     <div className="wb-nb-section">
-      <header><strong>Packages</strong></header>
+      <header><strong>{t("Packages")}</strong></header>
       <form className="wb-nb-install" onSubmit={install}>
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="seaborn, statsmodels" disabled={!ready} />
-        <button type="submit" className="secondary-button small" disabled={!ready || busy || !name.trim()}>{busy ? <Spinner size={12} /> : "Install"}</button>
+        <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("seaborn, statsmodels")} disabled={!ready} />
+        <button type="submit" className="secondary-button small" disabled={!ready || busy || !name.trim()}>{busy ? <Spinner size={12} /> : t("Install")}</button>
       </form>
-      <p className="wb-muted wb-small">Pure-Python packages from PyPI and the scientific stack built for Pyodide can be installed. Packages you import are loaded automatically when available.</p>
+      <p className="wb-muted wb-small">{t("Pure-Python packages from PyPI and the scientific stack built for Pyodide can be installed. Packages you import are loaded automatically when available.")}</p>
       <div className="wb-chips">
         {[...PRELOADED, ...installed].map((item) => <span key={item} className="wb-chip"><Box size={11} /> {item}</span>)}
+      </div>
+    </div>
+  );
+}
+
+const RUN_HISTORY_LIMIT = 100;
+const runsKey = (workspaceId) => `vdagent.notebook.runs.${workspaceId}`;
+
+function loadRuns(workspaceId) {
+  try {
+    return JSON.parse(window.localStorage.getItem(runsKey(workspaceId)) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveRuns(workspaceId, runs) {
+  try {
+    window.localStorage.setItem(runsKey(workspaceId), JSON.stringify(runs));
+  } catch {
+    // The run history is a convenience; a full quota must not stop the notebook.
+  }
+}
+
+/* Every cell run, newest first: what ran, when, how long, and whether it failed.
+ * A run can be put back into the notebook as a new cell. */
+function RunHistoryPanel({ runs, onInsert, onClear }) {
+  const [filter, setFilter] = useState("");
+  const shown = runs.filter((run) => run.code.toLowerCase().includes(filter.trim().toLowerCase()));
+  return (
+    <div className="wb-nb-section">
+      <header>
+        <strong>{t("Run history")}</strong>
+        <IconButton icon={Eraser} label={t("Clear history")} onClick={onClear} disabled={!runs.length} />
+      </header>
+      {runs.length ? (
+        <label className="wb-ins-search">
+          <Search size={13} />
+          <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("Search past runs")} />
+        </label>
+      ) : null}
+      <div className="wb-history-list">
+        {shown.map((run) => (
+          <button key={run.id} type="button" className={`wb-history-entry ${run.ok ? "success" : "error"}`} onClick={() => onInsert(run.code)} title={t("Insert as a new cell")}>
+            <code>{run.code}</code>
+            <span className="wb-history-meta">
+              <i className={`wb-status-dot ${run.ok ? "success" : "error"}`} />
+              {run.ok ? formatElapsed(run.elapsed) : run.error || "failed"}
+              <time>{new Date(run.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+            </span>
+          </button>
+        ))}
+        {!runs.length ? <p className="wb-muted wb-pad">{t("Cells you run appear here.")}</p> : null}
       </div>
     </div>
   );
@@ -682,10 +754,10 @@ function VariablesPanel({ kernel, ready, cells }) {
   return (
     <div className="wb-nb-section">
       <header>
-        <strong>Variables</strong>
-        <IconButton icon={RefreshCw} label="Refresh" onClick={refresh} />
+        <strong>{t("Variables")}</strong>
+        <IconButton icon={RefreshCw} label={t("Refresh")} onClick={refresh} />
       </header>
-      {loading && !rows.length ? <Spinner label="Reading" /> : null}
+      {loading && !rows.length ? <Spinner label={t("Reading")} /> : null}
       <div className="wb-var-list">
         {rows.map((row) => (
           <div key={row.name} className="wb-var" title={row.preview}>
@@ -693,7 +765,7 @@ function VariablesPanel({ kernel, ready, cells }) {
             <span>{row.type}{row.shape ? ` · ${row.shape}` : ""}</span>
           </div>
         ))}
-        {!rows.length && !loading ? <p className="wb-muted wb-pad">{ready ? "Run a cell to create variables." : "Python is starting."}</p> : null}
+        {!rows.length && !loading ? <p className="wb-muted wb-pad">{ready ? t("Run a cell to create variables.") : t("Python is starting.")}</p> : null}
       </div>
     </div>
   );

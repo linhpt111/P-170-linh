@@ -38,6 +38,7 @@ import {
 import { formatBytes, formatCount } from "./useDataTree.js";
 import { IconButton, Spinner, useContextMenu } from "./primitives.jsx";
 import { Modal } from "../shared/ui.jsx";
+import { t } from "../i18n/index.js";
 
 const EXPANDED_KEY = "vdagent.tree.expanded";
 const SOURCE_ICONS = {
@@ -108,13 +109,13 @@ export function Sidebar({
 
   if (collapsed) {
     return (
-      <aside className="wb-sidebar collapsed" aria-label="Workspace">
+      <aside className="wb-sidebar collapsed" aria-label={t("Workspace")}>
         <div className="wb-rail">
-          <IconButton icon={ChevronsRight} label="Expand sidebar" onClick={onToggleCollapsed} />
-          <IconButton icon={FilePlus2} label="Import files" onClick={() => fileInput.current?.click()} />
-          <IconButton icon={Cloud} label="Import from cloud or database" onClick={() => onOpenImport()} />
+          <IconButton icon={ChevronsRight} label={t("Expand sidebar")} onClick={onToggleCollapsed} />
+          <IconButton icon={FilePlus2} label={t("Import files")} onClick={() => fileInput.current?.click()} />
+          <IconButton icon={Cloud} label={t("Import from cloud or database")} onClick={() => onOpenImport()} />
           <div className="wb-rail-spacer" />
-          <IconButton icon={Settings} label="Settings" active={activePage === "settings"} onClick={() => onOpenPage("settings")} />
+          <IconButton icon={Settings} label={t("Settings")} active={activePage === "settings"} onClick={() => onOpenPage("settings")} />
         </div>
         <HiddenInputs fileInput={fileInput} folderInput={folderInput} onImportFiles={onImportFiles} onImportFolder={onImportFolder} />
       </aside>
@@ -122,29 +123,29 @@ export function Sidebar({
   }
 
   return (
-    <aside className="wb-sidebar" style={{ width }} aria-label="Workspace">
+    <aside className="wb-sidebar" style={{ width }} aria-label={t("Workspace")}>
       <div className="wb-sidebar-head">
         <div className="wb-brand">
-          <span className="wb-brand-name">VDAgent</span>
+          <span className="wb-brand-name">{t("VDAgent")}</span>
         </div>
-        <IconButton icon={ChevronsLeft} label="Collapse sidebar" onClick={onToggleCollapsed} />
+        <IconButton icon={ChevronsLeft} label={t("Collapse sidebar")} onClick={onToggleCollapsed} />
       </div>
 
-      <div className="wb-toolbar" role="toolbar" aria-label="Import and organise">
-        <IconButton icon={FilePlus2} label="Import files" onClick={() => fileInput.current?.click()} />
-        <IconButton icon={FolderPlus} label="New folder" onClick={onNewFolder} />
-        <IconButton icon={FolderInput} label="Import a folder" onClick={() => folderInput.current?.click()} />
-        <IconButton icon={Cloud} label="Import from cloud or database" onClick={() => onOpenImport()} />
+      <div className="wb-toolbar" role="toolbar" aria-label={t("Import and organise")}>
+        <IconButton icon={FilePlus2} label={t("Import files")} onClick={() => fileInput.current?.click()} />
+        <IconButton icon={FolderPlus} label={t("New folder")} onClick={onNewFolder} />
+        <IconButton icon={FolderInput} label={t("Import a folder")} onClick={() => folderInput.current?.click()} />
+        <IconButton icon={Cloud} label={t("Import from cloud or database")} onClick={() => onOpenImport()} />
         <span className="wb-toolbar-spacer" />
-        <IconButton icon={Info} label="How the workspace works" onClick={() => setGuideOpen(true)} />
+        <IconButton icon={Info} label={t("How the workspace works")} onClick={() => setGuideOpen(true)} />
       </div>
 
       {importing ? (
         <div className="wb-import-progress"><Spinner label={importing} /></div>
       ) : null}
 
-      <nav className="wb-tree" aria-label="Files">
-        {loading && !folders.some((folder) => folder.items.length) ? <div className="wb-tree-loading"><Spinner label="Loading" /></div> : null}
+      <nav className="wb-tree" aria-label={t("Files")}>
+        {loading && !folders.some((folder) => folder.items.length) ? <div className="wb-tree-loading"><Spinner label={t("Loading")} /></div> : null}
         {folders.map((folder) => {
           const open = isOpen(folder.id);
           return (
@@ -171,8 +172,8 @@ export function Sidebar({
               >
                 {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                 {open ? <FolderOpen size={15} className="wb-folder-open" /> : <Folder size={15} />}
-                <span className="wb-tree-label">{folder.name}</span>
-                {folder.is_default ? <span className="wb-tree-tag">Draft</span> : null}
+                <span className="wb-tree-label">{folderLabel(folder)}</span>
+                {folder.is_default ? <span className="wb-tree-tag">{t("Draft")}</span> : null}
                 <button
                   type="button"
                   className="wb-tree-more"
@@ -195,7 +196,7 @@ export function Sidebar({
                       />
                     ))
                   ) : (
-                    <div className="wb-tree-empty">Empty — drop files here</div>
+                    <div className="wb-tree-empty">{t("Empty — drop files here")}</div>
                   )}
                 </div>
               ) : null}
@@ -207,7 +208,7 @@ export function Sidebar({
           <div className="wb-tree-row folder system" onClick={() => toggle("remote", false)}>
             {isOpen("remote", false) ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
             <Database size={15} />
-            <span className="wb-tree-label">Remote Sources</span>
+            <span className="wb-tree-label">{t("Remote Sources")}</span>
             <span className="wb-tree-count">{connections.length || ""}</span>
           </div>
           {isOpen("remote", false) ? (
@@ -234,8 +235,7 @@ export function Sidebar({
                 </div>
               ))}
               <button type="button" className="wb-tree-add" onClick={() => onOpenImport("database")}>
-                <Plus size={13} /> Connect a database
-              </button>
+                <Plus size={13} />{" "}{t("Connect a database")}</button>
             </div>
           ) : null}
         </div>
@@ -244,7 +244,7 @@ export function Sidebar({
           <div className="wb-tree-row folder system" onClick={() => toggle("temporary", true)}>
             {isOpen("temporary", true) ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
             <Table2 size={15} />
-            <span className="wb-tree-label">Temporary Tables</span>
+            <span className="wb-tree-label">{t("Temporary Tables")}</span>
             <span className="wb-tree-count">{temporaryTables.length || ""}</span>
           </div>
           {isOpen("temporary", true) ? (
@@ -260,7 +260,7 @@ export function Sidebar({
                   />
                 ))
               ) : (
-                <div className="wb-tree-empty">Tables created with SQL appear here</div>
+                <div className="wb-tree-empty">{t("Tables created with SQL appear here")}</div>
               )}
             </div>
           ) : null}
@@ -269,14 +269,12 @@ export function Sidebar({
 
       <div className="wb-sidebar-foot">
         <button type="button" className={`wb-foot-link ${activePage === "settings" ? "active" : ""}`} onClick={() => onOpenPage("settings")}>
-          <Settings size={15} /> Settings
-        </button>
+          <Settings size={15} />{" "}{t("Settings")}</button>
         <button type="button" className="wb-foot-link" onClick={() => setGuideOpen(true)}>
-          <HelpCircle size={15} /> Workspace guide
-        </button>
+          <HelpCircle size={15} />{" "}{t("Workspace guide")}</button>
       </div>
 
-      <div className="wb-sidebar-resizer" onMouseDown={onResizeStart} role="separator" aria-orientation="vertical" aria-label="Resize sidebar" />
+      <div className="wb-sidebar-resizer" onMouseDown={onResizeStart} role="separator" aria-orientation="vertical" aria-label={t("Resize sidebar")} />
       <HiddenInputs fileInput={fileInput} folderInput={folderInput} onImportFiles={onImportFiles} onImportFolder={onImportFolder} />
       {menus.element}
       {guideOpen ? <WorkspaceGuide onClose={() => setGuideOpen(false)} /> : null}
@@ -354,7 +352,7 @@ function WorkspaceGuide({ onClose }) {
     [FlaskConical, "Assistant", "Ask questions in words; it answers with SQL it has actually run on your tables."],
   ];
   return (
-    <Modal title="Workspace guide" onClose={onClose} size="default">
+    <Modal title={t("Workspace guide")} onClose={onClose} size="default">
       <div className="wb-guide">
         {rows.map(([Icon, title, text]) => (
           <div key={title} className="wb-guide-row">
@@ -365,9 +363,7 @@ function WorkspaceGuide({ onClose }) {
             </div>
           </div>
         ))}
-        <p className="wb-guide-tip">
-          Tip: drop files anywhere on the window to import them into the selected folder. Press <kbd className="wb-kbd">Ctrl K</kbd> to open the assistant.
-        </p>
+        <p className="wb-guide-tip">{t("Tip: drop files anywhere on the window to import them into the selected folder. Press")}{" "}<kbd className="wb-kbd">Ctrl K</kbd>{" "}{t("to open the assistant.")}</p>
       </div>
     </Modal>
   );
@@ -388,4 +384,9 @@ function loadExpanded() {
   } catch {
     return {};
   }
+}
+
+/* The default folder is named by the app, so its name follows the language. */
+export function folderLabel(folder) {
+  return folder?.is_default ? t(folder.name) : folder?.name;
 }

@@ -1,5 +1,6 @@
-/* Import from the web, cloud storage, HuggingFace, Google Sheets, a database,
- * or the bundled samples. One provider list on the left, its form on the right. */
+/* Import from the web, cloud storage, HuggingFace, MotherDuck, PostgreSQL or
+ * the bundled samples. One provider list on the left, its form on the right.
+ * Whatever the source, the rows end up in this browser's DuckDB. */
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -7,6 +8,7 @@ import {
   Cloud,
   Database,
   Download,
+  Feather,
   FileSpreadsheet,
   KeyRound,
   Link2,
@@ -22,9 +24,10 @@ import {
   listSavedConnectionTables,
   saveConnection,
 } from "../services/api.js";
-import { importDatabase, listSamples } from "../services/dataApi.js";
+import { importDatabase, importMotherDuck, listSamples } from "../services/dataApi.js";
 import { formatBytes } from "./useDataTree.js";
 import { Spinner } from "./primitives.jsx";
+import { t } from "../i18n/index.js";
 
 const PROVIDERS = [
   { id: "url", label: "Custom URL", hint: "Any public file address", icon: Link2 },
@@ -32,7 +35,8 @@ const PROVIDERS = [
   { id: "gcs", label: "Google Cloud Storage", hint: "Public GCS buckets", icon: Cloud },
   { id: "huggingface", label: "HuggingFace", hint: "Datasets on the Hub", icon: Sparkles },
   { id: "google_sheets", label: "Google Sheets", hint: "Shared or published sheets", icon: Sheet },
-  { id: "database", label: "Database", hint: "PostgreSQL, SQL Server", icon: Database },
+  { id: "motherduck", label: "MotherDuck", hint: "Cloud DuckDB", icon: Feather },
+  { id: "database", label: "PostgreSQL", hint: "Query live or import tables", icon: Database },
   { id: "samples", label: "Sample datasets", hint: "Bundled with the app", icon: FileSpreadsheet },
 ];
 
@@ -94,12 +98,12 @@ export function ImportDialog({
   }
 
   return (
-    <div className="ui-modal-backdrop" role="dialog" aria-modal="true" aria-label="Import data">
+    <div className="ui-modal-backdrop" role="dialog" aria-modal="true" aria-label={t("Import data")}>
       <div className="wb-import">
         <aside className="wb-import-nav">
           <div className="wb-import-nav-head">
-            <h3>Import data</h3>
-            <p>Into {folderName || "Draft"}</p>
+            <h3>{t("Import data")}</h3>
+            <p>{t("Into")}{" "}{folderName || t("Draft")}</p>
           </div>
           {PROVIDERS.map((item) => (
             <button
@@ -110,8 +114,8 @@ export function ImportDialog({
             >
               <span className="wb-import-provider-icon"><item.icon size={16} /></span>
               <span>
-                <strong>{item.label}</strong>
-                <small>{item.hint}</small>
+                <strong>{t(item.label)}</strong>
+                <small>{t(item.hint)}</small>
               </span>
             </button>
           ))}
@@ -120,10 +124,10 @@ export function ImportDialog({
           <header className="wb-import-head">
             <span className="wb-import-provider-icon large"><active.icon size={18} /></span>
             <div>
-              <h3>{active.label}</h3>
-              <p>{active.hint}</p>
+              <h3>{t(active.label)}</h3>
+              <p>{t(active.hint)}</p>
             </div>
-            <button type="button" className="wb-import-close" onClick={onClose} aria-label="Close"><X size={16} /></button>
+            <button type="button" className="wb-import-close" onClick={onClose} aria-label={t("Close")}><X size={16} /></button>
           </header>
           <div className="wb-import-content">
             {["url", "s3", "gcs", "google_sheets"].includes(provider) ? (
@@ -150,6 +154,12 @@ export function ImportDialog({
                 }
               />
             ) : null}
+            {provider === "motherduck" ? (
+              <MotherDuckPanel
+                importing={importing}
+                onImport={(ref) => finish(runImport(`Importing ${ref.table} from MotherDuck`, () => importMotherDuck({ ...ref, folderId })))}
+              />
+            ) : null}
             {provider === "samples" ? (
               <SamplesPanel apiBase={apiBase} importing={importing} onImport={(id) => finish(importFromSample(id, folderId))} />
             ) : null}
@@ -157,10 +167,12 @@ export function ImportDialog({
           <footer className="wb-import-foot">
             <ShieldCheck size={14} />
             {provider === "database"
-              ? "Rows are copied into this workspace (up to the limit you set); the source database is only read."
-              : provider === "samples"
-                ? "Samples are small public datasets bundled with the app."
-                : "Only public files can be fetched. Supports CSV, TSV, JSON, Parquet and Excel, compressed or not."}
+              ? t("Rows are copied into this browser (up to the limit you set); the source database is only read, through a read-only session.")
+              : provider === "motherduck"
+                ? t("Your token stays in this browser and is sent only to MotherDuck. Rows are copied into this browser.")
+                : provider === "samples"
+                ? t("Samples are small public datasets bundled with the app.")
+                : t("Only public files can be fetched. Supports CSV, TSV, JSON, Parquet and Excel, compressed or not.")}
           </footer>
         </section>
       </div>
@@ -180,25 +192,25 @@ function UrlPanel({ provider, importing, onImport }) {
     <>
       <form className="wb-import-form" onSubmit={submit}>
         <label className="wb-field">
-          <span>{provider === "google_sheets" ? "Sheet link" : "File address"}</span>
+          <span>{provider === "google_sheets" ? t("Sheet link") : t("File address")}</span>
           <input value={url} onChange={(event) => setUrl(event.target.value)} placeholder={PLACEHOLDERS[provider]} autoFocus />
         </label>
         <label className="wb-field">
-          <span>Table name <em>optional</em></span>
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Taken from the file name" />
+          <span>{t("Table name")}{" "}<em>{t("optional")}</em></span>
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Taken from the file name")} />
         </label>
         <div className="wb-import-actions">
           <button type="submit" className="primary-button" disabled={!url.trim() || Boolean(importing)}>
-            {importing ? <Spinner label="Importing" /> : <>Import <ArrowRight size={14} /></>}
+            {importing ? <Spinner label={t("Importing")} /> : <>{t("Import")}{" "}<ArrowRight size={14} /></>}
           </button>
         </div>
       </form>
       {provider === "google_sheets" ? (
         <div className="wb-import-note">
-          <strong>Before importing</strong>
+          <strong>{t("Before importing")}</strong>
           <ol>
-            <li>In Google Sheets choose <b>Share → Anyone with the link (Viewer)</b>, or <b>File → Share → Publish to the web</b>.</li>
-            <li>Copy the link of the tab you want — the <code>gid</code> in it picks the tab.</li>
+            <li>{t("In Google Sheets choose")}{" "}<b>{t("Share → Anyone with the link (Viewer)")}</b>{t(", or")}{" "}<b>{t("File → Share → Publish to the web")}</b>.</li>
+            <li>{t("Copy the link of the tab you want — the")}{" "}<code>gid</code>{" "}{t("in it picks the tab.")}</li>
           </ol>
         </div>
       ) : null}
@@ -223,22 +235,22 @@ function HuggingFacePanel({ importing, onImport }) {
     <>
       <form className="wb-import-form" onSubmit={submit}>
         <label className="wb-field">
-          <span>Dataset</span>
-          <input value={dataset} onChange={(event) => setDataset(event.target.value)} placeholder="org/name or https://huggingface.co/datasets/org/name" autoFocus />
+          <span>{t("Dataset")}</span>
+          <input value={dataset} onChange={(event) => setDataset(event.target.value)} placeholder={t("org/name or https://huggingface.co/datasets/org/name")} autoFocus />
         </label>
         <div className="wb-field-row">
           <label className="wb-field">
-            <span>Config <em>optional</em></span>
-            <input value={config} onChange={(event) => setConfig(event.target.value)} placeholder="default" />
+            <span>{t("Config")}{" "}<em>{t("optional")}</em></span>
+            <input value={config} onChange={(event) => setConfig(event.target.value)} placeholder={t("default")} />
           </label>
           <label className="wb-field">
-            <span>Split <em>optional</em></span>
-            <input value={split} onChange={(event) => setSplit(event.target.value)} placeholder="train" />
+            <span>{t("Split")}{" "}<em>{t("optional")}</em></span>
+            <input value={split} onChange={(event) => setSplit(event.target.value)} placeholder={t("train")} />
           </label>
         </div>
         <div className="wb-import-actions">
           <button type="submit" className="primary-button" disabled={!dataset.trim() || Boolean(importing)}>
-            {importing ? <Spinner label="Importing" /> : <>Import <ArrowRight size={14} /></>}
+            {importing ? <Spinner label={t("Importing")} /> : <>{t("Import")}{" "}<ArrowRight size={14} /></>}
           </button>
         </div>
       </form>
@@ -254,19 +266,18 @@ function HuggingFacePanel({ importing, onImport }) {
 function Examples({ items, importing, onPick }) {
   return (
     <div className="wb-import-examples">
-      <h4>Example datasets</h4>
+      <h4>{t("Example datasets")}</h4>
       <div className="wb-example-grid">
         {items.map((item) => (
-          <article key={item.title} className="wb-example">
-            <strong>{item.title}</strong>
-            <p>{item.text}</p>
+          <article key={t(item.title)} className="wb-example">
+            <strong>{t(item.title)}</strong>
+            <p>{t(item.text)}</p>
             <div className="wb-example-meta">
               <span className="wb-chip">{item.format}</span>
               <span className="wb-example-source" title={item.url || item.dataset}>{item.dataset || hostOf(item.url)}</span>
             </div>
             <button type="button" className="secondary-button" disabled={Boolean(importing)} onClick={() => onPick(item)}>
-              <Download size={14} /> Import
-            </button>
+              <Download size={14} />{" "}{t("Import")}</button>
           </article>
         ))}
       </div>
@@ -279,31 +290,26 @@ function SamplesPanel({ apiBase, importing, onImport }) {
   useEffect(() => {
     listSamples(apiBase).then(setSamples).catch(() => setSamples([]));
   }, [apiBase]);
-  if (!samples) return <Spinner label="Loading samples" />;
-  if (!samples.length) return <p className="wb-muted">No sample datasets are bundled with this deployment.</p>;
+  if (!samples) return <Spinner label={t("Loading samples")} />;
+  if (!samples.length) return <p className="wb-muted">{t("No sample datasets are bundled with this deployment.")}</p>;
   return (
     <div className="wb-example-grid">
       {samples.map((sample) => (
         <article key={sample.id} className="wb-example">
           <strong>{sample.name}</strong>
-          <p>{sample.description}</p>
+          <p>{t(sample.description)}</p>
           <div className="wb-example-meta">
-            <span className="wb-chip">CSV</span>
+            <span className="wb-chip">{t("CSV")}</span>
             <span className="wb-example-source">{formatBytes(sample.size_bytes)}</span>
           </div>
           <button type="button" className="secondary-button" disabled={Boolean(importing)} onClick={() => onImport(sample.id)}>
-            <Download size={14} /> Import
-          </button>
+            <Download size={14} />{" "}{t("Import")}</button>
         </article>
       ))}
     </div>
   );
 }
 
-const DB_TYPES = [
-  { id: "postgresql", label: "PostgreSQL", port: 5432 },
-  { id: "sql_server", label: "SQL Server / Azure SQL", port: 1433 },
-];
 
 function DatabasePanel({ apiBase, userId, connections, initialConnection, onReloadConnections, importing, onImport }) {
   const [connectionId, setConnectionId] = useState(initialConnection?.id || connections[0]?.id || "new");
@@ -365,30 +371,30 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
     <div className="wb-import-form">
       <div className="wb-field-row">
         <label className="wb-field">
-          <span>Connection</span>
+          <span>{t("Connection")}</span>
           <select value={connectionId} onChange={(event) => setConnectionId(event.target.value)}>
             {connections.map((item) => (
               <option key={item.id} value={item.id}>{item.name} — {item.type}</option>
             ))}
-            <option value="new">+ New connection…</option>
+            <option value="new">{t("+ New connection…")}</option>
           </select>
         </label>
         {needsSecret ? (
           <label className="wb-field">
-            <span><KeyRound size={12} /> Password</span>
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Not stored for this connection" />
+            <span><KeyRound size={12} />{" "}{t("Password")}</span>
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t("Not stored for this connection")} />
           </label>
         ) : null}
       </div>
       <div className="wb-segmented" role="tablist">
-        <button type="button" className={mode === "table" ? "active" : ""} onClick={() => setMode("table")}>Table</button>
-        <button type="button" className={mode === "query" ? "active" : ""} onClick={() => setMode("query")}>SQL query</button>
+        <button type="button" className={mode === "table" ? "active" : ""} onClick={() => setMode("table")}>{t("Table")}</button>
+        <button type="button" className={mode === "query" ? "active" : ""} onClick={() => setMode("query")}>{t("SQL query")}</button>
       </div>
       {mode === "table" ? (
         <div className="wb-db-tables">
           {tables === null ? (
             <button type="button" className="secondary-button" onClick={browse} disabled={loadingTables || (needsSecret && !password)}>
-              {loadingTables ? <Spinner label="Connecting" /> : <><RefreshCw size={14} /> Browse tables</>}
+              {loadingTables ? <Spinner label={t("Connecting")} /> : <><RefreshCw size={14} />{" "}{t("Browse tables")}</>}
             </button>
           ) : (
             <>
@@ -412,25 +418,25 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
                     </button>
                   );
                 })}
-                {!filtered.length ? <p className="wb-muted">No tables match.</p> : null}
+                {!filtered.length ? <p className="wb-muted">{t("No tables match.")}</p> : null}
               </div>
             </>
           )}
         </div>
       ) : (
         <label className="wb-field">
-          <span>Read-only query</span>
-          <textarea rows={5} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="SELECT * FROM sales.orders WHERE order_date >= '2024-01-01'" />
+          <span>{t("Read-only query")}</span>
+          <textarea rows={5} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("SELECT * FROM sales.orders WHERE order_date >= '2024-01-01'")} />
         </label>
       )}
       {error ? <p className="wb-error">{error}</p> : null}
       <div className="wb-field-row">
         <label className="wb-field">
-          <span>Table name in workspace</span>
+          <span>{t("Table name in workspace")}</span>
           <input value={name} onChange={(event) => setName(event.target.value)} placeholder={tableName || "query_result"} />
         </label>
         <label className="wb-field">
-          <span>Row limit</span>
+          <span>{t("Row limit")}</span>
           <input type="number" min={1} max={1000000} value={limit} onChange={(event) => setLimit(Number(event.target.value) || 1)} />
         </label>
       </div>
@@ -454,7 +460,7 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
             )
           }
         >
-          {importing ? <Spinner label="Importing" /> : <>Import <ArrowRight size={14} /></>}
+          {importing ? <Spinner label={t("Importing")} /> : <>{t("Import")}{" "}<ArrowRight size={14} /></>}
         </button>
       </div>
     </div>
@@ -490,58 +496,44 @@ function NewConnectionForm({ apiBase, userId, hasConnections, onCancel, onSaved 
 
   return (
     <form className="wb-import-form" onSubmit={submit}>
-      <p className="wb-muted">The connection is tested before it is saved. It is read through a read-only session.</p>
+      <p className="wb-muted">{t("The connection is tested before it is saved. It is read through a read-only session.")}</p>
       <div className="wb-field-row">
         <label className="wb-field">
-          <span>Type</span>
-          <select
-            value={values.type}
-            onChange={(event) => {
-              const type = DB_TYPES.find((item) => item.id === event.target.value);
-              setValues((current) => ({ ...current, type: type.id, port: String(type.port) }));
-            }}
-          >
-            {DB_TYPES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </label>
-        <label className="wb-field">
-          <span>Name</span>
-          <input value={values.name} onChange={set("name")} placeholder="Sales warehouse" />
+          <span>{t("Name")}</span>
+          <input value={values.name} onChange={set("name")} placeholder={t("Sales warehouse")} />
         </label>
       </div>
       <div className="wb-field-row">
         <label className="wb-field grow">
-          <span>Host</span>
-          <input value={values.host} onChange={set("host")} placeholder="db.example.com" required />
+          <span>{t("Host")}</span>
+          <input value={values.host} onChange={set("host")} placeholder={t("db.example.com")} required />
         </label>
         <label className="wb-field narrow">
-          <span>Port</span>
+          <span>{t("Port")}</span>
           <input value={values.port} onChange={set("port")} inputMode="numeric" />
         </label>
       </div>
       <div className="wb-field-row">
         <label className="wb-field">
-          <span>Database</span>
+          <span>{t("Database")}</span>
           <input value={values.database} onChange={set("database")} />
         </label>
         <label className="wb-field">
-          <span>Username</span>
+          <span>{t("Username")}</span>
           <input value={values.username} onChange={set("username")} autoComplete="off" />
         </label>
         <label className="wb-field">
-          <span>Password</span>
+          <span>{t("Password")}</span>
           <input type="password" value={values.password} onChange={set("password")} autoComplete="new-password" />
         </label>
       </div>
       <label className="wb-check">
-        <input type="checkbox" checked={savePassword} onChange={(event) => setSavePassword(event.target.checked)} />
-        Remember the password (encrypted; needs CONNECTION_SECRET_KEY on the server)
-      </label>
+        <input type="checkbox" checked={savePassword} onChange={(event) => setSavePassword(event.target.checked)} />{t("Remember the password (encrypted; needs CONNECTION_SECRET_KEY on the server)")}</label>
       {error ? <p className="wb-error">{error}</p> : null}
       <div className="wb-import-actions">
-        {hasConnections ? <button type="button" className="secondary-button" onClick={onCancel}>Cancel</button> : null}
+        {hasConnections ? <button type="button" className="secondary-button" onClick={onCancel}>{t("Cancel")}</button> : null}
         <button type="submit" className="primary-button" disabled={busy || !values.host}>
-          {busy ? <Spinner label="Testing" /> : <><Plus size={14} /> Test and save</>}
+          {busy ? <Spinner label={t("Testing")} /> : <><Plus size={14} />{" "}{t("Test and save")}</>}
         </button>
       </div>
     </form>
@@ -556,3 +548,89 @@ function hostOf(url) {
   }
 }
 
+
+const MOTHERDUCK_TOKEN_KEY = "vdagent.motherduck.token";
+
+function MotherDuckPanel({ importing, onImport }) {
+  const [token, setToken] = useState(() => {
+    try {
+      return window.localStorage.getItem(MOTHERDUCK_TOKEN_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  const [remember, setRemember] = useState(Boolean(token));
+  const [tables, setTables] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("");
+  const [limit, setLimit] = useState("100000");
+
+  async function connect(event) {
+    event?.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const { listMotherDuckTables } = await import("../engine/motherduck.js");
+      setTables(await listMotherDuckTables(token.trim()));
+      try {
+        if (remember) window.localStorage.setItem(MOTHERDUCK_TOKEN_KEY, token.trim());
+        else window.localStorage.removeItem(MOTHERDUCK_TOKEN_KEY);
+      } catch {
+        // Remembering the token is a convenience only.
+      }
+    } catch (problem) {
+      setTables(null);
+      setError(problem.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const shown = (tables || []).filter((item) => `${item.database}.${item.schema}.${item.table}`.toLowerCase().includes(filter.trim().toLowerCase()));
+  return (
+    <div className="wb-import-form">
+      <form onSubmit={connect} className="wb-field-row">
+        <label className="wb-field grow">
+          <span><KeyRound size={12} />{" "}{t("Access token")}</span>
+          <input type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" placeholder={t("From MotherDuck → Settings → Access tokens")} />
+        </label>
+        <button type="submit" className="primary-button" disabled={busy || !token.trim()}>
+          {busy ? <Spinner label={t("Connecting")} /> : <><ArrowRight size={14} />{" "}{t("Connect")}</>}
+        </button>
+      </form>
+      <label className="wb-check">
+        <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />{t("Remember the token in this browser")}</label>
+      {error ? <p className="wb-error">{error}</p> : null}
+      {tables ? (
+        <>
+          <div className="wb-field-row">
+            <label className="wb-field grow">
+              <span>{t("Tables (")}{tables.length})</span>
+              <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("Filter by name")} />
+            </label>
+            <label className="wb-field narrow">
+              <span>{t("Row limit")}</span>
+              <input value={limit} onChange={(event) => setLimit(event.target.value.replace(/D/g, ""))} inputMode="numeric" />
+            </label>
+          </div>
+          <div className="wb-db-tables"><div className="wb-db-table-list" role="list">
+            {shown.length ? shown.map((item) => (
+              <button
+                key={`${item.database}.${item.schema}.${item.table}`}
+                type="button"
+                disabled={Boolean(importing)}
+                onClick={() => onImport({ token: token.trim(), ...item, limit: Number(limit) || 100000 })}
+              >
+                <Database size={13} />
+                <span>{item.database}.{item.schema}.<strong>{item.table}</strong></span>
+                <small>{item.rows ? `~${item.rows.toLocaleString("en-US")} rows` : ""}</small>
+                <Download size={13} />
+              </button>
+            )) : <p className="wb-muted">{t("No tables match.")}</p>}
+          </div></div>
+        </>
+      ) : null}
+    </div>
+  );
+}

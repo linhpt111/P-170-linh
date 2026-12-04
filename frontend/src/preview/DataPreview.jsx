@@ -14,6 +14,7 @@ import { RowDetails } from "./RowDetails.jsx";
 import { formatCell } from "./format.js";
 import { Spinner, useConfirm, useContextMenu, usePrompt, useResizer } from "../workbench/primitives.jsx";
 import { quoteIdent } from "../sql/sqlText.js";
+import { t } from "../i18n/index.js";
 
 const PAGE_SIZES = [100, 500, 1000, 5000];
 const DEFAULT_WIDTH = 128;
@@ -149,8 +150,8 @@ export function DataPreview({
     setSelected({ row: rowIndex, column: column.name });
     const literal = value === null || value === undefined ? null : typeof value === "number" ? String(value) : `'${String(value).replace(/'/g, "''")}'`;
     menus.openAt(event, [
-      { label: "Copy value", icon: Copy, onClick: () => copy(value, showToast) },
-      { label: "Show row details", icon: Rows3, onClick: () => setDetailRow(rowIndex) },
+      { label: t("Copy value"), icon: Copy, onClick: () => copy(value, showToast) },
+      { label: t("Show row details"), icon: Rows3, onClick: () => setDetailRow(rowIndex) },
       {
         label: literal === null ? "Rows where this is empty" : "Rows with this value",
         icon: Filter,
@@ -168,12 +169,12 @@ export function DataPreview({
     menus.openAt(
       event,
       [
-        { label: "Sort ascending", onClick: () => { setPage(0); setSort({ column: column.name, direction: "asc" }); } },
-        { label: "Sort descending", onClick: () => { setPage(0); setSort({ column: column.name, direction: "desc" }); } },
+        { label: t("Sort ascending"), onClick: () => { setPage(0); setSort({ column: column.name, direction: "asc" }); } },
+        { label: t("Sort descending"), onClick: () => { setPage(0); setSort({ column: column.name, direction: "desc" }); } },
         { divider: true },
-        { label: "Value distribution in SQL", onClick: () => onOpenSql(`SELECT ${quoteIdent(column.name)}, count(*) AS n\nFROM ${table}\nGROUP BY ALL\nORDER BY n DESC\nLIMIT 50;`) },
-        { label: "Ask the assistant about it", onClick: () => onAskAssistant(`What stands out in the column "${column.name}" of ${dataset.table_name}?`) },
-        { label: "Copy column name", icon: Copy, onClick: () => copy(column.name, showToast) },
+        { label: t("Value distribution in SQL"), onClick: () => onOpenSql(`SELECT ${quoteIdent(column.name)}, count(*) AS n\nFROM ${table}\nGROUP BY ALL\nORDER BY n DESC\nLIMIT 50;`) },
+        { label: t("Ask the assistant about it"), onClick: () => onAskAssistant(`What stands out in the column "${column.name}" of ${dataset.table_name}?`) },
+        { label: t("Copy column name"), icon: Copy, onClick: () => copy(column.name, showToast) },
         { divider: true },
         ...columnActionItems(column, { table, run: changeTable, ask: prompt.ask, confirm: confirm.confirm }),
       ],
@@ -204,11 +205,11 @@ export function DataPreview({
               ref={searchInput}
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              placeholder={`Search all columns of ${dataset.name}`}
+              placeholder={t("Search all columns of {name}", { name: dataset.name })}
               onKeyDown={(event) => event.key === "Escape" && onCloseSearch()}
             />
-            {search ? <span className="wb-muted">{compact(total)} matching rows</span> : null}
-            <button type="button" className="wb-icon-button" onClick={onCloseSearch} aria-label="Close search"><X size={14} /></button>
+            {search ? <span className="wb-muted">{compact(total)}{" "}{t("matching rows")}</span> : null}
+            <button type="button" className="wb-icon-button" onClick={onCloseSearch} aria-label={t("Close search")}><X size={14} /></button>
           </div>
         ) : null}
 
@@ -238,7 +239,7 @@ export function DataPreview({
               <tbody>
                 {rows.map((row, rowIndex) => (
                   <tr key={offset + rowIndex}>
-                    <td className="wb-grid-rownum" onClick={() => setDetailRow(rowIndex)} title="Show row details">{offset + rowIndex + 1}</td>
+                    <td className="wb-grid-rownum" onClick={() => setDetailRow(rowIndex)} title={t("Show row details")}>{offset + rowIndex + 1}</td>
                     {row.map((value, columnIndex) => {
                       const column = columns[columnIndex];
                       const isSelected = selected?.row === rowIndex && selected?.column === column?.name;
@@ -261,38 +262,32 @@ export function DataPreview({
             </table>
           )}
           {!error && !loading && !rows.length ? (
-            <div className="wb-grid-empty">{search ? "No rows match the search." : "This table has no rows."}</div>
+            <div className="wb-grid-empty">{search ? t("No rows match the search.") : t("This table has no rows.")}</div>
           ) : null}
         </div>
 
         <footer className="wb-grid-foot">
-          <label className="wb-page-size">
-            Show
-            <select value={pageSize} onChange={(event) => { setPage(0); onPageSizeChange(Number(event.target.value)); }}>
+          <label className="wb-page-size">{t("Show")}<select value={pageSize} onChange={(event) => { setPage(0); onPageSizeChange(Number(event.target.value)); }}>
               {PAGE_SIZES.map((size) => (
                 <option key={size} value={size}>{size >= 1000 ? `${size / 1000}K` : size}</option>
               ))}
-            </select>
-            rows
-          </label>
+            </select>{t("rows")}</label>
           <span className="wb-grid-count">
-            <strong>{compact(first)} – {compact(last)}</strong> of <strong>{total.toLocaleString("en-US")}</strong> rows
-            <span className="wb-dot">•</span>
-            <strong>{columns.length}</strong> columns
-          </span>
+            <strong>{compact(first)} – {compact(last)}</strong>{" "}{t("of")}{" "}<strong>{total.toLocaleString("en-US")}</strong>{" "}{t("rows")}<span className="wb-dot">•</span>
+            <strong>{columns.length}</strong>{" "}{t("columns")}</span>
           <div className="wb-pager">
-            <button type="button" onClick={() => setPage(0)} disabled={page === 0} aria-label="First page"><ChevronsLeft size={14} /></button>
-            <button type="button" onClick={() => setPage((value) => Math.max(0, value - 1))} disabled={page === 0} aria-label="Previous page"><ChevronLeft size={14} /></button>
+            <button type="button" onClick={() => setPage(0)} disabled={page === 0} aria-label={t("First page")}><ChevronsLeft size={14} /></button>
+            <button type="button" onClick={() => setPage((value) => Math.max(0, value - 1))} disabled={page === 0} aria-label={t("Previous page")}><ChevronLeft size={14} /></button>
             <span>{page + 1} / {pages}</span>
-            <button type="button" onClick={() => setPage((value) => Math.min(pages - 1, value + 1))} disabled={page >= pages - 1} aria-label="Next page"><ChevronRight size={14} /></button>
-            <button type="button" onClick={() => setPage(pages - 1)} disabled={page >= pages - 1} aria-label="Last page"><ChevronsRight size={14} /></button>
+            <button type="button" onClick={() => setPage((value) => Math.min(pages - 1, value + 1))} disabled={page >= pages - 1} aria-label={t("Next page")}><ChevronRight size={14} /></button>
+            <button type="button" onClick={() => setPage(pages - 1)} disabled={page >= pages - 1} aria-label={t("Last page")}><ChevronsRight size={14} /></button>
           </div>
         </footer>
       </div>
 
       {inspectorOpen ? (
         <>
-          <div className="wb-panel-resizer" onMouseDown={resizeInspector} role="separator" aria-label="Resize inspector" />
+          <div className="wb-panel-resizer" onMouseDown={resizeInspector} role="separator" aria-label={t("Resize inspector")} />
           <InspectorPanel
             apiBase={apiBase}
             userId={userId}

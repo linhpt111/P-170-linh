@@ -28,8 +28,8 @@ import { Toast } from "../shared/ui.jsx";
 import { useToast } from "../hooks/useToast.js";
 import { deleteConnection, listConnections } from "../services/api.js";
 import {
-  datasetExportUrl,
   deleteDataset,
+  downloadDataset,
   deleteNotebook,
   deleteSavedQuery,
   fetchNotebook,
@@ -42,12 +42,15 @@ import { defaultQueryFor } from "../sql/sqlText.js";
 import { AssistantPanel } from "../assistant/AssistantPanel.jsx";
 import { EmptyWorkspace } from "./EmptyWorkspace.jsx";
 import { ImportDialog } from "./ImportDialog.jsx";
-import { Sidebar, datasetMeta, sameItem } from "./Sidebar.jsx";
+import { Sidebar, datasetMeta, folderLabel, sameItem } from "./Sidebar.jsx";
+import { SplitPane } from "./SplitPane.jsx";
+import { WelcomeTour, hasSeenTour } from "./WelcomeTour.jsx";
 import { TopBar } from "./TopBar.jsx";
 import { Spinner, useConfirm, usePrompt, useResizer } from "./primitives.jsx";
 import { useDataTree } from "./useDataTree.js";
 import { DEFAULT_WORKSPACE_ID, useFolders } from "./useFolders.js";
 import { usePreferences } from "./usePreferences.js";
+import { setLanguage, t } from "../i18n/index.js";
 
 /* The heavy views (CodeMirror, Pyodide glue) load the first time they are
    opened, so the first paint only fetches the shell. */
@@ -65,7 +68,7 @@ const USER_ID = "da_analyst";
 /* One boundary per lazy view: a shared one would unmount every open view
    (and the notebook's Python kernel with it) while another view loads. */
 function Lazy({ children }) {
-  return <Suspense fallback={<div className="wb-view-loading"><Spinner label="Loading" /></div>}>{children}</Suspense>;
+  return <Suspense fallback={<div className="wb-view-loading"><Spinner label={t("Loading")} /></div>}>{children}</Suspense>;
 }
 const TEMPORARY_SOURCES = new Set(["sql", "query"]);
 const VIEW_IDS = new Set(["preview", "query", "notebook"]);
@@ -76,6 +79,8 @@ export function Workbench() {
   const workspaceId = DEFAULT_WORKSPACE_ID;
   const stored = useRef(loadUi()).current;
   const { preferences, update: updatePreferences, updateAi } = usePreferences();
+  // Components read the language through t() as they render.
+  setLanguage(preferences.language);
   const apiBase = preferences.apiBase;
   const { toast, showToast } = useToast();
   const prompt = usePrompt();
@@ -93,6 +98,9 @@ export function Workbench() {
   const storedWidths = stored.layout === LAYOUT_VERSION ? stored : {};
   const [assistantWidth, setAssistantWidth] = useState(storedWidths.assistantWidth || 400);
   const [statsOpen, setStatsOpen] = useState(Boolean(stored.statsOpen));
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(() => !hasSeenTour());
+  const [splitDatasetId, setSplitDatasetId] = useState(null);
   const [inspectorOpen, setInspectorOpen] = useState(Boolean(stored.inspectorOpen));
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(stored.sidebarCollapsed ?? window.innerWidth < 900);
@@ -235,7 +243,7 @@ export function Workbench() {
   async function uploadInto(files, folderId) {
     const supported = files.filter((file) => SUPPORTED_FILE.test(file.name));
     if (!supported.length) {
-      showToast("None of these files can be imported. Use CSV, TSV, JSON, Parquet or Excel.", "warning");
+      showToast(t("None of these files can be imported. Use CSV, TSV, JSON, Parquet or Excel."), "warning");
       return;
     }
     const created = await data.uploadFiles(supported, folderId === defaultFolderId ? null : folderId);
@@ -300,7 +308,7 @@ export function Workbench() {
   }
 
   async function renameItem(item) {
-    const name = await prompt.ask({ title: `Rename ${item.type === "dataset" ? "table" : item.type}`, label: "Name", initial: item.name, confirm: "Rename" });
+    const name = await prompt.ask({ title: `Rename ${item.type === "dataset" ? "table" : item.type}`, label: t("Name"), initial: item.name, confirm: t("Rename") });
     if (!name || name === item.name) return;
     try {
       if (item.type === "dataset") {
@@ -350,42 +358,42 @@ export function Workbench() {
     if (item.type === "dataset") {
       const dataset = item.data;
       return [
-        { label: "Preview", icon: Eye, onClick: () => { selectItem(item); setViewMode("preview"); } },
-        { label: "Query with SQL", icon: Code2, onClick: () => { selectItem(item); openSql(defaultQueryFor(dataset), true); } },
-        { label: "Open in a notebook", icon: NotebookPen, onClick: () => { selectItem(item); openNotebookCode(`df = await load_table(${JSON.stringify(dataset.table_name)})\ndf.head()`); } },
-        { label: "Ask the assistant", icon: MessageSquare, onClick: () => { selectItem(item); askAssistant(`Give me an overview of ${dataset.table_name}: its size, its columns and anything unusual.`); } },
+        { label: t("Preview"), icon: Eye, onClick: () => { selectItem(item); setViewMode("preview"); } },
+        { label: t("Query with SQL"), icon: Code2, onClick: () => { selectItem(item); openSql(defaultQueryFor(dataset), true); } },
+        { label: t("Open in a notebook"), icon: NotebookPen, onClick: () => { selectItem(item); openNotebookCode(`df = await load_table(${JSON.stringify(dataset.table_name)})\ndf.head()`); } },
+        { label: t("Ask the assistant"), icon: MessageSquare, onClick: () => { selectItem(item); askAssistant(`Give me an overview of ${dataset.table_name}: its size, its columns and anything unusual.`); } },
         { divider: true },
-        { label: "Rename", icon: Pencil, onClick: () => renameItem(item) },
+        { label: t("Rename"), icon: Pencil, onClick: () => renameItem(item) },
         ...moveTargets(item),
-        { label: "Download CSV", icon: Download, onClick: () => window.open(datasetExportUrl(apiBase, dataset.id, { userId, format: "csv" }), "_blank", "noopener") },
-        { label: "Download Parquet", icon: Download, onClick: () => window.open(datasetExportUrl(apiBase, dataset.id, { userId, format: "parquet" }), "_blank", "noopener") },
-        { label: "Download Excel", icon: Download, onClick: () => window.open(datasetExportUrl(apiBase, dataset.id, { userId, format: "xlsx" }), "_blank", "noopener") },
+        { label: t("Download CSV"), icon: Download, onClick: () => downloadDataset(dataset.id, "csv").catch((problem) => showToast(problem.message, "critical")) },
+        { label: t("Download Parquet"), icon: Download, onClick: () => downloadDataset(dataset.id, "parquet").catch((problem) => showToast(problem.message, "critical")) },
+        { label: t("Download Excel"), icon: Download, onClick: () => downloadDataset(dataset.id, "xlsx").catch((problem) => showToast(problem.message, "critical")) },
         { divider: true },
-        { label: "Delete", icon: Trash2, danger: true, onClick: () => deleteItem(item) },
+        { label: t("Delete"), icon: Trash2, danger: true, onClick: () => deleteItem(item) },
       ];
     }
     return [
-      { label: "Open", icon: item.type === "notebook" ? NotebookPen : Code2, onClick: () => selectItem(item) },
-      item.type === "query" ? { label: "Run", icon: Play, onClick: () => { setSelection({ type: "query", id: item.id }); openSql(item.data.sql, true); } } : null,
-      { label: "Rename", icon: Pencil, onClick: () => renameItem(item) },
+      { label: t("Open"), icon: item.type === "notebook" ? NotebookPen : Code2, onClick: () => selectItem(item) },
+      item.type === "query" ? { label: t("Run"), icon: Play, onClick: () => { setSelection({ type: "query", id: item.id }); openSql(item.data.sql, true); } } : null,
+      { label: t("Rename"), icon: Pencil, onClick: () => renameItem(item) },
       ...moveTargets(item),
       { divider: true },
-      { label: "Delete", icon: Trash2, danger: true, onClick: () => deleteItem(item) },
+      { label: t("Delete"), icon: Trash2, danger: true, onClick: () => deleteItem(item) },
     ];
   }
 
   function connectionMenu(connection) {
     return [
-      { label: "Import a table", icon: Database, onClick: () => setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection }) },
+      { label: t("Import a table"), icon: Database, onClick: () => setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection }) },
       { divider: true },
-      { label: "Remove connection", icon: Trash2, danger: true, onClick: () => removeConnection(connection) },
+      { label: t("Remove connection"), icon: Trash2, danger: true, onClick: () => removeConnection(connection) },
     ];
   }
 
   async function removeConnection(connection) {
     const ok = await confirm.confirm({
       title: `Remove connection "${connection.name}"?`,
-      message: "Tables already imported from it stay in the workspace.",
+      message: t("Tables already imported from it stay in the workspace."),
     });
     if (!ok) return;
     try {
@@ -399,16 +407,16 @@ export function Workbench() {
 
   function folderMenu(folder) {
     return [
-      { label: "Import data here", icon: UploadCloud, onClick: () => setImportDialog({ provider: "url", folderId: folder.id }) },
-      { label: "New notebook here", icon: NotebookPen, onClick: () => newNotebookIn(folder) },
+      { label: t("Import data here"), icon: UploadCloud, onClick: () => setImportDialog({ provider: "url", folderId: folder.id }) },
+      { label: t("New notebook here"), icon: NotebookPen, onClick: () => newNotebookIn(folder) },
       folder.is_default ? null : { divider: true },
-      folder.is_default ? null : { label: "Rename folder", icon: Pencil, onClick: () => renameFolder(folder) },
-      folder.is_default ? null : { label: "Delete folder", icon: Trash2, danger: true, onClick: () => removeFolder(folder) },
+      folder.is_default ? null : { label: t("Rename folder"), icon: Pencil, onClick: () => renameFolder(folder) },
+      folder.is_default ? null : { label: t("Delete folder"), icon: Trash2, danger: true, onClick: () => removeFolder(folder) },
     ];
   }
 
   async function newFolder() {
-    const name = await prompt.ask({ title: "New folder", label: "Folder name", initial: "", confirm: "Create", placeholder: "e.g. Q3 sales" });
+    const name = await prompt.ask({ title: t("New folder"), label: t("Folder name"), initial: "", confirm: t("Create"), placeholder: t("e.g. Q3 sales") });
     if (name) await folderTree.create(name);
   }
 
@@ -422,7 +430,7 @@ export function Workbench() {
   }
 
   async function renameFolder(folder) {
-    const name = await prompt.ask({ title: "Rename folder", label: "Folder name", initial: folder.name, confirm: "Rename" });
+    const name = await prompt.ask({ title: t("Rename folder"), label: t("Folder name"), initial: folder.name, confirm: t("Rename") });
     if (!name || name === folder.name) return;
     await folderTree.rename(folder, name);
   }
@@ -505,13 +513,13 @@ export function Workbench() {
   const crumbs = [];
   const selectedItem = [...tree.folders.flatMap((folder) => folder.items), ...tree.temporary].find((item) => sameItem(item, selection));
   if (viewMode !== "preview" && selectedItem && (selectedItem.type === "notebook" || selectedItem.type === "query")) {
-    crumbs.push(selectedFolder?.name, selectedItem.name);
+    crumbs.push(folderLabel(selectedFolder), selectedItem.name);
   } else if (activeDataset) {
-    const owner = tree.temporary.some((item) => item.id === activeDataset.id) ? "Temporary Tables" : selectedFolder?.name;
+    const owner = tree.temporary.some((item) => item.id === activeDataset.id) ? t("Temporary Tables") : folderLabel(selectedFolder);
     if (owner) crumbs.push(owner);
     crumbs.push(activeDataset.name);
   } else {
-    crumbs.push(selectedFolder?.name || "Workspace");
+    crumbs.push(folderLabel(selectedFolder) || t("Workspace"));
   }
 
   const pageTitle = page === "settings" ? "Settings" : null;
@@ -534,8 +542,14 @@ export function Workbench() {
         onImportFiles={(files) => uploadInto(files, selectedFolder?.id)}
         onImportFolder={importFolder}
         onNewFolder={newFolder}
-        onOpenImport={(provider = "url") => setImportDialog({ provider, folderId: selectedFolder?.id })}
-        onOpenConnection={(connection) => setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection })}
+        onOpenImport={(provider = "url") => {
+          closeOverlayRail();
+          setImportDialog({ provider, folderId: selectedFolder?.id });
+        }}
+        onOpenConnection={(connection) => {
+          closeOverlayRail();
+          setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection });
+        }}
         importing={data.importing}
         loading={data.loading || folderTree.loading}
         activePage={page}
@@ -559,6 +573,8 @@ export function Workbench() {
           tableActions={Boolean(activeDataset)}
           statsOpen={statsOpen}
           onToggleStats={() => setStatsOpen((value) => !value)}
+          splitOpen={splitOpen}
+          onToggleSplit={() => setSplitOpen((value) => !value)}
           inspectorOpen={inspectorOpen}
           onToggleInspector={() => setInspectorOpen((value) => !value)}
           searchOpen={searchOpen}
@@ -570,7 +586,7 @@ export function Workbench() {
         <div className="wb-canvas">
           {page ? (
             <div className="wb-page">
-              <button type="button" className="wb-back" onClick={() => setPage(null)}><ArrowLeft size={14} /> Back to workspace</button>
+              <button type="button" className="wb-back" onClick={() => setPage(null)}><ArrowLeft size={14} />{" "}{t("Back to workspace")}</button>
               {page === "settings" ? (
                 <Lazy>
                   <SettingsView
@@ -592,35 +608,68 @@ export function Workbench() {
 
           <div className="wb-view" hidden={Boolean(page) || viewMode !== "preview"}>
             {activeDataset ? (
-              <DataPreview
-                key={activeDataset.id}
-                apiBase={apiBase}
-                userId={userId}
-                dataset={activeDataset}
-                pageSize={preferences.previewPageSize}
-                onPageSizeChange={(size) => updatePreferences({ previewPageSize: size })}
-                searchOpen={searchOpen}
-                onCloseSearch={() => setSearchOpen(false)}
-                statsOpen={statsOpen}
-                inspectorOpen={inspectorOpen}
-                onCloseInspector={() => setInspectorOpen(false)}
-                onOpenSql={openSql}
-                onAskAssistant={askAssistant}
-                showToast={showToast}
-                refreshKey={`${refreshKey}:${activeDataset.updated_at}`}
-                onTableChanged={async () => {
-                  await data.reload();
-                  setRefreshKey((value) => value + 1);
-                }}
-              />
+              <div className={`wb-split ${splitOpen ? "on" : ""}`}>
+                <div className="wb-split-pane">
+                  <DataPreview
+                    key={activeDataset.id}
+                    apiBase={apiBase}
+                    userId={userId}
+                    dataset={activeDataset}
+                    pageSize={preferences.previewPageSize}
+                    onPageSizeChange={(size) => updatePreferences({ previewPageSize: size })}
+                    searchOpen={searchOpen}
+                    onCloseSearch={() => setSearchOpen(false)}
+                    statsOpen={statsOpen}
+                    inspectorOpen={inspectorOpen}
+                    onCloseInspector={() => setInspectorOpen(false)}
+                    onOpenSql={openSql}
+                    onAskAssistant={askAssistant}
+                    showToast={showToast}
+                    refreshKey={`${refreshKey}:${activeDataset.updated_at}`}
+                    onTableChanged={async () => {
+                      await data.reload();
+                      setRefreshKey((value) => value + 1);
+                    }}
+                  />
+                </div>
+                {splitOpen ? (
+                  <SplitPane
+                    datasets={data.datasets}
+                    exclude={activeDataset.id}
+                    selectedId={splitDatasetId}
+                    onSelect={setSplitDatasetId}
+                    onClose={() => setSplitOpen(false)}
+                    render={(dataset) => (
+                      <DataPreview
+                        key={`split-${dataset.id}`}
+                        apiBase={apiBase}
+                        userId={userId}
+                        dataset={dataset}
+                        pageSize={preferences.previewPageSize}
+                        onPageSizeChange={(size) => updatePreferences({ previewPageSize: size })}
+                        statsOpen={statsOpen}
+                        onOpenSql={openSql}
+                        onAskAssistant={askAssistant}
+                        showToast={showToast}
+                        refreshKey={`${refreshKey}:${dataset.updated_at}`}
+                        onTableChanged={async () => {
+                          await data.reload();
+                          setRefreshKey((value) => value + 1);
+                        }}
+                      />
+                    )}
+                  />
+                ) : null}
+              </div>
             ) : (
               <EmptyWorkspace
                 apiBase={apiBase}
                 hasTables={data.datasets.length > 0}
                 importing={data.importing}
-                folderName={selectedFolder?.name}
+                folderName={folderLabel(selectedFolder)}
                 onFiles={(files) => uploadInto(files, selectedFolder?.id)}
                 onFolder={importFolder}
+                onTour={() => setTourOpen(true)}
                 onOpenImport={(provider) => setImportDialog({ provider, folderId: selectedFolder?.id })}
                 onImportSample={async (sampleId) => {
                   const created = await data.importFromSample(sampleId, selectedFolder?.id === defaultFolderId ? null : selectedFolder?.id);
@@ -641,6 +690,7 @@ export function Workbench() {
                   folderId={selectedFolder?.is_default ? null : selectedFolder?.id}
                   datasets={data.datasets}
                   activeDataset={activeDataset}
+                  connections={connections}
                   savedQuery={savedQuery}
                   command={sqlCommand}
                   onTablesChanged={data.reload}
@@ -742,12 +792,13 @@ export function Workbench() {
         <div className="wb-drop-overlay" aria-hidden="true">
           <div>
             <FolderPlus size={28} />
-            <strong>Drop to import</strong>
-            <span>into {selectedFolder?.name || "Draft"}</span>
+            <strong>{t("Drop to import")}</strong>
+            <span>{t("into")}{" "}{folderLabel(selectedFolder) || t("Draft")}</span>
           </div>
         </div>
       ) : null}
 
+      {tourOpen ? <WelcomeTour onClose={() => setTourOpen(false)} /> : null}
       {prompt.element}
       {confirm.element}
       {toast ? <Toast toast={toast} /> : null}

@@ -1,4 +1,4 @@
-"""Saved database connections (/api/v1/connections), the Remote Sources of the tree.
+"""Saved PostgreSQL connections (/api/v1/connections), the Remote Sources of the tree.
 
 A connection is tested before it is saved, then reused by name. Passwords are
 stored only when encryption is configured and the analyst opts in; otherwise
@@ -6,11 +6,18 @@ the connection is remembered without its secret and asks for it on use.
 """
 
 import asyncio
+import json
+import time
+from collections.abc import Iterator
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import StreamingResponse
 
 from src.models.sources import (
     DatabaseConnectionStatus,
+    DatabaseExtractRequest,
+    DatabaseQueryRequest,
     DatabaseTablesResult,
     SavedConnection,
     SavedConnectionCreateRequest,
@@ -107,3 +114,75 @@ async def delete_connection(connection_id: str, user_id: str = UserQuery) -> dic
     if not repository.delete_saved_connection(connection_id, user_id):
         raise HTTPException(status_code=404, detail="Saved connection not found.")
     return {"deleted": True}
+
+
+@router.post("/connections/{connection_id}/schema")
+async def saved_connection_schema(
+    connection_id: str, request: SavedConnectionUseRequest, user_id: str = UserQuery
+) -> list[dict]:
+    """Tables and columns of a source, for the SQL editor's schema browser."""
+    config = _resolve(connection_id, user_id, request)
+    try:
+        return await asyncio.to_thread(lambda: DatabaseSource(config).schema())
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=friendly_error(error)) from error
+
+
+@router.post("/connections/{connection_id}/query")
+async def query_saved_connection(
+    connection_id: str, request: DatabaseQueryRequest, user_id: str = UserQuery
+) -> dict:
+    """Run a read-only query directly on the source; the rows are not copied anywhere."""
+    config = _resolve(connection_id, user_id, request)
+    started = time.perf_counter()
+    try:
+        result = await asyncio.to_thread(lambda: DatabaseSource(config).run_query(request.sql, request.limit))
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=friendly_error(error)) from error
+    return {**result, "elapsed_ms": int((time.perf_counter() - started) * 1000)}
+
+
+@router.post("/connections/{connection_id}/extract")
+async def extract_from_connection(
+    connection_id: str, request: DatabaseExtractRequest, user_id: str = UserQuery
+) -> StreamingResponse:
+    """A table or a query's result as CSV, which the browser loads into its own DuckDB."""
+    config = _resolve(connection_id, user_id, request)
+    if not request.table_name and not (request.query and request.query.strip()):
+        raise HTTPException(status_code=422, detail="Choose a table or write a query to import.")
+    saved = next((item for item in repository.list_saved_connections(user_id) if item.id == connection_id), None)
+    source = DatabaseSource(config)
+    if request.table_name:
+        select = source.select_table(request.table_name, request.schema_name, request.limit)
+        label = f"{request.schema_name}.{request.table_name}" if request.schema_name else request.table_name
+    else:
+        select = request.query.strip().rstrip(";")
+        label = "SQL query"
+    chunks = source.stream_csv(select, request.limit, stop_at_limit=not request.table_name)
+    try:
+        # Read the first chunk here, so a bad query is a 400 rather than a broken download.
+        first = await asyncio.to_thread(next, chunks, "")
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=f"Could not read from the database: {friendly_error(error)}") from error
+
+    def body() -> Iterator[bytes]:
+        yield first.encode("utf-8")
+        for chunk in chunks:
+            yield chunk.encode("utf-8")
+
+    display = (request.name or "").strip() or (request.table_name or "query_result")
+    meta = {
+        "connection_id": connection_id,
+        "database_type": config.type,
+        "schema_name": request.schema_name,
+        "table_name": request.table_name,
+        "query": None if request.table_name else select,
+        "row_limit": request.limit,
+    }
+    headers = {
+        "X-File-Name": quote(f"{display}.csv"),
+        "X-Source-Label": quote(f"{saved.name if saved else config.type} · {label}"),
+        "X-Source-Meta": quote(json.dumps(meta)),
+        "Access-Control-Expose-Headers": "X-File-Name, X-Source-Label, X-Source-Meta",
+    }
+    return StreamingResponse(body(), media_type="text/csv", headers=headers)

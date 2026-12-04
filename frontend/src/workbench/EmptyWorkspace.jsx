@@ -7,10 +7,11 @@ import { Cloud, FileSpreadsheet, FilePlus2, FolderOpen } from "lucide-react";
 import { listSamples } from "../services/dataApi.js";
 import { formatBytes } from "./useDataTree.js";
 import { Spinner } from "./primitives.jsx";
+import { t } from "../i18n/index.js";
 
 const FORMATS = ["CSV", "JSON", "XLSX", "Parquet"];
 
-export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onFolder, onOpenImport, onImportSample, folderName }) {
+export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onFolder, onOpenImport, onImportSample, onTour, folderName }) {
   const [samples, setSamples] = useState([]);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef(null);
@@ -24,21 +25,18 @@ export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onFolde
     <div className="wb-empty">
       <div className="wb-empty-inner">
         <div className="wb-empty-title">
-          <h1>{hasTables ? "Pick a table to preview" : "Get started with VDAgent"}</h1>
-          {samples.length && !hasTables ? (
+          <h1>{hasTables ? t("Pick a table to preview") : t("Get started with VDAgent")}</h1>
+          {!hasTables && onTour ? (
             <>
-              <span>or</span>
-              <button type="button" className="wb-empty-try" disabled={Boolean(importing)} onClick={() => onImportSample(samples[0].id)}>
-                Try a sample
-              </button>
+              <span>{t("or")}</span>
+              <button type="button" className="wb-empty-try" onClick={onTour}>{t("Take a tour")}</button>
             </>
           ) : null}
         </div>
         <p className="wb-empty-lede">
-          {hasTables ? "Choose a table in the sidebar, or bring in another one." : "Import your files to start analysing."}
+          {hasTables ? t("Choose a table in the sidebar, or bring in another one.") : t("Import your files to start analysing.")}
           <br />
-          <span className="wb-empty-accent">Everything stays on your server</span> — in an isolated database for this workspace.
-        </p>
+          <span className="wb-empty-accent">{t("Everything runs locally")}</span>{" "}{t("— your data stays in this browser.")}</p>
 
         <div className="wb-empty-cards">
           <button
@@ -58,14 +56,14 @@ export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onFolde
               if (files.length) onFiles(files);
             }}
             disabled={Boolean(importing)}
-            title={`Import into ${folderName || "General"}`}
+            title={`Import into ${folderName || t("General")}`}
           >
             {importing ? (
               <Spinner size={18} label={importing} />
             ) : (
               <>
                 <FilePlus2 size={20} />
-                <strong>Import Files</strong>
+                <strong>{t("Import Files")}</strong>
                 <span className="wb-empty-formats">
                   {FORMATS.map((format) => <em key={format}>{format}</em>)}
                 </span>
@@ -74,13 +72,13 @@ export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onFolde
           </button>
           <button type="button" className="wb-empty-card" onClick={() => folderInput.current?.click()} disabled={Boolean(importing)}>
             <FolderOpen size={20} />
-            <strong>Open Folder</strong>
-            <span>Import entire directories</span>
+            <strong>{t("Open Folder")}</strong>
+            <span>{t("Import entire directories")}</span>
           </button>
           <button type="button" className="wb-empty-card" onClick={() => onOpenImport("url")}>
             <Cloud size={20} />
-            <strong>Remote Sources</strong>
-            <span>Databases &amp; cloud storage</span>
+            <strong>{t("Remote Sources")}</strong>
+            <span>{t("Databases & cloud storage")}</span>
           </button>
         </div>
         <input
@@ -110,7 +108,7 @@ export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onFolde
 
         {samples.length ? (
           <div className="wb-empty-samples">
-            <h2>Sample datasets</h2>
+            <h2>{t("Sample datasets")}</h2>
             <div className="wb-empty-sample-list">
               {samples.map((sample) => (
                 <button
@@ -123,7 +121,7 @@ export function EmptyWorkspace({ apiBase, hasTables, importing, onFiles, onFolde
                   <FileSpreadsheet size={16} />
                   <span>
                     <strong>{sample.name}</strong>
-                    <small>{sample.description}</small>
+                    <small>{t(sample.description)}</small>
                   </span>
                   <em>{formatBytes(sample.size_bytes)}</em>
                 </button>

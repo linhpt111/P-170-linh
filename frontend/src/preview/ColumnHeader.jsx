@@ -3,6 +3,7 @@
 
 import React from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Braces, Calendar, Hash, ToggleLeft, Type } from "lucide-react";
+import { t } from "../i18n/index.js";
 
 export const KIND_ICONS = { numeric: Hash, text: Type, date: Calendar, boolean: ToggleLeft, other: Braces };
 
@@ -32,9 +33,9 @@ export function ColumnHeader({ column, showStats = false, stats, sort, onSort, w
           <div className="wb-head-foot">
             {stats ? (
               <>
-                <span title="Distinct values">uniq: {compact(stats.unique_count)}</span>
-                {stats.mean !== null && stats.mean !== undefined ? <span title="Mean">μ: {compact(stats.mean)}</span> : null}
-                {stats.null_count ? <span className="wb-head-null" title="Missing values">∅ {compact(stats.null_count)}</span> : null}
+                <span title={t("Distinct values")}>{t("uniq:")}{" "}{compact(stats.unique_count)}</span>
+                {stats.mean !== null && stats.mean !== undefined ? <span title={t("Mean")}>{t("μ:")}{" "}{compact(stats.mean)}</span> : null}
+                {stats.null_count ? <span className="wb-head-null" title={t("Missing values")}>∅ {compact(stats.null_count)}</span> : null}
               </>
             ) : (
               <span className="wb-muted">…</span>
@@ -52,7 +53,7 @@ export function MiniDistribution({ stats, height = 22 }) {
     const max = Math.max(...stats.histogram.map((bin) => bin.count), 1);
     const width = 100 / stats.histogram.length;
     return (
-      <svg className="wb-mini-hist" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" role="img" aria-label="Distribution">
+      <svg className="wb-mini-hist" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" role="img" aria-label={t("Distribution")}>
         {stats.histogram.map((bin, index) => {
           const barHeight = bin.count ? Math.max(1.5, (bin.count / max) * height) : 0;
           return (
@@ -68,7 +69,7 @@ export function MiniDistribution({ stats, height = 22 }) {
     const total = stats.top_values.reduce((sum, item) => sum + item.count, 0) || 1;
     let offset = 0;
     return (
-      <svg className="wb-mini-cats" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" role="img" aria-label="Top values">
+      <svg className="wb-mini-cats" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" role="img" aria-label={t("Top values")}>
         {stats.top_values.map((item, index) => {
           const share = (item.percentage || (100 * item.count) / total);
           const rect = (

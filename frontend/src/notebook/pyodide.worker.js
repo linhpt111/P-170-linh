@@ -2,7 +2,7 @@
  *
  * Pyodide is fetched from its CDN the first time a notebook opens; pandas,
  * numpy and matplotlib load with it. Code reaches the workspace tables through
- * the backend API, never directly, so it sees what SQL sees and nothing more:
+ * the page, which runs them on its DuckDB, so it sees what SQL sees:
  *
  *   df = await sql("SELECT ...")        a query result as a DataFrame
  *   df = await load_table("orders")     a whole table as a DataFrame
@@ -113,53 +113,23 @@ def __wb_variables():
     self.postMessage(message);
   }
 
-  async function api(path, options = {}) {
-    const response = await fetch(`${context.apiBase}${path}`, options);
-    const text = await response.text();
-    let data = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      data = { detail: text };
-    }
-    if (!response.ok) throw new Error((data && (data.detail || data.message)) || `Request failed (${response.status})`);
-    return { data, text };
+  /* Workspace tables live in the page's DuckDB; ask the page for them. */
+  let rpcSequence = 0;
+  const rpcPending = new Map();
+  function call(method, args) {
+    rpcSequence += 1;
+    const rid = `r${rpcSequence}`;
+    return new Promise((resolve, reject) => {
+      rpcPending.set(rid, { resolve, reject });
+      post({ type: "rpc", rid, method, args });
+    });
   }
 
-  self.wbQuery = async (query, limit) => {
-    const { text } = await api("/data/query", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: context.userId,
-        workspace_id: context.workspaceId,
-        sql: String(query),
-        limit: Math.min(Number(limit) || 100000, 100000),
-        source: "notebook",
-      }),
-    });
-    return text;
-  };
+  self.wbQuery = (query, limit) => call("query", { sql: String(query), limit: Math.min(Number(limit) || 100000, 100000) });
 
-  self.wbTableCsv = async (name) => {
-    const dataset = context.datasets.find((item) => item.table_name.toLowerCase() === String(name).toLowerCase());
-    if (!dataset) throw new Error(`No table named ${name}. Call tables() to list them.`);
-    const response = await fetch(
-      `${context.apiBase}/data/datasets/${dataset.id}/export?user_id=${encodeURIComponent(context.userId)}&format=csv`,
-    );
-    if (!response.ok) throw new Error(`Could not load ${name} (${response.status})`);
-    return response.text();
-  };
+  self.wbTableCsv = (name) => call("tableCsv", { name: String(name) });
 
-  self.wbSaveTable = async (csvText, name) => {
-    const form = new FormData();
-    form.append("files", new Blob([csvText], { type: "text/csv" }), `${String(name).replace(/\.csv$/i, "")}.csv`);
-    form.append("user_id", context.userId);
-    form.append("workspace_id", context.workspaceId);
-    const { data } = await api("/data/import/files", { method: "POST", body: form });
-    post({ type: "tables-changed" });
-    return data[0].table_name;
-  };
+  self.wbSaveTable = (csvText, name) => call("saveTable", { csv: String(csvText), name: String(name).replace(/\.csv$/i, "") });
 
   self.wbTables = () =>
     JSON.stringify(context.datasets.map((item) => ({ table: item.table_name, rows: item.row_count, columns: item.column_count })));
@@ -256,11 +226,20 @@ def __wb_variables():
     }
   }
 
+  function settle(message) {
+    const entry = rpcPending.get(message.rid);
+    if (!entry) return;
+    rpcPending.delete(message.rid);
+    if (message.error) entry.reject(new Error(message.error));
+    else entry.resolve(message.result);
+  }
+
   self.onmessage = async (event) => {
     const message = event.data;
     try {
       if (message.type === "init") await init(message);
       else if (message.type === "context") context = { ...context, ...message.context };
+      else if (message.type === "rpc-result") settle(message);
       else if (message.type === "run") await run(message);
       else if (message.type === "variables") await variables(message);
       else if (message.type === "install") await install(message);

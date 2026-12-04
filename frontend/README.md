@@ -1,34 +1,34 @@
-# Profiling Platform Frontend
+# VDAgent frontend
 
-React/Vite UI for the profiling agent, built as a single workbench: a file tree on
-the left, four views of the selected table in the middle, and an assistant on the
-right.
+React/Vite app that is the whole data workbench: a file tree on the left, three
+views of the selected table in the middle, and an assistant on the right. Tables
+live in DuckDB-WASM in this browser (stored in OPFS), so nothing is uploaded.
 
 ```text
-sidebar (workspace files)  |  Preview · SQL · Notebook · Profile  |  Assistant
+sidebar (folders, Remote Sources, Temporary Tables)  |  Preview · SQL · Notebook  |  Assistant
 ```
 
-- **Preview**: the rows of a table, paged and sorted on the server. Each column
-  header shows a small distribution. The **Inspector** shows a health score,
-  per-column statistics, the problems found (each with SQL that shows or fixes
-  them) and exports.
+- **Preview**: the rows of a table, paged, sorted and searched in DuckDB-WASM.
+  Column stats in the header on demand, column actions (rename, convert, trim,
+  fill, delete) from the header menu, row details, split view. The **Inspector**
+  shows a health score, per-column statistics, problems (each with a `SELECT` that
+  shows the rows) and exports (CSV, Parquet, JSON, Excel).
 - **SQL**: CodeMirror with schema-aware completion, a schema browser, paged
-  results, a chart of the result, history, saved queries and *save result as
-  table*.
+  results, charts (bar, line, area, pie, scatter; PNG export), tips before
+  running, history, saved queries and *save result as table*. With a saved
+  PostgreSQL connection, queries can run on that database directly (read-only).
 - **Notebook**: Python cells run in the browser with Pyodide (pandas, numpy,
   matplotlib). `await sql("…")`, `await load_table("t")` and
-  `await save_table(df, "t")` reach the workspace tables. The notebook view also
-  has templates, a package installer, a variable inspector and `.ipynb`
-  import/export.
-- **Profile**: the governed profiling flow (columns → checks → review → run), its
-  report and statistical tests, fed with the selected table.
-- **Assistant**: the *Data* assistant answers questions about the tables with SQL
-  it actually ran, and shows the results. The *Report* assistant talks about the
-  report on screen.
+  `await save_table(df, "t")` reach the same tables; templates, a package
+  installer, a variable inspector, run history and `.ipynb` import/export.
+- **Assistant**: answers questions with SQL it ran here, and shows the results.
+  The model sees only table structure. Models: WebLLM in the browser (WebGPU),
+  Ollama on this machine, or hosted models through the bridge server.
 
-Tables come from file uploads (CSV, TSV, JSON, Parquet, Excel), a whole folder,
-public URLs, Amazon S3, Google Cloud Storage, HuggingFace, Google Sheets, saved
-database connections, or the bundled samples.
+Tables come from local files (CSV, TSV, JSON, NDJSON, Parquet, Excel, gzip), a
+whole folder, the bundled samples, MotherDuck, and — through the bridge server —
+public URLs, Amazon S3, Google Cloud Storage, HuggingFace, Google Sheets and saved
+PostgreSQL connections.
 
 ## Run locally
 
@@ -38,37 +38,43 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-The frontend runs at `http://localhost:5173`. By default it calls the backend at
-`http://localhost:8000/api/v1`. Set `VITE_API_BASE_URL` to use another one, or
-change it in Settings → Runtime. Notebooks download Python (about 30 MB, from the
-jsDelivr CDN) the first time one opens.
+The app runs at `http://localhost:5173` and works on its own. The optional bridge
+server is expected at `http://localhost:8000/api/v1`; set `VITE_API_BASE_URL` to
+use another one, or change it in Settings. Notebooks download Python (about 30 MB,
+from the jsDelivr CDN) the first time one opens; an in-browser model downloads its
+weights (about 1 GB for the default) the first time it is used.
+
+The dev server and `nginx.conf` send `Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: credentialless`; keep them when hosting elsewhere,
+the MotherDuck client needs them.
 
 ## Modules
 
-- `workbench`: the shell (sidebar, top bar, import dialog, empty state) and the
-  hooks that own shared state (workspaces, tables, reports, governance,
-  preferences).
-- `preview`: data grid, column headers, Inspector, row details, column actions.
-- `sql`: editor, schema browser, results, charts, SQL text helpers.
-- `notebook`: notebook UI, the Pyodide worker and its client, templates, `.ipynb`.
-- `assistant`: the assistant panel and its query cards.
-- `profile`: the Profile view wrapping `profiling`, `results` and tests.
-- `profiling`, `results`, `review`, `history`, `settings`, `data-sources`:
-  the profiling flow, report, review center, history and settings screens.
-- `services`: `api.js` (profiling and platform API) and `dataApi.js` (data
-  workspace API).
-- `styles`: `tokens.css` (design tokens), `themes.css` (dark theme and accent
-  colours), `workbench.css` (the shell) plus the screen stylesheets.
+- `engine`: DuckDB-WASM (`duckdb.js`), imports (`ingest.js`, `xlsx.js`,
+  `xlsxWrite.js`), the catalog of folders, datasets, queries, notebooks and history
+  (`catalog.js`), SQL scripts (`sqlScript.js`), stats and the Inspector
+  (`stats.js`), and `workspace.js`, which the views call.
+- `workbench`: the shell (sidebar, top bar, import dialog, split view, welcome
+  tour, empty state) and preferences.
+- `preview`: data grid, column headers and actions, Inspector, row details.
+- `sql`: editor, schema browser, results, charts, tips, SQL text helpers.
+- `notebook`: notebook UI, the Pyodide worker and its RPC bridge, templates, `.ipynb`.
+- `assistant`: the assistant loop (`agent.js`), model providers (`llm.js`,
+  `webllm.worker.js`), the panel and its query cards.
+- `services`: `dataApi.js` and `api.js`, the calls the views make (local engine,
+  or the bridge server for remote sources, connections and hosted models).
+- `i18n`: English and Vietnamese.
+- `styles`: `tokens.css`, `themes.css` (dark theme, accent colours), `workbench.css`.
 
 ## Tests
 
 ```powershell
-npx.cmd playwright test e2e/app.spec.js             # shell, against a mocked API
-npx.cmd playwright test e2e/profiling-flow.spec.js  # profiling, against a running backend
-node scripts/visual-audit.mjs                       # screenshots of every view, desktop and mobile
+npx.cmd playwright test                                  # engine + UI, desktop and mobile, server mocked
+npm.cmd run test:e2e:live                                # against a running bridge server
+node scripts/visual-audit.mjs                            # screenshots of every view, overflow check
 ```
 
-## Backend
+## Bridge server
 
 ```powershell
 .\.venv\Scripts\Activate.ps1

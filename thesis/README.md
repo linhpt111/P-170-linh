@@ -35,7 +35,7 @@ Nơi không có Times New Roman (Overleaf, Linux), lớp tài liệu tự dùng 
 | `chapters/00-front.tex` | Lời cam đoan, lời cảm ơn, tóm tắt, abstract |
 | `chapters/01-gioi-thieu.tex` … `07-ket-luan.tex` | Bảy chương |
 | `chapters/references.tex` | Tài liệu tham khảo |
-| `chapters/appendix.tex` | Phụ lục: danh sách API, biến cấu hình |
-| `figures/` | Ảnh chụp giao diện (chụp tự động bằng Playwright) |
+| `chapters/appendix.tex` | Phụ lục: API của máy chủ cầu nối, hàm Python của sổ tay, biến cấu hình |
+| `figures/` | Ảnh chụp giao diện (chụp tự động bằng Playwright; ảnh trợ lý dùng mô hình giả, như ghi trong Chương 5) |
 
 Trang bìa và phần mở đầu đánh số La Mã (bìa không in số); từ Chương 1 đánh số Ả Rập.

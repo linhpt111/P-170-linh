@@ -39,7 +39,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 
 # Cài dependencies
-pip install -e ".[dev,db]"   # db: SQLAlchemy and drivers for PostgreSQL / SQL Server sources
+pip install -e ".[dev,db]"   # db: SQLAlchemy and the PostgreSQL driver for saved connections
 
 # Cấu hình API keys
 cp .env.example .env
@@ -63,23 +63,24 @@ Hooks tự động log mọi AI prompt khi dùng Claude Code, Cursor, Codex, Gem
 ### Bước 4: Chạy server
 
 ```bash
-# Chạy FastAPI backend
-uvicorn src.main:app --reload --port 8000
-
-# Mở Swagger UI
-# http://localhost:8000/docs
-
-# Chạy giao diện VDAgent (một terminal khác)
+# Chạy giao diện VDAgent — đủ để dùng: dữ liệu được xử lí ngay trong trình duyệt
 cd frontend
 npm install
-npm run dev          # http://localhost:5173, gọi API tại VITE_API_BASE_URL (mặc định http://localhost:8000/api/v1)
+npm run dev          # http://localhost:5173
+
+# (Tuỳ chọn) máy chủ cầu nối, một terminal khác: tải tệp từ xa, kết nối PostgreSQL,
+# chuyển tiếp tới mô hình dịch vụ. Giao diện gọi nó tại VITE_API_BASE_URL
+# (mặc định http://localhost:8000/api/v1).
+uvicorn src.main:app --reload --port 8000    # Swagger UI: http://localhost:8000/docs
 ```
 
-Ứng dụng **VDAgent** là bàn làm việc dữ liệu một màn hình, không cần đăng nhập: nhập bảng
-(file, thư mục, URL, S3/GCS, HuggingFace, Google Sheets, PostgreSQL/SQL Server, dữ
-liệu mẫu) vào một cây thư mục, rồi xem ở **Preview** (kèm Inspector), viết **SQL**,
-phân tích bằng **Notebook** Python chạy trong trình duyệt, và hỏi **Assistant** —
-trợ lý trả lời bằng chính câu SQL nó đã chạy. Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+Ứng dụng **VDAgent** là bàn làm việc dữ liệu chạy trong trình duyệt, không cần đăng nhập:
+các bảng nằm trong DuckDB-WASM, lưu trong OPFS của trình duyệt, nên dữ liệu không rời máy.
+Nhập bảng (file, thư mục, URL, S3/GCS, HuggingFace, Google Sheets, MotherDuck, PostgreSQL,
+dữ liệu mẫu) vào một cây thư mục, rồi xem ở **Preview** (kèm Inspector), viết **SQL**,
+phân tích bằng **Notebook** Python (Pyodide), và hỏi **Assistant** — trợ lý chỉ thấy lược
+đồ, trả lời bằng chính câu SQL nó đã chạy, và dùng được mô hình mở ngay trong trình duyệt
+(WebLLM), Ollama hoặc mô hình dịch vụ. Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/doc-api.md](docs/doc-api.md).
 
 ### Bước 5: Đọc hướng dẫn
@@ -90,19 +91,18 @@ trợ lý trả lời bằng chính câu SQL nó đã chạy. Chi tiết: [docs/
 
 ```
 ├── src/
-│   ├── api/              # 🌐 FastAPI routes: data workspace, folders, connections
-│   ├── datawork/         # 🦆 DuckDB workspace: imports, SQL sandbox, inspection, assistant
-│   ├── sources/          # 🔌 Read-only PostgreSQL / SQL Server sources
-│   ├── storage/          # 🗄 Platform state (SQLite / PostgreSQL)
+│   ├── api/              # 🌐 Bridge routes: /ai (model relay), /remote, /connections
+│   ├── sources/          # 🔌 Remote file fetching, read-only PostgreSQL sources
+│   ├── storage/          # 🗄 Saved connections (SQLite / PostgreSQL)
 │   ├── models/           # 📋 Pydantic schemas
 │   ├── services/         # 🔧 Secret encryption
 │   ├── config.py         # ⚙️ Pydantic Settings
 │   └── main.py           # 🚀 App entry point
 ├── frontend/             # 🖥 React + Vite workbench (Preview / SQL / Notebook / Assistant)
-│   └── e2e/              #    Playwright tests
+│   ├── src/engine/       #    DuckDB-WASM: imports, SQL, catalog, Inspector, exports
+│   └── e2e/              #    Playwright: engine and UI tests
 ├── tests/                # 🧪 pytest suite
-│   ├── test_api/         #    Folders, connections, upload guard
-│   └── test_datawork/    #    Data workspace end to end
+│   └── test_api/         #    Model relay, remote fetch, saved connections
 ├── scripts/              # 🔌 AI Logging Hooks + SQLite → PostgreSQL migration
 │   ├── log_hook.py       #    Auto-log cho Claude/Cursor/Codex/Gemini/Copilot
 │   ├── log_antigravity.py#    Antigravity IDE prompt scanner
@@ -158,14 +158,14 @@ trợ lý trả lời bằng chính câu SQL nó đã chạy. Chi tiết: [docs/
 
 | Layer | Technology | Version |
 |-------|-----------|---------|
-| Assistant | LangChain (OpenAI-compatible) + built-in planner | Latest |
-| Backend | FastAPI + Uvicorn | 0.100+ |
-| Data engine | DuckDB (sandboxed, one file per workspace) | 1.1+ |
-| LLM | OpenAI GPT-4o-mini / DeepSeek / Ollama | API |
-| Frontend | React + Vite, CodeMirror, Pyodide | 19 / 6 |
-| Database | SQLite (dev) / PostgreSQL (prod) | — |
+| Data engine | DuckDB-WASM in the browser, tables in OPFS | 1.32 (DuckDB 1.4) |
+| Assistant | Schema-only prompt, read-only SQL run in the browser | — |
+| LLM | WebLLM (Qwen2.5-Coder…) / Ollama / OpenAI, Anthropic, Groq, DeepSeek via relay | 0.2.88 |
+| Frontend | React + Vite, CodeMirror, Recharts, Pyodide | 19 / 6 |
+| Bridge server | FastAPI + Uvicorn, httpx streaming relay | 0.100+ |
+| Database | SQLite (dev) / PostgreSQL (prod), saved connections only | — |
 | DevOps | Docker + GitHub Actions | — |
-| Testing | pytest + pytest-asyncio | 8+ |
+| Testing | pytest; Playwright (engine + UI, desktop and mobile) | 8+ / 1.62 |
 
 ## 📊 AI Usage Logging
 

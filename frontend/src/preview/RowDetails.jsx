@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Modal } from "../shared/ui.jsx";
 import { KIND_ICONS } from "./ColumnHeader.jsx";
 import { formatCell } from "./format.js";
+import { t } from "../i18n/index.js";
 
 /* One row, field by field, with arrow-key navigation through the page. */
 export function RowDetails({ columns, rows, index, offset, onNavigate, onClose }) {
@@ -24,11 +25,9 @@ export function RowDetails({ columns, rows, index, offset, onNavigate, onClose }
       footer={
         <div className="wb-row-nav">
           <button type="button" className="secondary-button" disabled={index === 0} onClick={() => onNavigate(index - 1)}>
-            <ChevronLeft size={14} /> Previous
-          </button>
-          <span className="wb-muted">Use the arrow keys to move between rows</span>
-          <button type="button" className="secondary-button" disabled={index >= rows.length - 1} onClick={() => onNavigate(index + 1)}>
-            Next <ChevronRight size={14} />
+            <ChevronLeft size={14} />{" "}{t("Previous")}</button>
+          <span className="wb-muted">{t("Use the arrow keys to move between rows")}</span>
+          <button type="button" className="secondary-button" disabled={index >= rows.length - 1} onClick={() => onNavigate(index + 1)}>{t("Next")}{" "}<ChevronRight size={14} />
           </button>
         </div>
       }

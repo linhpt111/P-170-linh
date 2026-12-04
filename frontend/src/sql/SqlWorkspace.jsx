@@ -13,6 +13,7 @@ import {
   Database,
   Download,
   History,
+  Lightbulb,
   Maximize2,
   Minimize2,
   MessageSquare,
@@ -30,19 +31,28 @@ import {
   clearQueryHistory,
   downloadQueryResult,
   fetchQueryHistory,
+  importDatabase,
+  rowsToCsv,
   runQuery,
+  saveBlob,
   saveQuery,
   saveQueryAsTable,
 } from "../services/dataApi.js";
+import { connectionSchema, queryConnection } from "../services/api.js";
+import { columnKind } from "../engine/workspace.js";
+import { analyseQuery } from "./tips.js";
 import { CodeEditor, selectionOrAll } from "./CodeEditor.jsx";
 import { ResultChart } from "./ResultChart.jsx";
 import { ResultTable } from "./ResultTable.jsx";
 import { SchemaBrowser } from "./SchemaBrowser.jsx";
 import { defaultQueryFor } from "./sqlText.js";
 import { Kbd, MOD_KEY, Spinner, usePrompt, useResizer } from "../workbench/primitives.jsx";
+import { t } from "../i18n/index.js";
 
 const RESULT_PAGE = 500;
 const draftKey = (workspaceId) => `profiling-agent.sql.${workspaceId}`;
+const TARGET_KEY = "vdagent.sql.target";
+const LIVE_ROW_LIMIT = 1000;
 
 export function SqlWorkspace({
   apiBase,
@@ -51,6 +61,7 @@ export function SqlWorkspace({
   folderId,
   datasets,
   activeDataset,
+  connections = [],
   savedQuery,
   command,
   onTablesChanged,
@@ -72,9 +83,73 @@ export function SqlWorkspace({
   const [history, setHistory] = useState([]);
   const [editorHeight, setEditorHeight] = useState(280);
   const [maximized, setMaximized] = useState(null);
+  const [target, setTarget] = useState(() => {
+    try {
+      return window.localStorage.getItem(TARGET_KEY) || "local";
+    } catch {
+      return "local";
+    }
+  });
+  const [remoteTables, setRemoteTables] = useState([]);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const viewRef = useRef(null);
   const abortRef = useRef(null);
+  const secretsRef = useRef(new Map());
   const prompt = usePrompt();
+
+  // A saved connection that was removed falls back to the browser's DuckDB.
+  const connection = connections.find((item) => item.id === target) || null;
+  const live = Boolean(connection);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(TARGET_KEY, connection ? connection.id : "local");
+    } catch {
+      // Remembering the target is a convenience.
+    }
+  }, [connection]);
+
+  /* The password of a connection saved without one, asked once per session. */
+  async function secretFor(item) {
+    if (item.has_secret) return null;
+    if (secretsRef.current.has(item.id)) return secretsRef.current.get(item.id);
+    const password = await prompt.ask({ title: `Password for ${item.name}`, label: t("Password"), type: "password", confirm: t("Connect") });
+    if (password) secretsRef.current.set(item.id, password);
+    return password;
+  }
+
+  useEffect(() => {
+    if (!connection) {
+      setRemoteTables([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const password = await secretFor(connection);
+        const tables = await connectionSchema(apiBase, connection.id, { userId, password });
+        if (cancelled) return;
+        setRemoteTables(
+          tables.map((item) => ({
+            id: `${connection.id}:${item.schema}.${item.table}`,
+            table_name: `${item.schema}.${item.table}`,
+            sql_name: `"${item.schema.replace(/"/g, '""')}"."${item.table.replace(/"/g, '""')}"`,
+            row_count: null,
+            columns: item.columns.map((column) => ({ ...column, kind: columnKind(postgresType(column.type)) })),
+          })),
+        );
+      } catch (problem) {
+        if (!cancelled) {
+          setRemoteTables([]);
+          showToast(problem.message, "critical");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connection?.id, apiBase, userId]);
 
   const dirty = openQuery ? openQuery.sql !== sql : false;
 
@@ -111,6 +186,28 @@ export function SqlWorkspace({
       setRunning(true);
       setError("");
       try {
+        if (connection) {
+          const password = await secretFor(connection);
+          const started = performance.now();
+          const answer = await queryConnection(apiBase, connection.id, { userId, password, sql: statement, limit: LIVE_ROW_LIMIT });
+          const columns = answer.columns.map((column) => ({ ...column, kind: columnKind(column.type) }));
+          setResult({
+            columns,
+            rows: answer.rows,
+            total_rows: answer.rows.length,
+            truncated: answer.truncated,
+            offset: 0,
+            limit: LIVE_ROW_LIMIT,
+            elapsed_ms: answer.elapsed_ms ?? Math.round(performance.now() - started),
+            statement_type: "SELECT",
+            statements_executed: 1,
+            message: columns.length ? null : "Statement executed.",
+            live: true,
+          });
+          setLastSql(statement);
+          setPage(0);
+          return;
+        }
         const next = await runQuery(
           apiBase,
           { user_id: userId, workspace_id: workspaceId, sql: statement, offset: nextPage * RESULT_PAGE, limit: RESULT_PAGE, source: "editor" },
@@ -131,7 +228,7 @@ export function SqlWorkspace({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [apiBase, userId, workspaceId, historyOpen, onTablesChanged],
+    [apiBase, userId, workspaceId, historyOpen, onTablesChanged, connection],
   );
 
   useEffect(() => {
@@ -155,10 +252,12 @@ export function SqlWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyOpen, workspaceId]);
 
+  const browsed = live ? remoteTables : datasets;
   const schema = useMemo(
-    () => Object.fromEntries(datasets.map((dataset) => [dataset.table_name, dataset.columns.map((column) => column.name)])),
-    [datasets],
+    () => Object.fromEntries(browsed.map((dataset) => [dataset.table_name, dataset.columns.map((column) => column.name)])),
+    [browsed],
   );
+  const tips = useMemo(() => (live ? [] : analyseQuery(sql, datasets)), [live, sql, datasets]);
 
   function insertText(text) {
     const view = viewRef.current;
@@ -189,7 +288,7 @@ export function SqlWorkspace({
         showToast(`Saved "${saved.name}"`, "success");
         return;
       }
-      const name = await prompt.ask({ title: "Save query", label: "Name", initial: activeDataset ? `${activeDataset.table_name} query` : "Untitled query" });
+      const name = await prompt.ask({ title: t("Save query"), label: t("Name"), initial: activeDataset ? `${activeDataset.table_name} query` : "Untitled query" });
       if (!name) return;
       const saved = await saveQuery(apiBase, { user_id: userId, workspace_id: workspaceId, folder_id: folderId, name, sql });
       setOpenQuery(saved);
@@ -201,8 +300,19 @@ export function SqlWorkspace({
   }
 
   async function saveAsTable() {
-    const name = await prompt.ask({ title: "Save result as table", label: "Table name", initial: "query_result", confirm: "Create table" });
+    const name = await prompt.ask({ title: t("Save result as table"), label: t("Table name"), initial: "query_result", confirm: t("Create table") });
     if (!name) return;
+    if (connection) {
+      try {
+        const password = await secretFor(connection);
+        const dataset = await importDatabase(apiBase, { connection_id: connection.id, password, query: lastSql, name, user_id: userId });
+        onTablesChanged?.();
+        showToast(`Copied ${dataset.row_count.toLocaleString()} rows into ${dataset.table_name}`, "success");
+      } catch (problem) {
+        showToast(problem.message, "critical");
+      }
+      return;
+    }
     try {
       const dataset = await saveQueryAsTable(apiBase, { user_id: userId, workspace_id: workspaceId, folder_id: null, sql: lastSql, name });
       onTablesChanged?.();
@@ -213,6 +323,10 @@ export function SqlWorkspace({
   }
 
   async function download() {
+    if (result?.live) {
+      saveBlob(new Blob([rowsToCsv(result.columns, result.rows)], { type: "text/csv" }), "query_result.csv");
+      return;
+    }
     try {
       await downloadQueryResult(apiBase, { user_id: userId, workspace_id: workspaceId, sql: lastSql, format: "csv" });
     } catch (problem) {
@@ -229,11 +343,11 @@ export function SqlWorkspace({
       {schemaOpen ? (
         <aside className="wb-sql-schema">
           <header>
-            <strong><Database size={14} /> Schema Browser</strong>
-            <button type="button" className="wb-icon-button" onClick={() => setSchemaOpen(false)} aria-label="Hide tables"><PanelLeftClose size={14} /></button>
+            <strong><Database size={14} />{" "}{t("Schema Browser")}</strong>
+            <button type="button" className="wb-icon-button" onClick={() => setSchemaOpen(false)} aria-label={t("Hide tables")}><PanelLeftClose size={14} /></button>
           </header>
           <SchemaBrowser
-            datasets={datasets}
+            datasets={browsed}
             activeDatasetId={activeDataset?.id}
             onInsert={insertText}
             onQueryTable={(dataset) => {
@@ -249,31 +363,66 @@ export function SqlWorkspace({
         <section className="wb-sql-editor" style={maximized === "editor" ? undefined : { height: editorHeight }}>
           <header className="wb-pane-head">
             {!schemaOpen ? (
-              <button type="button" className="wb-icon-button" onClick={() => setSchemaOpen(true)} aria-label="Show tables"><PanelLeftOpen size={14} /></button>
+              <button type="button" className="wb-icon-button" onClick={() => setSchemaOpen(true)} aria-label={t("Show tables")}><PanelLeftOpen size={14} /></button>
             ) : null}
-            <strong>SQL Editor</strong>
+            <strong>{t("SQL Editor")}</strong>
+            {connections.length ? <select
+              className="wb-run-target"
+              value={connection ? connection.id : "local"}
+              onChange={(event) => {
+                setTarget(event.target.value);
+                setResult(null);
+                setError("");
+              }}
+              aria-label={t("Run on")}
+              title={t("Where the query runs")}
+            >
+              <option value="local">{t("This browser · DuckDB")}</option>
+              {connections.map((item) => (
+                <option key={item.id} value={item.id}>{t("PostgreSQL ·")}{" "}{item.name}</option>
+              ))}
+            </select> : null}
             {openQuery ? (
               <span className="wb-query-name">
                 {openQuery.name}
-                {dirty ? <em className="wb-unsaved">Unsaved</em> : null}
+                {dirty ? <em className="wb-unsaved">{t("Unsaved")}</em> : null}
               </span>
             ) : null}
             <span className="wb-pane-spacer" />
-            <button type="button" className="wb-text-button" onClick={format} title="Format SQL"><Wand2 size={14} /> Format</button>
-            <button type="button" className="wb-text-button" onClick={save} title={`Save (${MOD_KEY} S)`}><Save size={14} /> Save</button>
-            <button type="button" className={`wb-text-button ${historyOpen ? "active" : ""}`} onClick={() => setHistoryOpen((value) => !value)}><History size={14} /> History</button>
+            {!live ? (
+              <button type="button" className={`wb-text-button ${tipsOpen ? "active" : ""}`} onClick={() => setTipsOpen((value) => !value)} title={t("Performance tips")}>
+                <Lightbulb size={14} />{" "}{t("Tips")}{tips.length ? <span className="wb-tip-count">{tips.length}</span> : null}
+              </button>
+            ) : null}
+            <button type="button" className="wb-text-button" onClick={format} title={t("Format SQL")}><Wand2 size={14} />{" "}{t("Format")}</button>
+            <button type="button" className="wb-text-button" onClick={save} title={`Save (${MOD_KEY} S)`}><Save size={14} />{" "}{t("Save")}</button>
+            <button type="button" className={`wb-text-button ${historyOpen ? "active" : ""}`} onClick={() => setHistoryOpen((value) => !value)}><History size={14} />{" "}{t("History")}</button>
             <button
               type="button"
               className="primary-button wb-run"
               onClick={() => execute(selectionOrAll(viewRef.current) || sql)}
               disabled={running || !sql.trim()}
             >
-              {running ? <Spinner size={13} /> : <Play size={13} />} Execute <Kbd>{MOD_KEY} ↵</Kbd>
+              {running ? <Spinner size={13} /> : <Play size={13} />}{" "}{t("Execute")}{" "}<Kbd>{MOD_KEY} ↵</Kbd>
             </button>
-            <button type="button" className="wb-icon-button" onClick={() => setMaximized(maximized === "editor" ? null : "editor")} aria-label="Maximise editor">
+            <button type="button" className="wb-icon-button" onClick={() => setMaximized(maximized === "editor" ? null : "editor")} aria-label={t("Maximise editor")}>
               {maximized === "editor" ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </button>
           </header>
+          {tipsOpen && !live ? (
+            <div className="wb-sql-tips" role="region" aria-label={t("Performance tips")}>
+              {tips.length ? tips.map((tip) => (
+                <div key={tip.id} className={`wb-sql-tip ${tip.level}`}>
+                  <Lightbulb size={13} />
+                  <div>
+                    <strong>{t(tip.title)}</strong>
+                    <p>{t(tip.detail)}</p>
+                  </div>
+                  {tip.fix ? <button type="button" className="secondary-button small" onClick={() => setSql(tip.fix.sql)}>{t(tip.fix.label)}</button> : null}
+                </div>
+              )) : <p className="wb-muted">{t("No suggestions for this query.")}</p>}
+            </div>
+          ) : null}
           <div className="wb-sql-code">
             <CodeEditor
               value={sql}
@@ -285,60 +434,63 @@ export function SqlWorkspace({
               onCreateEditor={(view) => {
                 viewRef.current = view;
               }}
-              placeholder="SELECT * FROM your_table LIMIT 100;"
+              placeholder={t("SELECT * FROM your_table LIMIT 100;")}
             />
           </div>
         </section>
-        {maximized ? null : <div className="wb-split-y" onMouseDown={resizeEditor} role="separator" aria-label="Resize editor" />}
+        {maximized ? null : <div className="wb-split-y" onMouseDown={resizeEditor} role="separator" aria-label={t("Resize editor")} />}
 
         <section className="wb-sql-results">
           <header className="wb-pane-head">
-            <strong>Query Results</strong>
+            <strong>{t("Query Results")}</strong>
             {result ? (
               <>
-                <span className="wb-meta"><Clock size={12} /> {result.elapsed_ms} ms</span>
-                <span className="wb-meta">{result.total_rows.toLocaleString("en-US")} rows</span>
+                <span className="wb-meta"><Clock size={12} /> {result.elapsed_ms}{" "}{t("ms")}</span>
+                <span className="wb-meta">{result.total_rows.toLocaleString("en-US")}{result.truncated ? "+" : ""}{" "}{t("rows")}</span>
+                {result.live ? <span className="wb-meta">{t("first")}{" "}{LIVE_ROW_LIMIT.toLocaleString("en-US")}{" "}{t("rows · on")}{" "}{connection?.name || t("PostgreSQL")}</span> : null}
               </>
             ) : null}
             <span className="wb-pane-spacer" />
             {result?.columns?.length ? (
               <>
                 <div className="wb-segmented small">
-                  <button type="button" className={resultView === "table" ? "active" : ""} onClick={() => setResultView("table")}><Table size={13} /> Table</button>
-                  <button type="button" className={resultView === "chart" ? "active" : ""} onClick={() => setResultView("chart")}><BarChart3 size={13} /> Chart</button>
+                  <button type="button" className={resultView === "table" ? "active" : ""} onClick={() => setResultView("table")}><Table size={13} />{" "}{t("Table")}</button>
+                  <button type="button" className={resultView === "chart" ? "active" : ""} onClick={() => setResultView("chart")}><BarChart3 size={13} />{" "}{t("Chart")}</button>
                 </div>
                 {canSaveAsTable ? (
-                  <button type="button" className="secondary-button small" onClick={saveAsTable}><Table2 size={13} /> Save as Table</button>
+                  <button type="button" className="secondary-button small" onClick={saveAsTable}><Table2 size={13} />{" "}{t("Save as Table")}</button>
                 ) : null}
                 {canSaveAsTable ? (
-                  <button type="button" className="secondary-button small" onClick={download}><Download size={13} /> Download CSV</button>
+                  <button type="button" className="secondary-button small" onClick={download}><Download size={13} />{" "}{t("Download CSV")}</button>
                 ) : null}
               </>
             ) : null}
-            <button type="button" className="wb-icon-button" onClick={() => setMaximized(maximized === "results" ? null : "results")} aria-label="Maximise results">
+            <button type="button" className="wb-icon-button" onClick={() => setMaximized(maximized === "results" ? null : "results")} aria-label={t("Maximise results")}>
               {maximized === "results" ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </button>
           </header>
           <div className="wb-sql-results-body">
-            {running && !result ? <div className="wb-pad"><Spinner label="Running" /></div> : null}
+            {running && !result ? <div className="wb-pad"><Spinner label={t("Running")} /></div> : null}
             {error ? (
               <div className="wb-sql-error">
                 <AlertCircle size={16} />
                 <div>
-                  <strong>Query failed</strong>
+                  <strong>{t("Query failed")}</strong>
                   <pre>{error}</pre>
                   <button type="button" className="wb-link" onClick={() => onAskAssistant(`This SQL failed:\n\n\`\`\`sql\n${lastSql || sql}\n\`\`\`\n\nError: ${error}\n\nWhat is wrong and how do I fix it?`)}>
-                    <MessageSquare size={12} /> Ask the assistant to fix it
-                  </button>
+                    <MessageSquare size={12} />{" "}{t("Ask the assistant to fix it")}</button>
                 </div>
               </div>
             ) : null}
             {!result && !error && !running ? (
               <div className="wb-sql-hint">
-                <p>Execute a query to see results.</p>
+                <p>{t("Execute a query to see results.")}</p>
                 <p className="wb-muted">
-                  <Kbd>{MOD_KEY} ↵</Kbd> runs the selection, or everything. Double-click a table on the left to query it. Statements run in
-                  order; tables you create appear under Temporary Tables.
+                  {live ? (
+                    <>{t("Queries run directly on")}{" "}<b>{connection.name}</b>{t(", read-only. Save as Table copies a result into this browser.")}</>
+                  ) : (
+                    <><Kbd>{MOD_KEY} ↵</Kbd>{" "}{t("runs the selection, or everything. Double-click a table on the left to query it. Statements run in order; tables you create appear under Temporary Tables.")}</>
+                  )}
                 </p>
               </div>
             ) : null}
@@ -350,19 +502,18 @@ export function SqlWorkspace({
                   <ResultTable columns={result.columns} rows={result.rows} offset={result.offset} />
                 )
               ) : (
-                <div className="wb-sql-hint"><p>{result.message || "Done."}</p></div>
+                <div className="wb-sql-hint"><p>{result.message || t("Done.")}</p></div>
               )
             ) : null}
           </div>
           {result && result.total_rows > RESULT_PAGE ? (
             <footer className="wb-grid-foot">
-              <span className="wb-grid-count">
-                Rows {(page * RESULT_PAGE + 1).toLocaleString()} – {Math.min(result.total_rows, (page + 1) * RESULT_PAGE).toLocaleString()} of {result.total_rows.toLocaleString()}
+              <span className="wb-grid-count">{t("Rows")}{" "}{(page * RESULT_PAGE + 1).toLocaleString()} – {Math.min(result.total_rows, (page + 1) * RESULT_PAGE).toLocaleString()}{" "}{t("of")}{" "}{result.total_rows.toLocaleString()}
               </span>
               <div className="wb-pager">
-                <button type="button" disabled={page === 0 || running} onClick={() => execute(lastSql, page - 1)}>Previous</button>
+                <button type="button" disabled={page === 0 || running} onClick={() => execute(lastSql, page - 1)}>{t("Previous")}</button>
                 <span>{page + 1} / {pages}</span>
-                <button type="button" disabled={page >= pages - 1 || running} onClick={() => execute(lastSql, page + 1)}>Next</button>
+                <button type="button" disabled={page >= pages - 1 || running} onClick={() => execute(lastSql, page + 1)}>{t("Next")}</button>
               </div>
             </footer>
           ) : null}
@@ -372,7 +523,7 @@ export function SqlWorkspace({
       {historyOpen ? (
         <aside className="wb-sql-history">
           <header>
-            <strong>History</strong>
+            <strong>{t("History")}</strong>
             <button
               type="button"
               className="wb-icon-button"
@@ -380,11 +531,11 @@ export function SqlWorkspace({
                 await clearQueryHistory(apiBase, { userId, workspaceId });
                 setHistory([]);
               }}
-              aria-label="Clear history"
+              aria-label={t("Clear history")}
             >
               <Trash2 size={14} />
             </button>
-            <button type="button" className="wb-icon-button" onClick={() => setHistoryOpen(false)} aria-label="Close history"><X size={14} /></button>
+            <button type="button" className="wb-icon-button" onClick={() => setHistoryOpen(false)} aria-label={t("Close history")}><X size={14} /></button>
           </header>
           <div className="wb-history-list">
             {history.map((entry) => (
@@ -397,7 +548,7 @@ export function SqlWorkspace({
                   setSql(entry.sql);
                   execute(entry.sql);
                 }}
-                title="Click to load, double-click to run"
+                title={t("Click to load, double-click to run")}
               >
                 <code>{entry.sql}</code>
                 <span className="wb-history-meta">
@@ -408,13 +559,24 @@ export function SqlWorkspace({
                 </span>
               </button>
             ))}
-            {!history.length ? <p className="wb-muted wb-pad">Queries you run appear here.</p> : null}
+            {!history.length ? <p className="wb-muted wb-pad">{t("Queries you run appear here.")}</p> : null}
           </div>
         </aside>
       ) : null}
       {prompt.element}
     </div>
   );
+}
+
+/* information_schema names for PostgreSQL types, in the words columnKind knows. */
+function postgresType(type) {
+  const value = String(type).toLowerCase();
+  if (value.startsWith("timestamp")) return "TIMESTAMP";
+  if (value === "date" || value.startsWith("time")) return "DATE";
+  if (/int|numeric|decimal|real|double|serial|money/.test(value)) return "DOUBLE";
+  if (value === "boolean") return "BOOLEAN";
+  if (/char|text|uuid|citext/.test(value)) return "VARCHAR";
+  return value.toUpperCase();
 }
 
 function loadDraft(workspaceId) {

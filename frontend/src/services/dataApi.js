@@ -1,154 +1,162 @@
-/* Calls to the data workspace API (/data/...): tables, SQL, notebooks, assistant.
+/* The data workspace as the views see it: tables, SQL, notebooks, exports.
  *
- * Every function takes the API base first, like the rest of services/api.js, so
- * the Settings page can point the whole app at another backend at once. */
+ * Everything here runs in the browser on DuckDB-WASM (see ../engine). The
+ * backend is only reached to fetch remote files and to read from a saved
+ * PostgreSQL connection, so the server never holds the analyst's tables.
+ *
+ * Functions keep the API base as their first argument so callers did not have
+ * to change; the local ones ignore it. */
 
-import { postJson, requestJson } from "./api.js";
+import * as workspace from "../engine/workspace.js";
+import { requestJson } from "./api.js";
 
-const qs = (params) =>
-  new URLSearchParams(
-    Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ""),
-  ).toString();
-
-export function fetchDataTree(apiBase, { userId, workspaceId }) {
-  return requestJson(`${apiBase}/data/tree?${qs({ user_id: userId, workspace_id: workspaceId })}`);
+export function fetchDataTree() {
+  return workspace.tree();
 }
 
-export function importFiles(apiBase, { files, userId, workspaceId, folderId }) {
-  const form = new FormData();
-  Array.from(files).forEach((file) => form.append("files", file, file.name));
-  form.append("user_id", userId);
-  form.append("workspace_id", workspaceId);
-  if (folderId) form.append("folder_id", folderId);
-  return requestJson(`${apiBase}/data/import/files`, { method: "POST", body: form });
+export function importFiles(apiBase, { files, folderId }) {
+  return workspace.importFiles(files, folderId);
 }
 
-export function importRemote(apiBase, body) {
-  return postJson(`${apiBase}/data/import/remote`, body);
+/* Remote files are fetched by the backend (no CORS limits, size checks, no
+ * private addresses) and loaded here. */
+export async function importRemote(apiBase, body) {
+  const { blob, fileName, label, meta } = await fetchFile(`${apiBase}/remote/fetch`, body);
+  return workspace.importSource({
+    source: blob,
+    fileName,
+    folderId: body.folder_id,
+    sourceType: body.provider,
+    sourceLabel: label,
+    sourceMeta: meta,
+  });
 }
 
-export function importDatabase(apiBase, body) {
-  return postJson(`${apiBase}/data/import/database`, body);
+export async function importDatabase(apiBase, { connection_id: connectionId, folder_id: folderId, name, ...body }) {
+  const { blob, fileName, label, meta } = await fetchFile(`${apiBase}/connections/${connectionId}/extract`, { ...body, name });
+  const [dataset] = await workspace.importSource({
+    source: blob,
+    fileName,
+    folderId,
+    sourceType: "database",
+    sourceLabel: label,
+    sourceMeta: meta,
+  });
+  if (dataset.name.endsWith(".csv")) return workspace.updateDataset(dataset.id, { name: dataset.name.slice(0, -4) });
+  return dataset;
 }
 
-export function listSamples(apiBase) {
-  return requestJson(`${apiBase}/data/samples`);
+/* A MotherDuck table, read with the analyst's own token straight from the browser. */
+export async function importMotherDuck({ token, database, schema, table, limit, folderId }) {
+  const { motherDuckTableCsv } = await import("../engine/motherduck.js");
+  const csv = await motherDuckTableCsv(token, { database, schema, table, limit });
+  return workspace.importSource({
+    source: new File([csv], `${table}.csv`, { type: "text/csv" }),
+    fileName: `${table}.csv`,
+    folderId,
+    sourceType: "motherduck",
+    sourceLabel: `MotherDuck · ${database}.${schema}.${table}`,
+    sourceMeta: { database, schema, table, row_limit: limit },
+  });
 }
 
-export function importSample(apiBase, body) {
-  return postJson(`${apiBase}/data/import/sample`, body);
+async function fetchFile(url, body) {
+  let response;
+  try {
+    response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (error) {
+    throw new Error(`${error?.message || "Network request failed"}. Is the VDAgent server running?`);
+  }
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(detail.detail || `Download failed (${response.status})`);
+  }
+  const header = (name) => decodeURIComponent(response.headers.get(name) || "");
+  let meta = {};
+  try {
+    meta = JSON.parse(header("X-Source-Meta") || "{}");
+  } catch {
+    meta = {};
+  }
+  return { blob: await response.blob(), fileName: header("X-File-Name") || "download.csv", label: header("X-Source-Label"), meta };
+}
+
+export function listSamples() {
+  return workspace.listSamples();
+}
+
+export async function importSample(apiBase, { sample_id: sampleId, folder_id: folderId }) {
+  return workspace.importSample(sampleId, folderId);
 }
 
 export function updateDataset(apiBase, datasetId, body) {
-  return requestJson(`${apiBase}/data/datasets/${datasetId}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  return workspace.updateDataset(datasetId, body);
 }
 
-export function deleteDataset(apiBase, datasetId, userId) {
-  return requestJson(`${apiBase}/data/datasets/${datasetId}?${qs({ user_id: userId })}`, { method: "DELETE" });
+export function deleteDataset(apiBase, datasetId) {
+  return workspace.deleteDataset(datasetId);
 }
 
-export function fetchRows(apiBase, datasetId, { userId, offset, limit, sort, direction, search }, signal) {
-  return requestJson(
-    `${apiBase}/data/datasets/${datasetId}/rows?${qs({ user_id: userId, offset, limit, sort, direction, search })}`,
-    { signal },
-  );
+export function fetchRows(apiBase, datasetId, options) {
+  return workspace.rows(datasetId, options);
 }
 
-export function fetchColumnStats(apiBase, datasetId, userId, signal) {
-  return requestJson(`${apiBase}/data/datasets/${datasetId}/column-stats?${qs({ user_id: userId })}`, { signal });
+export function fetchColumnStats(apiBase, datasetId) {
+  return workspace.columnStats(datasetId);
 }
 
-export function inspectDataset(apiBase, datasetId, userId, signal) {
-  return requestJson(`${apiBase}/data/datasets/${datasetId}/inspect?${qs({ user_id: userId })}`, { signal });
+export function inspectDataset(apiBase, datasetId) {
+  return workspace.inspectDataset(datasetId);
 }
 
-export function datasetExportUrl(apiBase, datasetId, { userId, format = "csv", limit }) {
-  return `${apiBase}/data/datasets/${datasetId}/export?${qs({ user_id: userId, format, limit })}`;
+export async function downloadDataset(datasetId, format = "csv") {
+  const { blob, filename } = await workspace.exportDataset(datasetId, format);
+  saveBlob(blob, filename);
 }
 
-export function runQuery(apiBase, body, signal) {
-  return requestJson(`${apiBase}/data/query`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
+export function runQuery(apiBase, body) {
+  return workspace.runQuery(body);
 }
 
 export function saveQueryAsTable(apiBase, body) {
-  return postJson(`${apiBase}/data/query/save-table`, body);
+  return workspace.saveQueryAsTable(body);
 }
 
-export async function downloadQueryResult(apiBase, body) {
-  const response = await fetch(`${apiBase}/data/query/export`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.detail || `Export failed (${response.status})`);
-  }
-  saveBlob(await response.blob(), `query_result.${body.format || "csv"}`);
+export async function downloadQueryResult(apiBase, { sql, format = "csv" }) {
+  saveBlob(await workspace.exportQuery(sql, format), `query_result.${format}`);
 }
 
-export function fetchQueryHistory(apiBase, { userId, workspaceId }) {
-  return requestJson(`${apiBase}/data/query/history?${qs({ user_id: userId, workspace_id: workspaceId })}`);
+export function fetchQueryHistory() {
+  return workspace.queryHistory();
 }
 
-export function clearQueryHistory(apiBase, { userId, workspaceId }) {
-  return requestJson(`${apiBase}/data/query/history?${qs({ user_id: userId, workspace_id: workspaceId })}`, {
-    method: "DELETE",
-  });
+export function clearQueryHistory() {
+  return workspace.clearHistory();
 }
 
-export function saveQuery(apiBase, { id, ...body }) {
-  return id
-    ? requestJson(`${apiBase}/data/saved-queries/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      })
-    : postJson(`${apiBase}/data/saved-queries`, body);
+export function saveQuery(apiBase, body) {
+  return workspace.saveQuery(body);
 }
 
-export function deleteSavedQuery(apiBase, queryId, userId) {
-  return requestJson(`${apiBase}/data/saved-queries/${queryId}?${qs({ user_id: userId })}`, { method: "DELETE" });
+export function deleteSavedQuery(apiBase, queryId) {
+  return workspace.deleteSavedQuery(queryId);
 }
 
-export function fetchNotebook(apiBase, notebookId, userId) {
-  return requestJson(`${apiBase}/data/notebooks/${notebookId}?${qs({ user_id: userId })}`);
+export function fetchNotebook(apiBase, notebookId) {
+  return workspace.fetchNotebook(notebookId);
 }
 
-export function saveNotebook(apiBase, { id, ...body }) {
-  return id
-    ? requestJson(`${apiBase}/data/notebooks/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      })
-    : postJson(`${apiBase}/data/notebooks`, body);
+export function saveNotebook(apiBase, body) {
+  return workspace.saveNotebook(body);
 }
 
-export function deleteNotebook(apiBase, notebookId, userId) {
-  return requestJson(`${apiBase}/data/notebooks/${notebookId}?${qs({ user_id: userId })}`, { method: "DELETE" });
+export function deleteNotebook(apiBase, notebookId) {
+  return workspace.deleteNotebook(notebookId);
 }
 
+/* Which AI providers the server can proxy, and whether it holds a key for each. */
 export function fetchAssistantStatus(apiBase) {
-  return requestJson(`${apiBase}/data/assistant/status`);
-}
-
-export function askDataAssistant(apiBase, body, signal) {
-  return requestJson(`${apiBase}/data/assistant`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
+  return requestJson(`${apiBase}/ai/providers`);
 }
 
 export function saveBlob(blob, filename) {

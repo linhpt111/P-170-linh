@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "P-170"
 version = "2.0.0"
-description = "VDAgent: import tables, preview, SQL, notebooks and a SQL assistant."
+description = "VDAgent server: fetches remote files, proxies hosted models and reads PostgreSQL for the browser app."
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
@@ -23,12 +23,8 @@ dependencies = [
     "pydantic>=2.10.0",
     "pydantic-settings>=2.7.0",
     "python-dotenv>=1.0.0",
-    "python-multipart>=0.0.20",
-    "duckdb>=1.1.0",
-    "openpyxl>=3.1.0",
     "cryptography>=43.0.0",
-    "langchain-core>=0.3.0",
-    "langchain-openai>=0.3.0",
+    "httpx>=0.28.0",
 ]
 
 [project.optional-dependencies]
@@ -41,7 +37,6 @@ dev = [
 db = [
     "sqlalchemy>=2.0.0",
     "psycopg2-binary>=2.9.0",
-    "pyodbc>=5.2.0",
     "boto3>=1.35.0",
     "google-auth>=2.35.0",
 ]
@@ -52,7 +47,6 @@ all = [
     "httpx>=0.28.0",
     "sqlalchemy>=2.0.0",
     "psycopg2-binary>=2.9.0",
-    "pyodbc>=5.2.0",
     "boto3>=1.35.0",
     "google-auth>=2.35.0",
 ]

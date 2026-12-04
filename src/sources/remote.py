@@ -1,4 +1,4 @@
-"""Fetch public datasets from the web into a workspace's staging directory.
+"""Fetch public datasets from the web for the browser to load.
 
 Providers differ only in how a reference becomes an HTTPS address: an S3 or GCS
 object URL, a Google Sheet's CSV export, the Parquet files HuggingFace publishes
