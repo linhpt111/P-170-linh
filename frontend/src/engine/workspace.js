@@ -5,7 +5,7 @@
  * truth for which tables exist — SQL can create or drop tables directly — so
  * every listing reconciles the catalog against it. */
 
-import { checkpoint, exec, query, readFile, scalar, dropFile } from "./duckdb.js";
+import { QueryStopped, checkpoint, exec, query, queryStoppable, readFile, scalar, dropFile } from "./duckdb.js";
 import { deleteDoc, deleteKind, getDoc, listDocs, newId, now, putDoc } from "./catalog.js";
 import { cleanError, ingestFile, literal, quote, safeTableName } from "./ingest.js";
 import { headerStats, inspect } from "./stats.js";
@@ -334,12 +334,18 @@ export async function inspectDataset(datasetId) {
 export class QueryError extends Error {}
 
 /* Run a script; page through the result of its last statement. */
-export async function runQuery({ sql, offset = 0, limit = 1000, source = "editor", record_history: recordHistory = true }) {
+/* `timeoutMs` and `signal` stop a query that runs too long or is no longer wanted
+ * (the assistant uses both); the editor runs without a time limit. */
+export async function runQuery({ sql, offset = 0, limit = 1000, source = "editor", record_history: recordHistory = true, timeoutMs = 0, signal }) {
   const started = performance.now();
   let result;
   try {
-    result = await execute(sql, offset, limit);
+    result = await execute(sql, offset, limit, { timeoutMs, signal });
   } catch (error) {
+    if (error instanceof QueryStopped) {
+      if (recordHistory) await remember({ sql, status: "error", error: error.message, row_count: 0, elapsed_ms: Math.round(performance.now() - started), source });
+      throw error;
+    }
     const message = error instanceof QueryError ? error.message : cleanError(error);
     if (recordHistory) await remember({ sql, status: "error", error: message, row_count: 0, elapsed_ms: Math.round(performance.now() - started), source });
     throw new QueryError(message);
@@ -350,10 +356,13 @@ export async function runQuery({ sql, offset = 0, limit = 1000, source = "editor
   return result;
 }
 
-async function execute(sql, offset, limit) {
+async function execute(sql, offset, limit, stopping) {
   const statements = splitStatements(sql);
   if (!statements.length) throw new QueryError("There is no SQL statement to run.");
-  for (const statement of statements.slice(0, -1)) await exec(statement, "user");
+  // With a time limit or a stop signal every step can be cancelled; otherwise the plain calls are used.
+  const stoppable = Boolean(stopping.timeoutMs || stopping.signal);
+  const run = (text) => (stoppable ? queryStoppable(text, { connection: "user", ...stopping }) : query(text, "user"));
+  for (const statement of statements.slice(0, -1)) await run(statement);
   const last = bareQuery(statements[statements.length - 1]);
   const kind = statementType(last);
   let columns = [];
@@ -362,17 +371,19 @@ async function execute(sql, offset, limit) {
   let done = false;
   if (isSelectLike(last)) {
     try {
-      total = Number(await scalar(`SELECT count(*) FROM (${last})`, "user"));
-      const page = await query(`SELECT * FROM (${last}) LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, "user");
+      total = Number((await run(`SELECT count(*) FROM (${last})`)).rows[0][0]);
+      const page = await run(`SELECT * FROM (${last}) LIMIT ${Number(limit)} OFFSET ${Number(offset)}`);
       columns = describe(page.columns);
       rows = page.rows;
       done = true;
-    } catch {
+    } catch (error) {
+      // A stopped query is final; any other failure gets one plain run below for a clean error.
+      if (error instanceof QueryStopped) throw error;
       done = false;
     }
   }
   if (!done) {
-    const result = await query(last, "user");
+    const result = await run(last);
     columns = describe(result.columns);
     const kept = result.rows.slice(0, Math.min(offset + limit, MAX_UNPAGED_ROWS));
     total = kept.length;

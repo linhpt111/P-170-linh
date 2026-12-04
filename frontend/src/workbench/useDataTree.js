@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchDataTree, importFiles, importRemote, importSample } from "../services/dataApi.js";
+import { sampleNote } from "../preview/sampleNote.js";
 
 /* The tables, saved queries and notebooks of the open workspace. */
 export function useDataTree({ apiBase, userId, workspaceId, showToast }) {
@@ -38,8 +39,11 @@ export function useDataTree({ apiBase, userId, workspaceId, showToast }) {
       const created = await action();
       const list = Array.isArray(created) ? created : [created];
       await reload();
+      const sample = list.length === 1 ? sampleNote(list[0]) : null;
       showToast(
-        list.length === 1 ? `Imported ${list[0].name} (${formatCount(list[0].row_count)} rows)` : `Imported ${list.length} tables`,
+        list.length === 1
+          ? `Imported ${list[0].name} (${formatCount(list[0].row_count)} rows${sample ? `, ${sample.short}` : ""})`
+          : `Imported ${list.length} tables`,
         "success",
       );
       return list;

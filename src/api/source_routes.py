@@ -152,8 +152,11 @@ async def extract_from_connection(
         raise HTTPException(status_code=422, detail="Choose a table or write a query to import.")
     saved = next((item for item in repository.list_saved_connections(user_id) if item.id == connection_id), None)
     source = DatabaseSource(config)
+    total_rows = None
+    sample = None
     if request.table_name:
-        select = source.select_table(request.table_name, request.schema_name, request.limit)
+        total_rows = await asyncio.to_thread(source.count_rows, request.table_name, request.schema_name)
+        select, sample = source.select_table(request.table_name, request.schema_name, request.limit, total_rows)
         label = f"{request.schema_name}.{request.table_name}" if request.schema_name else request.table_name
     else:
         select = request.query.strip().rstrip(";")
@@ -178,6 +181,10 @@ async def extract_from_connection(
         "table_name": request.table_name,
         "query": None if request.table_name else select,
         "row_limit": request.limit,
+        # How the rows were chosen: None (all of them), "random" (a random sample of
+        # row_limit out of total_rows) or "first" (the first row_limit; size unknown).
+        "total_rows": total_rows,
+        "sample": sample,
     }
     headers = {
         "X-File-Name": quote(f"{display}.csv"),

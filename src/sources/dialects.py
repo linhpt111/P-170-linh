@@ -62,6 +62,9 @@ class PostgresDialect:
         ORDER BY table_schema, table_name, ordinal_position
     """
 
+    # Orders rows at random, to sample a table larger than the import limit.
+    random_order = "random()"
+
     # psycopg2 type codes for the common PostgreSQL types.
     TYPE_CODES = {
         16: "BOOLEAN", 20: "BIGINT", 21: "SMALLINT", 23: "INTEGER", 700: "FLOAT", 701: "DOUBLE", 1700: "DECIMAL",
@@ -162,6 +165,8 @@ class MySQLDialect:
         WHERE table_schema NOT IN {MYSQL_SYSTEM_SCHEMAS}
         ORDER BY table_schema, table_name, ordinal_position
     """
+
+    random_order = "RAND()"
 
     # PyMySQL field type codes.
     TYPE_CODES = {

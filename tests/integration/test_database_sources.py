@@ -55,7 +55,9 @@ def test_a_select_only_account_reads_tables_columns_and_rows(kind):
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_table_streams_out_as_csv(kind):
     reader = source(kind, "reader")
-    text = "".join(reader.stream_csv(reader.select_table("orders", SERVERS[kind][1], 10), 10, stop_at_limit=False))
+    select, how = reader.select_table("orders", SERVERS[kind][1], 10, reader.count_rows("orders", SERVERS[kind][1]))
+    assert how is None
+    text = "".join(reader.stream_csv(select, 10, stop_at_limit=False))
     lines = text.strip().splitlines()
     assert lines[0] == "id,region,amount,placed_at,note"
     assert lines[1] == "1,North,10.50,2024-01-02T10:00:00,gift"
@@ -136,3 +138,19 @@ async def test_the_api_saves_a_reader_refuses_a_writer_and_queries_live(client, 
         assert blocked.status_code == 400
     finally:
         await client.delete(f"/api/v1/connections/{connection['id']}", params={"user_id": "it"})
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_table_larger_than_the_limit_imports_as_a_random_sample(kind):
+    reader = source(kind, "reader")
+    schema = SERVERS[kind][1]
+    assert reader.count_rows("orders", schema) == 3
+    select, how = reader.select_table("orders", schema, 2, 3)
+    assert how == "random"
+    ids = set()
+    for _ in range(12):
+        lines = "".join(reader.stream_csv(select, 2, stop_at_limit=False)).strip().splitlines()
+        assert lines[0] == "id,region,amount,placed_at,note" and len(lines) == 3
+        ids.update(line.split(",")[0] for line in lines[1:])
+    # Twelve draws of two out of three rows reach all three, as a random sample does.
+    assert ids == {"1", "2", "3"}

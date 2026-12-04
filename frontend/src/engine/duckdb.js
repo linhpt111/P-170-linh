@@ -16,7 +16,7 @@
  * from the file in OPFS. */
 
 import * as duckdb from "@duckdb/duckdb-wasm";
-import { DataType, util as arrowUtil } from "apache-arrow";
+import { DataType, Table, util as arrowUtil } from "apache-arrow";
 import mvpWasm from "@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm?url";
 import mvpWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?url";
 import ehWasm from "@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url";
@@ -154,6 +154,55 @@ export async function query(sql, connection = "app") {
 /* Run SQL for its effect. */
 export async function exec(sql, connection = "app") {
   await withDatabase((handle) => handle[connection].query(sql));
+}
+
+/* A query stopped before it finished: by its time limit, or by the analyst. */
+export class QueryStopped extends Error {
+  constructor(reason, timeoutMs) {
+    super(
+      reason === "timeout"
+        ? `The query ran longer than ${Math.round(timeoutMs / 1000)} s and was stopped. Narrow it (a filter, fewer columns, a LIMIT) or run it in the SQL editor.`
+        : "Stopped.",
+    );
+    // An analyst's stop reads as an abort, as a stopped model reply does.
+    this.name = reason === "timeout" ? "QueryStopped" : "AbortError";
+    this.reason = reason;
+  }
+}
+
+/* Run SQL that can be stopped after `timeoutMs` or when `signal` aborts. The
+ * query runs as a pending query that the page polls step by step, so a cancel
+ * request gets between the steps even on the single-threaded build. */
+export async function queryStoppable(sql, { connection = "user", timeoutMs = 0, signal } = {}) {
+  if (signal?.aborted) throw new QueryStopped("abort");
+  return withDatabase(async (handle) => {
+    const conn = handle[connection];
+    let stopped = null;
+    const stop = (reason) => {
+      if (stopped) return;
+      stopped = reason;
+      conn.cancelSent().catch(() => {});
+    };
+    const timer = timeoutMs ? setTimeout(() => stop("timeout"), timeoutMs) : null;
+    const onAbort = () => stop("abort");
+    signal?.addEventListener("abort", onAbort);
+    try {
+      const reader = await conn.send(sql, true);
+      if (stopped) throw new QueryStopped(stopped, timeoutMs);
+      const batches = [];
+      for await (const batch of reader) {
+        if (stopped) throw new QueryStopped(stopped, timeoutMs);
+        batches.push(batch);
+      }
+      return fromArrow(batches.length ? new Table(batches) : new Table(reader.schema));
+    } catch (error) {
+      if (stopped) throw new QueryStopped(stopped, timeoutMs);
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    }
+  });
 }
 
 /* The first column of the first row, or null. */

@@ -20,6 +20,7 @@ import { downloadDataset, inspectDataset, saveBlob } from "../services/dataApi.j
 import { KIND_ICONS, compact } from "./ColumnHeader.jsx";
 import { Spinner } from "../workbench/primitives.jsx";
 import { t } from "../i18n/index.js";
+import { sampleNote } from "./sampleNote.js";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
@@ -51,6 +52,7 @@ export function InspectorPanel({ apiBase, userId, dataset, width, onClose, onOpe
   }, [apiBase, userId, dataset.id, reload, refreshKey]);
 
   const problemCount = report?.problems?.length || 0;
+  const sample = sampleNote(dataset);
   return (
     <aside className="wb-inspector" style={{ width }} aria-label={t("Inspector")}>
       <header className="wb-inspector-head">
@@ -77,6 +79,7 @@ export function InspectorPanel({ apiBase, userId, dataset, width, onClose, onOpe
         ))}
       </div>
       <div className="wb-inspector-body">
+        {sample ? <div className="wb-notice" role="note"><AlertTriangle size={13} /><span>{sample.note}</span></div> : null}
         {loading && !report ? <div className="wb-inspector-loading"><Spinner label={t("Analysing every column")} /></div> : null}
         {error ? <p className="wb-error">{error}</p> : null}
         {report ? (

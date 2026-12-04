@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from src.models.sources import DatabaseConnectionConfig
 from src.sources.connection import build_connection_details
-from src.sources.database import friendly_error
+from src.sources.database import DatabaseSource, friendly_error
 from src.sources.dialects import mysql_granted_roles, mysql_write_privileges
 
 
@@ -78,3 +78,15 @@ def test_roles_are_found_in_both_spellings():
 def test_pymysql_errors_read_as_a_sentence():
     error = Exception("(pymysql.err.OperationalError) (1792, 'Cannot execute statement in a READ ONLY transaction.')")
     assert friendly_error(error) == "Cannot execute statement in a READ ONLY transaction."
+
+
+@pytest.mark.parametrize(("kind", "shuffle"), [("postgresql", "random()"), ("mysql", "RAND()"), ("mariadb", "RAND()")])
+def test_a_table_over_the_limit_is_sampled_at_random(kind, shuffle):
+    # No server is contacted: building the engine does not connect.
+    source = DatabaseSource(DatabaseConnectionConfig(type=kind, host="db", database="shop", username="reader", password="x"))
+    whole, how = source.select_table("orders", "shop", 100, total=80)
+    assert how is None and "ORDER BY" not in whole
+    sampled, how = source.select_table("orders", "shop", 100, total=5_000)
+    assert how == "random" and sampled.endswith(f"ORDER BY {shuffle} LIMIT 100")
+    first, how = source.select_table("orders", "shop", 100, total=None)
+    assert how == "first" and "ORDER BY" not in first

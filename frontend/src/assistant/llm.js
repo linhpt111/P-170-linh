@@ -29,6 +29,11 @@ export const PROVIDERS = [
 
 export const DEFAULT_OLLAMA_URL = "http://localhost:11434";
 
+/* The longest answer a model may give. An answer is a few short queries; a small
+ * model caught in a loop would otherwise generate for minutes. The server uses
+ * the same limit for hosted models. */
+export const MAX_ANSWER_TOKENS = 1024;
+
 export function providerById(id) {
   return PROVIDERS.find((provider) => provider.id === id) || PROVIDERS[0];
 }
@@ -88,7 +93,7 @@ async function streamOllama({ model, baseUrl, messages, signal, onDelta }) {
     response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, stream: true, options: { temperature: 0 } }),
+      body: JSON.stringify({ model, messages, stream: true, options: { temperature: 0, num_predict: MAX_ANSWER_TOKENS } }),
       signal,
     });
   } catch (error) {
@@ -97,6 +102,10 @@ async function streamOllama({ model, baseUrl, messages, signal, onDelta }) {
   }
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
+    // Ollama serves only models pulled onto this machine; say how to get one.
+    if (response.status === 404 || /not found/i.test(detail.error || "")) {
+      throw new Error(`Ollama does not have the model "${model}" yet. Download it once in a terminal with: ollama pull ${model}`);
+    }
     throw new Error(detail.error ? `Ollama: ${detail.error}` : `Ollama answered ${response.status}.`);
   }
   let text = "";
@@ -172,7 +181,7 @@ async function webLlmEngine(model, onProgress) {
 
 async function streamWebLlm({ model, messages, signal, onDelta, onProgress }) {
   const llm = await webLlmEngine(model, onProgress);
-  const chunks = await llm.chat.completions.create({ messages, stream: true, temperature: 0 });
+  const chunks = await llm.chat.completions.create({ messages, stream: true, temperature: 0, max_tokens: MAX_ANSWER_TOKENS });
   let text = "";
   for await (const chunk of chunks) {
     if (signal?.aborted) {
@@ -186,6 +195,17 @@ async function streamWebLlm({ model, messages, signal, onDelta, onProgress }) {
     }
   }
   return text;
+}
+
+/* Whether asking `model` now would start a download: not loaded and not in the cache. */
+export async function webLlmNeedsDownload(model) {
+  if (engine && engineModel === model) return false;
+  if (loading && loading.model === model) return false;
+  return !(await webLlmCached(model));
+}
+
+export function webLlmModel(id) {
+  return WEBLLM_MODELS.find((model) => model.id === id) || { id, label: id, size: "" };
 }
 
 /* Whether a WebLLM model's weights are already in the browser cache. */

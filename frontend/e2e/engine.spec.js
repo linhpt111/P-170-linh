@@ -220,3 +220,23 @@ test("a failed engine worker fails the calls in flight, and the next call restar
   expect(result.persistent).toBe(true);
   expect(result.fresh).toBe(true);
 });
+
+test("a query with a time limit stops when the limit passes, and the connection stays usable", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const workspace = await import("/src/engine/workspace.js");
+    const started = performance.now();
+    let error = null;
+    try {
+      await workspace.runQuery({ sql: "SELECT count(*) FROM range(50000000000)", limit: 10, timeoutMs: 1000, source: "assistant" });
+    } catch (problem) {
+      error = { name: problem.name, message: problem.message };
+    }
+    const elapsed = performance.now() - started;
+    const after = await workspace.runQuery({ sql: "SELECT 6 * 7 AS answer", limit: 10, record_history: false });
+    return { error, elapsed, after: after.rows };
+  });
+  expect(result.error?.name).toBe("QueryStopped");
+  expect(result.error?.message).toContain("ran longer than 1 s");
+  expect(result.elapsed).toBeLessThan(20_000);
+  expect(result.after).toEqual([[42]]);
+});

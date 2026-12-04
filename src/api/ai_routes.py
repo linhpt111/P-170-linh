@@ -26,6 +26,9 @@ from src.config import get_settings
 
 router = APIRouter(tags=["ai"])
 
+# The longest answer a model may give; the browser uses the same limit for open models.
+MAX_ANSWER_TOKENS = 1024
+
 PROVIDERS = {
     "openai": {"label": "OpenAI", "base_url": "https://api.openai.com/v1", "models": ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"]},
     "anthropic": {"label": "Anthropic", "base_url": "https://api.anthropic.com/v1", "models": ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]},
@@ -130,6 +133,9 @@ async def chat(request: ChatRequest) -> StreamingResponse:
         "messages": [message.model_dump() for message in request.messages],
         "stream": True,
         "temperature": 0,
+        # An answer is a few short queries; a model caught in a loop stops here
+        # instead of generating for minutes.
+        "max_tokens": MAX_ANSWER_TOKENS,
     }
 
     client = httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0))

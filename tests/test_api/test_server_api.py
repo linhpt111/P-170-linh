@@ -3,6 +3,7 @@ file fetching and the streaming model proxy. The analyst's tables live in the
 browser, so there is no data API to test here."""
 
 import json
+from urllib.parse import unquote
 
 import httpx
 import pytest
@@ -83,6 +84,8 @@ async def test_chat_relays_the_stream_as_deltas(client, monkeypatch):
     assert seen["url"] == "https://api.anthropic.com/v1/chat/completions"
     assert seen["auth"] == "Bearer k-test"
     assert seen["body"]["model"] == "claude-sonnet-5-5" and seen["body"]["stream"] is True
+    # A model caught in a loop is cut off rather than left generating for minutes.
+    assert seen["body"]["max_tokens"] == 1024
 
 
 @pytest.mark.asyncio
@@ -173,8 +176,11 @@ class _FakeSource:
     def quote(identifier):
         return '"' + identifier + '"'
 
-    def select_table(self, table, schema, limit):
-        return f'SELECT * FROM "{schema}"."{table}" LIMIT {limit}'
+    def count_rows(self, table, schema):
+        return 250_000
+
+    def select_table(self, table, schema, limit, total=None):
+        return f'SELECT * FROM "{schema}"."{table}" ORDER BY random() LIMIT {limit}', "random"
 
     def run_query(self, sql, limit):
         return {"columns": [{"name": "n", "type": "BIGINT"}], "rows": [[1], [2]][:limit], "truncated": limit < 2}
@@ -200,6 +206,9 @@ async def test_live_query_and_extract_use_the_saved_connection(client, monkeypat
     assert extracted.status_code == 200
     assert extracted.text == "id,name\n1,Ann\n"
     assert extracted.headers["x-file-name"] == "customers.csv"
+    # The browser learns how the rows were chosen, to say so beside the table and its profile.
+    meta = json.loads(unquote(extracted.headers["x-source-meta"]))
+    assert meta["total_rows"] == 250_000 and meta["sample"] == "random" and meta["row_limit"] == 100_000
 
     missing = await client.post("/api/v1/connections/c1/extract", json={})
     assert missing.status_code == 422

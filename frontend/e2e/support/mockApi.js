@@ -80,7 +80,8 @@ export async function installMockApi(page, { connections = [], preferences = nul
         headers: {
           "X-File-Name": "scores.csv",
           "X-Source-Label": encodeURIComponent("Warehouse · public.scores"),
-          "X-Source-Meta": encodeURIComponent(JSON.stringify({ connection_id: extractMatch[1] })),
+          // As a source table larger than the row limit: four rows sampled out of 250,000.
+          "X-Source-Meta": encodeURIComponent(JSON.stringify({ connection_id: extractMatch[1], row_limit: 4, total_rows: 250000, sample: "random" })),
           "Access-Control-Expose-Headers": "X-File-Name, X-Source-Label, X-Source-Meta",
         },
         body: sampleCsv,

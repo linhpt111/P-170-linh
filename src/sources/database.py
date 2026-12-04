@@ -71,9 +71,31 @@ class DatabaseSource:
     def quote(self, identifier: str) -> str:
         return self.dialect.quote(identifier)
 
-    def select_table(self, table: str, schema: str | None, limit: int) -> str:
-        reference = f"{self.quote(schema)}.{self.quote(table)}" if schema else self.quote(table)
-        return f"SELECT * FROM {reference} LIMIT {int(limit)}"
+    def _reference(self, table: str, schema: str | None) -> str:
+        return f"{self.quote(schema)}.{self.quote(table)}" if schema else self.quote(table)
+
+    def count_rows(self, table: str, schema: str | None) -> int | None:
+        """The table's row count, or None when counting fails (too slow for the time limit, say)."""
+        try:
+            with self.engine.connect() as connection:
+                return int(connection.execute(self.text(f"SELECT count(*) FROM {self._reference(table, schema)}")).scalar())
+        except Exception:  # noqa: BLE001 - an unknown count only changes how the rows are chosen
+            return None
+
+    def select_table(self, table: str, schema: str | None, limit: int, total: int | None = None) -> tuple[str, str | None]:
+        """The SELECT that imports a table, and how its rows were chosen.
+
+        The whole table when it fits under `limit`; a random sample of `limit` rows
+        when it does not, so a profile of the import describes the table rather
+        than whichever rows the server returns first; the first `limit` rows only
+        when the size is unknown."""
+        reference = self._reference(table, schema)
+        limit = int(limit)
+        if total is not None and total <= limit:
+            return f"SELECT * FROM {reference} LIMIT {limit}", None
+        if total is not None:
+            return f"SELECT * FROM {reference} ORDER BY {self.dialect.random_order} LIMIT {limit}", "random"
+        return f"SELECT * FROM {reference} LIMIT {limit}", "first"
 
     def run_query(self, sql: str, limit: int) -> dict[str, Any]:
         """Run one read-only query; the first `limit` rows, and whether there were more."""

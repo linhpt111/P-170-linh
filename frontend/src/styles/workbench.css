@@ -4449,3 +4449,37 @@ body.is-resizing-y * {
   flex-wrap: wrap;
   row-gap: 4px;
 }
+
+/* Asked before an in-browser model downloads for the first time. */
+.wb-msg.agent.consent {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--fd-accent-border);
+  border-radius: var(--fd-radius);
+  background: var(--fd-accent-subtle);
+  color: var(--fd-text);
+  font-size: var(--fd-text-label);
+}
+
+.wb-msg.agent.consent p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.wb-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Beside the row count: the table is a sample of its source, not all of it. */
+.wb-sample-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--fd-radius-xs);
+  background: var(--fd-warning-subtle);
+  color: var(--fd-warning);
+  font-size: var(--fd-text-label);
+  cursor: help;
+}

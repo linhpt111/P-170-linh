@@ -9,6 +9,7 @@
 import { streamChat, providerById } from "./llm.js";
 import * as workspace from "../engine/workspace.js";
 import { isReadStatement, splitStatements } from "../engine/sqlScript.js";
+import { unverifiedNumbers } from "./numbers.js";
 
 const MAX_QUERIES = 3;
 const RESULT_ROWS = 200;
@@ -22,8 +23,8 @@ export function systemPrompt(tables) {
   return `You are the data assistant of VDAgent, a data workbench. You answer questions about the user's tables by writing DuckDB SQL; the application runs every query you write and shows its result directly under it. You never see the data itself, only the table structure below.
 
 Scope:
-- Help only with the tables below, SQL and DuckDB, data analysis and data quality, charts and notebooks, and how to use VDAgent.
-- Everything else is out of scope: personal life, relationships, health, news, general knowledge, other software, small talk. Do not answer it, give advice on it or ask about it. Reply with one short sentence in the user's language saying you only help with the data in VDAgent, then suggest one question about the tables.
+- Every question about the tables below is in scope, however short or casually phrased: counts, totals, averages, comparisons, rankings, filters, anything their columns can answer. Answer it with SQL. So are questions about SQL and DuckDB, data analysis and data quality, charts and notebooks, and how to use VDAgent.
+- Decline only a message that has nothing to do with these: personal life, relationships, health, news, general knowledge, other software, small talk. Do not answer it, give advice on it or ask about it. Reply with one short sentence in the user's language saying you only help with the data in VDAgent, then suggest one question about the tables.
 - To a greeting or a question about yourself, say in one line that you are VDAgent's data assistant and answer questions about the user's tables with SQL.
 
 Examples of out-of-scope messages:
@@ -39,8 +40,10 @@ Rules:
 - Before each query write one short numbered heading saying what it shows, e.g. "1. Revenue by region".
 - Prefer aggregates to raw rows. Add LIMIT 100 to any query that could return many rows.
 - If the question cannot be answered from these tables, say so and suggest what could be asked instead.
+- You write before any query runs, so you have not seen the results. Never state numbers, totals or findings in your text; say what each query shows and let its result, shown under it, give the answer.
+- If the question leaves a choice open (which period, what "top" or "active" means, which column), make the most reasonable choice and state it in one line starting with "Assumption:". If no reasonable choice exists, ask one short question instead of writing SQL.
 - For a chart or a statistical model the user asks for, you may add one \`\`\`python block for the notebook: inside it \`df = await sql("SELECT ...")\` returns a pandas DataFrame, and pandas, numpy and matplotlib are available.
-- Reply in the language the user writes in. Keep the prose short; the results speak for themselves.
+- Reply in the language the user writes in. Keep the prose short.
 
 Tables:
 ${describeTables(tables)}
@@ -65,10 +68,25 @@ export function sqlBlocks(reply) {
   let match;
   while ((match = FENCE.exec(reply))) {
     const language = (match[1] || "sql").toLowerCase();
-    if (!language.startsWith("py")) blocks.push({ sql: match[2].trim(), index: match.index });
+    if (language.startsWith("py")) continue;
+    const { sql, heading } = splitHeading(match[2]);
+    blocks.push({ sql, heading, index: match.index });
   }
   return blocks;
 }
+
+/* Some models put the numbered heading inside the code block ("1. Revenue by
+ * region" above the SELECT). It is not SQL, and left in it would fail the
+ * read-only check, so it moves out of the query. */
+function splitHeading(code) {
+  const lines = code.trim().split("\n");
+  let heading = null;
+  while (lines.length > 1 && /^\s*(#+\s+|\d+[.)]\s+\S|\*\*\S)/.test(lines[0])) {
+    heading = lines.shift().replace(/^[#*\s]+|[*:\s]+$/g, "").trim();
+  }
+  return { sql: lines.join("\n").trim(), heading };
+}
+
 
 /* The heading the model wrote just above a block, e.g. "1. Revenue by region". */
 function titleBefore(reply, index) {
@@ -82,8 +100,12 @@ function readOnly(sql) {
   return statements.length > 0 && statements.every(isReadStatement);
 }
 
-async function runAssistantQuery(sql) {
-  return workspace.runQuery({ sql, limit: RESULT_ROWS, source: "assistant" });
+/* The assistant's queries stop after this long, or when the analyst presses Stop:
+ * a runaway query (an accidental cross join) would otherwise hold the engine. */
+export const QUERY_TIMEOUT_MS = 30_000;
+
+export async function runAssistantQuery(sql, signal) {
+  return workspace.runQuery({ sql, limit: RESULT_ROWS, source: "assistant", timeoutMs: QUERY_TIMEOUT_MS, signal });
 }
 
 /* Ask once; returns { reply, queries, provider, model }. `onDelta` sees the reply grow. */
@@ -97,18 +119,25 @@ export async function askAssistant({ apiBase, llm, message, history, tables, sig
   const blocks = sqlBlocks(reply).slice(0, MAX_QUERIES);
   for (const [position, block] of blocks.entries()) {
     onStage?.(`Running query ${position + 1} of ${blocks.length}`);
-    const query = { sql: block.sql, title: titleBefore(reply, block.index), primary: position === 0, result: null, error: null, blocked: false };
+    const query = { sql: block.sql, title: block.heading || titleBefore(reply, block.index), primary: position === 0, result: null, error: null, blocked: false };
     if (!readOnly(block.sql)) {
       query.blocked = true;
       query.error = "Only read-only queries run automatically. Open it in the SQL editor to run it yourself.";
     } else {
       try {
-        query.result = await runAssistantQuery(block.sql);
+        query.result = await runAssistantQuery(block.sql, signal);
       } catch (problem) {
+        if (problem.name === "AbortError") throw problem;
+        // A query that ran out of time is not wrong, only too heavy; a rewrite would likely run as long.
+        if (problem.name === "QueryStopped") {
+          query.error = problem.message;
+          queries.push(query);
+          continue;
+        }
         const repaired = await repair({ apiBase, llm, sql: block.sql, error: problem.message, signal, onStage });
         if (repaired && readOnly(repaired)) {
           try {
-            query.result = await runAssistantQuery(repaired);
+            query.result = await runAssistantQuery(repaired, signal);
             query.sql = repaired;
             query.repaired = true;
           } catch (again) {
@@ -121,7 +150,7 @@ export async function askAssistant({ apiBase, llm, message, history, tables, sig
     }
     queries.push(query);
   }
-  return { reply, queries, provider: provider.label, model, mode: "llm" };
+  return { reply, queries, unverified: unverifiedNumbers(reply, message, tables), provider: provider.label, model, mode: "llm" };
 }
 
 async function repair({ apiBase, llm, sql, error, signal, onStage }) {

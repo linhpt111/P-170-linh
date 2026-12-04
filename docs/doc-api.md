@@ -49,6 +49,19 @@ POST   /connections/{id}/extract         ?user_id, body: { schema_name, table_na
 DELETE /connections/{id}                 ?user_id
 ```
 
+Before extracting a table, the server counts its rows. Then:
+
+- If the table fits under `limit`, all of it is sent.
+- If it is larger, a random sample of `limit` rows is sent (`ORDER BY random()` on
+  PostgreSQL, `ORDER BY RAND()` on MySQL and MariaDB). Otherwise a profile of the
+  import would describe whichever rows the server returned first.
+- If the count fails (for example, it hits the 60-second limit), the first `limit`
+  rows are sent.
+
+`X-Source-Meta` records which case applied, as `total_rows` and `sample` (`null`,
+`"random"` or `"first"`). The browser shows it beside the row count and in the
+Inspector.
+
 A connection's `type` is `postgresql`, `mysql` or `mariadb`; the port defaults to 5432
 or 3306. MySQL and MariaDB sign in with a username and password; `ssl_mode`
 (`require`, `verify-ca`, `verify-full`) and `ssl_root_cert_path` turn on TLS.

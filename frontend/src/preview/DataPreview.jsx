@@ -15,6 +15,7 @@ import { formatCell } from "./format.js";
 import { Spinner, useConfirm, useContextMenu, usePrompt, useResizer } from "../workbench/primitives.jsx";
 import { quoteIdent } from "../sql/sqlText.js";
 import { t } from "../i18n/index.js";
+import { sampleNote } from "./sampleNote.js";
 
 const PAGE_SIZES = [100, 500, 1000, 5000];
 const DEFAULT_WIDTH = 128;
@@ -114,6 +115,7 @@ export function DataPreview({
 
   const columns = data?.columns || dataset.columns || [];
   const total = data?.total_rows ?? dataset.row_count;
+  const sample = sampleNote(dataset);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const first = total ? page * pageSize + 1 : 0;
   const last = Math.min(total, (page + 1) * pageSize);
@@ -273,7 +275,9 @@ export function DataPreview({
               ))}
             </select>{t("rows")}</label>
           <span className="wb-grid-count">
-            <strong>{compact(first)} – {compact(last)}</strong>{" "}{t("of")}{" "}<strong>{total.toLocaleString("en-US")}</strong>{" "}{t("rows")}<span className="wb-dot">•</span>
+            <strong>{compact(first)} – {compact(last)}</strong>{" "}{t("of")}{" "}<strong>{total.toLocaleString("en-US")}</strong>{" "}{t("rows")}
+            {sample ? <span className="wb-sample-tag" title={sample.note}>{sample.short}</span> : null}
+            <span className="wb-dot">•</span>
             <strong>{columns.length}</strong>{" "}{t("columns")}</span>
           <div className="wb-pager">
             <button type="button" onClick={() => setPage(0)} disabled={page === 0} aria-label={t("First page")}><ChevronsLeft size={14} /></button>

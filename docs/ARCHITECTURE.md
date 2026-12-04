@@ -88,6 +88,35 @@ analysis and using VDAgent, with two examples of declining an unrelated message 
 one sentence and pointing back to the data. A small model mostly follows this, but
 it is an instruction, not a filter.
 
+The prompt also asks the model to:
+
+- State no numbers in its prose, since it writes before any query runs.
+- Put any choice it had to make in one "Assumption:" line.
+- Ask a question back when no reasonable choice exists.
+
+A prompt does not bind a small model, so two guards do not depend on it:
+
+- An answer stops at 1,024 tokens (`num_predict` for Ollama, `max_tokens` for
+  WebLLM and the relay).
+- Numbers the text states that neither the question, the schema nor the SQL
+  contains are flagged beside the answer (`assistant/numbers.js`).
+
+A numbered heading a model puts inside the SQL block is moved out of the query.
+
+Each query the assistant runs stops after 30 seconds, or when the analyst presses
+Stop. It runs as a DuckDB pending query that the page polls, so a cancel request
+gets between its steps. A query that ran out of time is not sent for repair.
+
+Downloads are announced before they happen:
+
+- An in-browser model that is not cached yet asks before its first download, with
+  its size.
+- The notebook says that its first start downloads Python (about 30 MB).
+- An Ollama model that has not been pulled gets the `ollama pull` command to run.
+
+`eval/assistant/` measures the assistant's execution accuracy through the app
+itself (see its README).
+
 Models:
 
 - **WebLLM** in the browser on WebGPU (default Qwen2.5-Coder 1.5B, about 1.6 GB of

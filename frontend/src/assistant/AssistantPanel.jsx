@@ -21,8 +21,8 @@ import {
   X,
 } from "lucide-react";
 import { fetchAssistantStatus, runQuery } from "../services/dataApi.js";
-import { FENCE, askAssistant } from "./agent.js";
-import { PROVIDERS, WEBLLM_MODELS, activeLlm, providerById } from "./llm.js";
+import { FENCE, QUERY_TIMEOUT_MS, askAssistant } from "./agent.js";
+import { PROVIDERS, WEBLLM_MODELS, activeLlm, providerById, webGpuAvailable, webLlmModel, webLlmNeedsDownload } from "./llm.js";
 import { Markdown } from "../shared/Markdown.jsx";
 import { PythonCard, QueryCard } from "./QueryCard.jsx";
 import { IconButton, Spinner, useContextMenu, useResizer } from "../workbench/primitives.jsx";
@@ -57,6 +57,7 @@ export function AssistantPanel({
   const [extraTables, setExtraTables] = useState([]);
   const [runningQuery, setRunningQuery] = useState(null);
   const abortRef = useRef(null);
+  const approvedDownloads = useRef(new Set());
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const menus = useContextMenu();
@@ -101,7 +102,32 @@ export function AssistantPanel({
     if (!message || busy) return;
     setInput("");
     const userMessage = { id: `u${Date.now()}`, role: "user", text: message };
-    const history = messages
+    const llm = activeLlm(aiPreferences);
+    // A model that runs in the browser downloads once, often more than a gigabyte: ask first.
+    if (llm.provider === "webllm" && webGpuAvailable() && !approvedDownloads.current.has(llm.model)) {
+      setBusy(true);
+      const needed = await webLlmNeedsDownload(llm.model).catch(() => false);
+      setBusy(false);
+      if (needed) {
+        setMessages((current) => [...current, userMessage, { id: `c${Date.now()}`, role: "assistant", consent: { model: llm.model, question: message } }]);
+        return;
+      }
+    }
+    await answer(message, messages, userMessage);
+  }
+
+  /* The analyst agreed to download the model: answer the question that was waiting. */
+  async function approveDownload(consentId, model, question) {
+    if (busy) return;
+    approvedDownloads.current.add(model);
+    const index = messages.findIndex((item) => item.id === consentId);
+    const earlier = messages.slice(0, Math.max(0, index - 1));
+    setMessages((current) => current.filter((item) => item.id !== consentId));
+    await answer(question, earlier, null);
+  }
+
+  async function answer(message, earlier, userMessage) {
+    const history = earlier
       .slice(-10)
       .map((item) => ({
         role: item.role === "user" ? "user" : "assistant",
@@ -113,7 +139,7 @@ export function AssistantPanel({
     const provider = providerById(llm.provider);
     setMessages((current) => [
       ...current,
-      userMessage,
+      ...(userMessage ? [userMessage] : []),
       { id: answerId, role: "assistant", response: { reply: "", queries: [], streaming: true, provider: provider.label, model: llm.model || provider.defaultModel, mode: "llm" } },
     ]);
     const patch = (update) =>
@@ -154,7 +180,7 @@ export function AssistantPanel({
   async function rerun(messageId, query) {
     setRunningQuery(query.sql);
     try {
-      const result = await runQuery(apiBase, { sql: query.sql, limit: 200, source: "assistant" });
+      const result = await runQuery(apiBase, { sql: query.sql, limit: 200, source: "assistant", timeoutMs: QUERY_TIMEOUT_MS });
       updateQuery(messageId, query.sql, { result, error: null });
     } catch (problem) {
       updateQuery(messageId, query.sql, { error: problem.message, result: null });
@@ -260,6 +286,14 @@ export function AssistantPanel({
         {messages.map((message) =>
           message.role === "user" ? (
             <div key={message.id} className="wb-msg user"><p>{t(message.text)}</p></div>
+          ) : message.consent ? (
+            <DownloadConsent
+              key={message.id}
+              model={webLlmModel(message.consent.model)}
+              disabled={busy}
+              onApprove={() => approveDownload(message.id, message.consent.model, message.consent.question)}
+              onChooseAnother={onOpenSettings}
+            />
           ) : message.error ? (
             <div key={message.id} className="wb-msg agent error">
               <AlertCircle size={14} />
@@ -325,6 +359,23 @@ export function AssistantPanel({
   );
 }
 
+/* Asked before an in-browser model is downloaded for the first time. */
+function DownloadConsent({ model, disabled, onApprove, onChooseAnother }) {
+  return (
+    <div className="wb-msg agent consent" role="group" aria-label={t("Download the model?")}>
+      <p>
+        <strong>{t(model.label)}</strong>{" "}
+        {t("runs in this browser. The first time, it downloads")}{" "}<strong>{model.size || t("its weights")}</strong>
+        {t("; the browser keeps it, so later questions start at once. Nothing you ask leaves this computer.")}
+      </p>
+      <div className="wb-consent-actions">
+        <button type="button" className="primary-button" onClick={onApprove} disabled={disabled}>{t("Download and answer")}</button>
+        <button type="button" className="secondary-button" onClick={onChooseAnother}>{t("Choose another model")}</button>
+      </div>
+    </div>
+  );
+}
+
 function AssistantAnswer({ message, runningQuery, onRun, onOpenSql, onOpenNotebook, showToast }) {
   const { response } = message;
   const segments = useMemo(() => splitReply(response.reply || ""), [response.reply]);
@@ -333,6 +384,14 @@ function AssistantAnswer({ message, runningQuery, onRun, onOpenSql, onOpenNotebo
   return (
     <div className={`wb-msg agent answer ${response.streaming ? "streaming" : ""}`}>
       {response.notice ? <div className="wb-notice"><AlertCircle size={13} /> {response.notice}</div> : null}
+      {!response.streaming && response.unverified?.length ? (
+        <div className="wb-notice" role="note">
+          <AlertCircle size={13} />{" "}
+          {response.queries?.length
+            ? t("The text gives numbers that no query here produced ({numbers}); rely on the results under each query.", { numbers: response.unverified.slice(0, 4).join(", ") })
+            : t("No query ran for this answer, so its numbers ({numbers}) were not computed from your data.", { numbers: response.unverified.slice(0, 4).join(", ") })}
+        </div>
+      ) : null}
       {response.progress ? (
         <div className="wb-model-progress" role="status">
           <span>{response.progress.text || t("Loading the model")}</span>
