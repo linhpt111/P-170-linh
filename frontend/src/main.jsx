@@ -1,6 +1,9 @@
 const rootElement = document.getElementById("root");
 rootElement.textContent = "Starting VDAgent...";
 
+// The database engine is a large WebAssembly download; start it while the interface loads.
+import("./engine/duckdb.js").then((engine) => engine.database()).catch(() => {});
+
 Promise.all([
   import("react"),
   import("react-dom/client"),

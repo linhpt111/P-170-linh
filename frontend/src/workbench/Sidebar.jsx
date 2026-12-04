@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { databaseLabel } from "../services/api.js";
 import { formatBytes, formatCount } from "./useDataTree.js";
+import { engineLabel } from "./useEngineStatus.js";
 import { IconButton, Spinner, useContextMenu } from "./primitives.jsx";
 import { Modal } from "../shared/ui.jsx";
 import { t } from "../i18n/index.js";
@@ -82,6 +83,7 @@ export function Sidebar({
   onOpenImport,
   onOpenConnection,
   importing,
+  engine,
   memoryOnly,
   language,
   theme,
@@ -159,12 +161,24 @@ export function Sidebar({
         </div>
       ) : null}
 
+      {engine?.state === "failed" ? (
+        <div className="wb-storage-warning" role="alert">
+          <AlertTriangle size={13} />
+          <span>
+            {engine.error || t("The data engine stopped.")}{" "}
+            <button type="button" className="wb-link" onClick={() => window.location.reload()}>{t("Reload the page")}</button>
+          </span>
+        </div>
+      ) : null}
+
       {importing ? (
         <div className="wb-import-progress"><Spinner label={importing} /></div>
       ) : null}
 
       <nav className="wb-tree" aria-label={t("Files")}>
-        {loading && !folders.some((folder) => folder.items.length) ? <div className="wb-tree-loading"><Spinner label={t("Loading")} /></div> : null}
+        {loading && !folders.some((folder) => folder.items.length) ? (
+          <div className="wb-tree-loading"><Spinner label={engine?.state === "starting" ? engineLabel(engine) : t("Loading")} /></div>
+        ) : null}
         {folders.map((folder) => {
           const open = isOpen(folder.id);
           return (

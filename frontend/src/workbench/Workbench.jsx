@@ -42,6 +42,7 @@ import { DataPreview } from "../preview/DataPreview.jsx";
 import { defaultQueryFor } from "../sql/sqlText.js";
 import { AssistantPanel } from "../assistant/AssistantPanel.jsx";
 import { EmptyWorkspace } from "./EmptyWorkspace.jsx";
+import { engineLabel, useEngineStatus } from "./useEngineStatus.js";
 import { ImportDialog } from "./ImportDialog.jsx";
 import { Sidebar, datasetMeta, folderLabel, sameItem } from "./Sidebar.jsx";
 import { SplitPane } from "./SplitPane.jsx";
@@ -104,8 +105,11 @@ export function Workbench() {
   const [splitDatasetId, setSplitDatasetId] = useState(null);
   const [memoryOnly, setMemoryOnly] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(Boolean(stored.inspectorOpen));
+  const engine = useEngineStatus();
 
   useEffect(() => {
+    // Asked again after the engine restarts: the new one may have fallen back to memory.
+    if (engine.state !== "ready") return undefined;
     let live = true;
     storageIsPersistent()
       .then((persistent) => live && setMemoryOnly(!persistent))
@@ -113,7 +117,7 @@ export function Workbench() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [engine.state]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(stored.sidebarCollapsed ?? window.innerWidth < 900);
   const [sidebarWidth, setSidebarWidth] = useState(storedWidths.sidebarWidth || 232);
@@ -129,6 +133,8 @@ export function Workbench() {
 
   const folderTree = useFolders({ apiBase, showToast });
   const data = useDataTree({ apiBase, userId, workspaceId, showToast });
+  // An import started before the engine is up waits for it; say so rather than look stuck.
+  const importingLabel = data.importing && engine.state === "starting" ? `${data.importing} · ${engineLabel(engine)}` : data.importing;
 
   /* ---- persistence and loading ------------------------------------------- */
 
@@ -562,7 +568,8 @@ export function Workbench() {
           closeOverlayRail();
           setImportDialog({ provider: "database", folderId: selectedFolder?.id, connection });
         }}
-        importing={data.importing}
+        importing={importingLabel}
+        engine={engine}
         memoryOnly={memoryOnly}
         language={preferences.language}
         theme={preferences.theme}
@@ -681,7 +688,7 @@ export function Workbench() {
               <EmptyWorkspace
                 apiBase={apiBase}
                 hasTables={data.datasets.length > 0}
-                importing={data.importing}
+                importing={importingLabel}
                 folderName={folderLabel(selectedFolder)}
                 onFiles={(files) => uploadInto(files, selectedFolder?.id)}
                 onFolder={importFolder}

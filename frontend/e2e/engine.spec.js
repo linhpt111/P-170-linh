@@ -197,3 +197,26 @@ test("query tips flag slow patterns and stay quiet on good queries", async ({ pa
   expect(result.write).toEqual([]);
   expect(result.fix).toBe("SELECT c1 FROM orders\nLIMIT 1000;");
 });
+
+test("a failed engine worker fails the calls in flight, and the next call restarts it with the saved tables", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const engine = await import("/src/engine/duckdb.js");
+    await engine.exec("CREATE OR REPLACE TABLE crash_kept AS SELECT 42 AS x");
+    await engine.checkpoint();
+    const handle = await engine.database();
+    // A long query is in flight when the worker reports an error, as DuckDB-WASM sees a crash.
+    const inFlight = engine.query("SELECT count(*) FROM range(5000000000)").then(() => "finished", (error) => error.message);
+    handle.worker.dispatchEvent(new ErrorEvent("error", { message: "simulated crash" }));
+    const message = await inFlight;
+    const stateAfterCrash = engine.engineStatus().state;
+    const kept = await engine.query("SELECT x FROM crash_kept");
+    const restarted = await engine.database();
+    return { message, stateAfterCrash, kept: kept.rows, state: engine.engineStatus().state, persistent: restarted.persistent, fresh: restarted !== handle };
+  });
+  expect(result.message).toContain("The data engine stopped (simulated crash)");
+  expect(result.stateAfterCrash).toBe("failed");
+  expect(result.kept).toEqual([[42]]);
+  expect(result.state).toBe("ready");
+  expect(result.persistent).toBe(true);
+  expect(result.fresh).toBe(true);
+});

@@ -7,7 +7,13 @@
  *
  * Two connections share the database: `app` for the app's own reads and
  * writes, `user` for SQL the analyst types, so a BEGIN left open in the
- * editor cannot swallow the app's bookkeeping. */
+ * editor cannot swallow the app's bookkeeping.
+ *
+ * DuckDB-WASM drops, without rejecting, every request in flight when its
+ * worker reports an error, and the callers would wait forever. Every call
+ * here therefore also waits on the worker failing: if it does, the calls fail
+ * with a message, the worker is stopped and the next call starts a new one
+ * from the file in OPFS. */
 
 import * as duckdb from "@duckdb/duckdb-wasm";
 import { DataType, util as arrowUtil } from "apache-arrow";
@@ -20,16 +26,65 @@ const DATABASE_PATH = "opfs://vdagent.duckdb";
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 
 let opening = null;
+let current = null;
+
+/* What the engine is doing, for the interface: "idle" before first use,
+ * "starting" while the WebAssembly module downloads and the database opens
+ * (`progress` from 0 to 1 once the download size is known), "ready", or
+ * "failed" with the reason in `error`. */
+let status = { state: "idle", progress: null, error: null };
+const listeners = new Set();
+
+function setStatus(next) {
+  status = { ...status, ...next };
+  for (const listener of listeners) listener(status);
+}
+
+export function engineStatus() {
+  return status;
+}
+
+export function onEngineStatus(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 /* The shared database, opened on first use. */
 export function database() {
   if (!opening) {
-    opening = open().catch((error) => {
-      opening = null;
-      throw error;
-    });
+    setStatus({ state: "starting", progress: null, error: null });
+    opening = open().then(
+      (handle) => {
+        setStatus({ state: "ready", progress: 1 });
+        return handle;
+      },
+      (error) => {
+        opening = null;
+        setStatus({ state: "failed", error: error.message });
+        throw error;
+      },
+    );
   }
   return opening;
+}
+
+/* Run `task(handle)`, failing instead of waiting forever if the worker dies meanwhile. */
+export async function withDatabase(task) {
+  const handle = await database();
+  return Promise.race([task(handle), handle.failed]);
+}
+
+/* A promise that rejects when the worker reports an error. */
+function watchWorker(worker) {
+  let fail;
+  const failed = new Promise((_, reject) => {
+    fail = reject;
+  });
+  failed.catch(() => {});
+  worker.addEventListener("error", (event) => {
+    fail(new Error(`The data engine stopped (${event.message || "its worker failed"}). Try again: tables saved in this browser are kept.`));
+  });
+  return failed;
 }
 
 async function instantiate() {
@@ -38,39 +93,67 @@ async function instantiate() {
     eh: { mainModule: ehWasm, mainWorker: ehWorker },
   });
   const worker = new Worker(bundle.mainWorker);
+  const failed = watchWorker(worker);
   const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  return { db, worker };
+  try {
+    await Promise.race([
+      db.instantiate(bundle.mainModule, bundle.pthreadWorker, ({ bytesLoaded, bytesTotal }) => {
+        if (bytesTotal > 0) setStatus({ progress: Math.min(1, bytesLoaded / bytesTotal) });
+      }),
+      failed,
+    ]);
+  } catch (error) {
+    worker.terminate();
+    throw new Error(`The data engine could not start: ${error.message}`);
+  }
+  return { db, worker, failed };
 }
 
+let restarted = false;
+
 async function open() {
-  let { db, worker } = await instantiate();
-  let persistent = true;
-  try {
-    await db.open({ path: DATABASE_PATH, accessMode: duckdb.DuckDBAccessMode.READ_WRITE });
-  } catch {
-    // A failed open can leave the instance half-initialised; start clean.
-    persistent = false;
-    await db.terminate().catch(() => {});
-    worker.terminate();
-    ({ db, worker } = await instantiate());
-    await db.open({ path: ":memory:" });
+  // A worker stopped a moment ago may still hold the file, so a restart tries twice.
+  for (let attempt = 0; attempt < (restarted ? 2 : 1); attempt += 1) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 500));
+    const instance = await instantiate();
+    try {
+      await Promise.race([instance.db.open({ path: DATABASE_PATH, accessMode: duckdb.DuckDBAccessMode.READ_WRITE }), instance.failed]);
+      return connect(instance, true);
+    } catch {
+      // A failed open can leave the instance half-initialised; start clean.
+      instance.worker.terminate();
+    }
   }
-  const app = await db.connect();
-  const user = await db.connect();
-  return { db, app, user, persistent };
+  const instance = await instantiate();
+  await Promise.race([instance.db.open({ path: ":memory:" }), instance.failed]);
+  return connect(instance, false);
+}
+
+async function connect({ db, worker, failed }, persistent) {
+  const app = await Promise.race([db.connect(), failed]);
+  const user = await Promise.race([db.connect(), failed]);
+  const handle = { db, worker, app, user, persistent, failed };
+  current = handle;
+  failed.catch((error) => {
+    // Release the database file, so the next call can open it in a new worker.
+    worker.terminate();
+    if (current !== handle) return;
+    current = null;
+    opening = null;
+    restarted = true;
+    setStatus({ state: "failed", error: error.message });
+  });
+  return handle;
 }
 
 /* Run SQL on the app connection and return { columns, rows } as plain JSON. */
 export async function query(sql, connection = "app") {
-  const handle = await database();
-  return fromArrow(await handle[connection].query(sql));
+  return withDatabase(async (handle) => fromArrow(await handle[connection].query(sql)));
 }
 
 /* Run SQL for its effect. */
 export async function exec(sql, connection = "app") {
-  const handle = await database();
-  await handle[connection].query(sql);
+  await withDatabase((handle) => handle[connection].query(sql));
 }
 
 /* The first column of the first row, or null. */
@@ -81,10 +164,8 @@ export async function scalar(sql, connection = "app") {
 
 /* Flush the write-ahead log into the database file, so a closed tab loses nothing. */
 export async function checkpoint() {
-  const handle = await database();
-  if (!handle.persistent) return;
   try {
-    await handle.app.query("CHECKPOINT");
+    await withDatabase((handle) => (handle.persistent ? handle.app.query("CHECKPOINT") : null));
   } catch {
     // A checkpoint can fail while a transaction is open; the next one catches up.
   }
@@ -92,23 +173,20 @@ export async function checkpoint() {
 
 /* Make a browser File (read lazily) or bytes visible to SQL under `name`. */
 export async function registerFile(name, source) {
-  const { db } = await database();
-  if (source instanceof Uint8Array) {
-    await db.registerFileBuffer(name, source);
-  } else {
-    await db.registerFileHandle(name, source, duckdb.DuckDBDataProtocol.BROWSER_FILEREADER, true);
-  }
+  await withDatabase(({ db }) =>
+    source instanceof Uint8Array
+      ? db.registerFileBuffer(name, source)
+      : db.registerFileHandle(name, source, duckdb.DuckDBDataProtocol.BROWSER_FILEREADER, true),
+  );
 }
 
 export async function dropFile(name) {
-  const { db } = await database();
-  await db.dropFile(name).catch(() => {});
+  await withDatabase(({ db }) => db.dropFile(name)).catch(() => {});
 }
 
 /* Bytes of a file DuckDB wrote (COPY ... TO 'name'). */
 export async function readFile(name) {
-  const { db } = await database();
-  return db.copyFileToBuffer(name);
+  return withDatabase(({ db }) => db.copyFileToBuffer(name));
 }
 
 export async function isPersistent() {

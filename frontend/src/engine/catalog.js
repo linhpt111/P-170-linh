@@ -2,13 +2,17 @@
  * history — kept as JSON documents in a schema of the same DuckDB database,
  * so they persist (and are lost) together with the tables they describe. */
 
-import { checkpoint, database, exec } from "./duckdb.js";
+import { checkpoint, database, exec, withDatabase } from "./duckdb.js";
 
 const SCHEMA = "__vdagent";
 let ready = null;
+let readyFor = null;
 
-function ensureSchema() {
-  if (!ready) {
+/* Once per database: a restarted engine may have fallen back to memory. */
+async function ensureSchema() {
+  const handle = await database();
+  if (readyFor !== handle) {
+    readyFor = handle;
     ready = (async () => {
       await exec(`CREATE SCHEMA IF NOT EXISTS ${SCHEMA}`);
       await exec(
@@ -17,7 +21,7 @@ function ensureSchema() {
            PRIMARY KEY (kind, id))`,
       );
     })().catch((error) => {
-      ready = null;
+      readyFor = null;
       throw error;
     });
   }
@@ -26,13 +30,14 @@ function ensureSchema() {
 
 async function run(sql, ...params) {
   await ensureSchema();
-  const { app } = await database();
-  const statement = await app.prepare(sql);
-  try {
-    return await statement.query(...params);
-  } finally {
-    await statement.close();
-  }
+  return withDatabase(async ({ app }) => {
+    const statement = await app.prepare(sql);
+    try {
+      return await statement.query(...params);
+    } finally {
+      await statement.close();
+    }
+  });
 }
 
 export async function listDocs(kind) {

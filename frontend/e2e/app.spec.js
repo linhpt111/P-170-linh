@@ -282,6 +282,8 @@ test("the assistant streams its answer, runs the SQL here and sends no rows", as
   expect(sent).toContain("ui_flow");
   expect(sent).toContain("(4 rows)");
   expect(sent).not.toContain("85");
+  // The model is told to stay on the data rather than chat about anything.
+  expect(sent).toContain("Everything else is out of scope");
 
   await assistant.getByRole("button", { name: "View full" }).first().click();
   await expect(page.getByText("SQL Editor")).toBeVisible();

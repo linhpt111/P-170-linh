@@ -66,6 +66,15 @@ swallow the app's bookkeeping. Writes are followed by a `CHECKPOINT` so a reload
 finds them. When OPFS is unavailable (an old browser, or another tab holds the
 file) the app falls back to an in-memory database and says so.
 
+The engine (about 34 MB of WebAssembly) starts downloading as soon as the page
+loads, alongside the interface, and the sidebar shows its progress ("Starting the
+data engine 45%"); an import started before it is ready says it is waiting for it.
+DuckDB-WASM drops, without rejecting, every request in flight when its worker
+reports an error, which would leave callers — and the lock above — waiting forever.
+Every call in `engine/duckdb.js` therefore also races the worker's `error` event:
+on one, the calls in flight fail with a message, the worker is terminated so it
+releases the OPFS file, and the next call starts a fresh worker on the same file.
+
 ## The assistant
 
 The model sees the structure of the tables in context — names, column types, row
@@ -73,6 +82,11 @@ counts — and the conversation, never a value from a table. It writes SQL in fe
 blocks (at most three); each block runs only if every statement in it is a read,
 and then on the browser's DuckDB, with the result shown under it. A failing query
 gets one repair round that sends only the SQL and DuckDB's error. Replies stream.
+
+The assistant stays on topic: the system prompt limits it to the tables, SQL, data
+analysis and using VDAgent, with two examples of declining an unrelated message in
+one sentence and pointing back to the data. A small model mostly follows this, but
+it is an instruction, not a filter.
 
 Models:
 

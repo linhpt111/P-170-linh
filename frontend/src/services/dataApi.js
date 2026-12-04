@@ -9,6 +9,8 @@
 
 import * as workspace from "../engine/workspace.js";
 import { isPersistent } from "../engine/duckdb.js";
+
+export { database as startEngine, engineStatus, onEngineStatus } from "../engine/duckdb.js";
 import { requestJson } from "./api.js";
 
 export function fetchDataTree() {
