@@ -131,6 +131,35 @@ DuckDB đọc dần từng khối khi tạo bảng, nếu lỗi thì thử các 
 gọi \code{CHECKPOINT}. Tệp Excel được một bộ đọc XLSX viết riêng (giải nén bằng \code{DecompressionStream}, đọc XML bằng
 \code{DOMParser}) chuyển thành CSV, mỗi trang tính một bảng. Nhập từ xa và từ PostgreSQL chỉ khác ở bước lấy tệp: trình
 duyệt gọi \code{/remote/fetch} hoặc \code{/connections/\{id\}/extract} của máy chủ cầu nối rồi đi tiếp như nhập tệp.
+Hình~\ref{fig:seq-import} là biểu đồ tuần tự của luồng nhập tệp.
+
+\begin{figure}[htbp]{Biểu đồ tuần tự của luồng nhập tệp}
+\centering
+\begin{tikzpicture}[
+  life/.style={draw, fill=black!5, minimum width=2.4cm, minimum height=0.7cm, font=\footnotesize, align=center},
+  msg/.style={-{Stealth[length=2mm]}, font=\scriptsize},
+  ret/.style={-{Stealth[length=2mm]}, dashed, font=\scriptsize},
+]
+  \foreach \xx/\nn/\who in {0/b/Giao diện, 3.3/r/workspace.js, 6.6/s/ingest.js, 9.9/e/DuckDB-WASM, 13.2/p/catalog.js} {
+    \node[life] (\nn) at (\xx,0) {\who};
+    \draw[dotted] (\xx,-0.35) -- (\xx,-8.6);
+  }
+  \draw[msg] (0,-0.9) -- node[above] {importFiles(tệp)} (3.3,-0.9);
+  \node[font=\scriptsize, align=left, anchor=west] at (3.4,-1.3) {vào hàng đợi tuần tự};
+  \draw[msg] (3.3,-1.85) -- node[above] {ingestFile(tệp)} (6.6,-1.85);
+  \draw[msg] (6.6,-2.4) -- node[above] {registerFileHandle} (9.9,-2.4);
+  \node[font=\scriptsize, align=left, anchor=west] at (6.7,-3.0) {đặt tên bảng an toàn};
+  \draw[msg] (6.6,-3.6) -- node[above] {CREATE TABLE AS read\_csv(\dots)} (9.9,-3.6);
+  \draw[ret] (9.9,-4.2) -- node[above] {lỗi? thử cách đọc dự phòng} (6.6,-4.2);
+  \draw[msg] (6.6,-4.9) -- node[above] {dropFile} (9.9,-4.9);
+  \draw[ret] (6.6,-5.5) -- node[above] {tên bảng} (3.3,-5.5);
+  \draw[msg] (3.3,-6.2) -- node[above] {đọc cột, đếm dòng} (9.9,-6.2);
+  \draw[msg] (3.3,-6.9) -- node[above] {putDoc(dataset)} (13.2,-6.9);
+  \node[font=\scriptsize, align=left, anchor=west] at (3.4,-7.5) {CHECKPOINT};
+  \draw[ret] (3.3,-8.2) -- node[above] {danh sách dataset} (0,-8.2);
+\end{tikzpicture}
+\label{fig:seq-import}
+\end{figure}
 
 \textbf{Thực thi truy vấn.} Kịch bản được tách thành câu lệnh bằng một bộ tách hiểu chuỗi, định danh, chú thích và khối
 \code{\$tag\$}, nên dấu chấm phẩy bên trong chúng không cắt câu lệnh. Các câu lệnh trừ câu cuối chạy lần lượt trên một
@@ -211,10 +240,28 @@ Chuỗi rỗng & Giá trị bằng \code{''} & Thấp \\ \hline
 \label{tab:problems}
 \end{table}
 
-Trước khi chạy, câu lệnh cuối trong khung SQL được phân tích (chỉ đọc văn bản và kích thước bảng, không thực thi) để đưa ra
-\textit{gợi ý tối ưu}: thêm \code{LIMIT} khi đọc bảng từ 100 nghìn dòng mà không tổng hợp (có nút áp dụng), chọn ít cột
-hơn thay cho \code{SELECT *} trên bảng rộng, cảnh báo \code{ORDER BY} không \code{LIMIT}, kí tự đại diện ở đầu
-\code{LIKE}, \code{DISTINCT *} và nối chéo do liệt kê bảng bằng dấu phẩy.
+\section{Thiết kế gợi ý tối ưu truy vấn}
+
+Trước khi chạy, câu lệnh cuối trong khung SQL được phân tích để đưa ra các gợi ý ở Bảng~\ref{tab:tips}. Việc phân tích chỉ
+đọc văn bản SQL (sau khi bỏ chuỗi và chú thích) cùng kích thước các bảng được nhắc tới sau \code{FROM} và \code{JOIN};
+không có gì được thực thi. Chỉ gợi ý thêm \code{LIMIT} có nút áp dụng tự động, vì đây là thay đổi duy nhất chắc chắn không
+làm sai ý nghĩa truy vấn khi người dùng chỉ muốn xem dữ liệu.
+
+\begin{table}[htbp]{Các gợi ý tối ưu truy vấn}
+\centering
+\small
+\begin{tabular}{|L{3.6cm}|L{7.0cm}|L{3.8cm}|}
+\hline
+\textbf{Gợi ý} & \textbf{Điều kiện} & \textbf{Cách xử lí} \\ \hline
+Thêm \code{LIMIT} & Đọc bảng $\geq$ 100.000 dòng, không có \code{LIMIT}, không tổng hợp & Nút thêm \code{LIMIT 1000} \\ \hline
+Chọn ít cột hơn & \code{SELECT *} trên bảng nhiều hơn 15 cột & Lời khuyên \\ \hline
+Sắp xếp kết quả lớn & \code{ORDER BY} không có \code{LIMIT} trên bảng lớn & Lời khuyên \\ \hline
+Kí tự đại diện ở đầu & \code{LIKE '\%\dots'} & Lời khuyên \\ \hline
+\code{DISTINCT} mọi cột & \code{SELECT DISTINCT *} & Lời khuyên \\ \hline
+Có thể là nối chéo & Mệnh đề \code{FROM} liệt kê bảng bằng dấu phẩy, không có \code{WHERE} & Cảnh báo \\ \hline
+\end{tabular}
+\label{tab:tips}
+\end{table}
 
 \section{Thiết kế giao diện}
 

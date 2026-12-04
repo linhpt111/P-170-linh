@@ -140,10 +140,48 @@ def _check_public(url: str) -> None:
 Với PostgreSQL, mỗi khi một kết nối mới được mở, máy chủ hỏi PostgreSQL xem tài khoản có quyền tạo đối tượng hay quyền
 \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{TRUNCATE} trên bảng nào không (qua \code{has\_table\_privilege} và các
 hàm tương tự); nếu có, kết nối bị từ chối. Phiên còn được đặt \code{default\_transaction\_read\_only = on} và
-\code{statement\_timeout = 60000} làm lớp bảo vệ thứ hai và thứ ba. Proxy mô hình mở kết nối tới nhà cung cấp với
-\code{stream: true}, kiểm tra mã trạng thái \textit{trước} khi trả lời để khoá sai được báo bằng mã lỗi rõ ràng, rồi đọc
-từng dòng \code{data:} của nhà cung cấp, lấy \code{delta.content} và gửi lại cho trình duyệt dưới dạng sự kiện
-\code{\{"delta": \dots\}}.
+\code{statement\_timeout = 60000} làm lớp bảo vệ thứ hai và thứ ba.
+
+Mọi nhà cung cấp mô hình dịch vụ đều có giao diện tương thích chat-completions của OpenAI, nên một hàm chuyển tiếp duy
+nhất phục vụ tất cả (Mã nguồn~\ref{lst:relay}). Máy chủ mở kết nối tới nhà cung cấp với \code{stream: true} và kiểm tra mã
+trạng thái \textit{trước} khi trả lời, để khoá sai hay mô hình không tồn tại được báo bằng mã lỗi HTTP rõ ràng; sau đó
+mỗi dòng \code{data:} của nhà cung cấp được đọc, lấy phần \code{delta.content} và gửi lại cho trình duyệt dưới dạng một
+sự kiện gọn hơn. Khoá API được lấy từ yêu cầu của trình duyệt trước, rồi mới tới khoá trong cấu hình máy chủ.
+
+\begin{codelisting}[htbp]{Chuyển tiếp câu trả lời của mô hình theo từng phần (\code{src/api/ai\_routes.py})}
+\begin{lstlisting}[language=Python]
+upstream = await client.send(client.build_request("POST", url, headers=headers,
+                                                  json=payload), stream=True)
+if upstream.status_code >= 400:
+    body = await upstream.aread()
+    status = 401 if upstream.status_code == 401 else 400
+    raise HTTPException(status_code=status, detail=_upstream_error(upstream.status_code, body))
+
+async def relay():
+    try:
+        async for line in upstream.aiter_lines():
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            chunk = json.loads(data)
+            if chunk.get("error"):                    # the model failed mid-answer
+                yield _event({"error": str(chunk["error"].get("message", chunk["error"]))})
+                return
+            for choice in chunk.get("choices") or []:
+                piece = (choice.get("delta") or {}).get("content")
+                if piece:
+                    yield _event({"delta": piece})
+        yield _event({"done": True})
+    finally:
+        await upstream.aclose()
+        await client.aclose()
+
+return StreamingResponse(relay(), media_type="text/event-stream")
+\end{lstlisting}
+\label{lst:relay}
+\end{codelisting}
 
 \section{Cài đặt trợ lý và sổ tay}
 
@@ -189,17 +227,55 @@ for (const [position, block] of sqlBlocks(reply).slice(0, MAX_QUERIES).entries()
 \end{codelisting}
 
 Sổ tay nạp Pyodide từ CDN cùng pandas, numpy, matplotlib và định nghĩa các hàm Python \code{sql()}, \code{load\_table()},
-\code{save\_table()}, \code{tables()}, \code{display()}. Ba hàm đầu gọi hàm JavaScript trong Worker qua mô-đun \code{js}
-của Pyodide; hàm này gửi yêu cầu RPC có mã \code{rid} tới trang và trả về một \code{Promise} được giải quyết khi trang trả
-lời. Kết quả mỗi ô hiển thị dạng HTML nếu đối tượng có \code{\_repr\_html\_} (như DataFrame), ảnh PNG nếu là hình
+\code{save\_table()}, \code{tables()}, \code{display()} (Mã nguồn~\ref{lst:worker}). Ba hàm đầu gọi hàm JavaScript trong
+Worker qua mô-đun \code{js} của Pyodide; hàm này gửi yêu cầu RPC có mã \code{rid} tới trang và trả về một \code{Promise}
+được giải quyết khi trang trả lời. Vì trình xử lí thông điệp của Worker là hàm bất đồng bộ, câu trả lời RPC vẫn được nhận
+trong khi một ô đang chờ \code{await sql(...)}.
+
+\begin{codelisting}[htbp]{Các hàm cầu nối Python trong Web Worker (\code{frontend/src/notebook/pyodide.worker.js})}
+\begin{lstlisting}[language=Python]
+async def sql(query, limit=100000):
+    """Run SQL against the workspace and return the result as a DataFrame."""
+    data = json.loads(await js.wbQuery(query, limit))
+    frame = pd.DataFrame(data["rows"], columns=[c["name"] for c in data["columns"]])
+    for column in data["columns"]:
+        if column["kind"] == "date":
+            frame[column["name"]] = pd.to_datetime(frame[column["name"]], errors="coerce")
+    return frame
+
+async def load_table(name):
+    """Load a whole workspace table as a DataFrame."""
+    return pd.read_csv(io.StringIO(await js.wbTableCsv(name)))
+
+async def save_table(frame, name):
+    """Save a DataFrame to the workspace as a new table."""
+    buffer = io.StringIO()
+    frame.to_csv(buffer, index=False)
+    return await js.wbSaveTable(buffer.getvalue(), name)
+\end{lstlisting}
+\label{lst:worker}
+\end{codelisting}
+
+Kết quả mỗi ô hiển thị dạng HTML nếu đối tượng có \code{\_repr\_html\_} (như DataFrame), ảnh PNG nếu là hình
 matplotlib, còn lại là văn bản. Để bổ sung tiếng Việt cho hơn 400 chuỗi rải trong khoảng 20 thành phần, đồ án viết một
 chương trình chuyển mã dùng bộ phân tích cú pháp Babel, tự bọc các chuỗi hiển thị bằng \code{t(\dots)}.
 
 \section{Giao diện hệ thống}
 
-Các ảnh được chụp tự động bằng Playwright ở độ phân giải $1440 \times 900$ với các bộ dữ liệu mẫu đi kèm. Sau khi nhập, bảng
-mở ngay trong khung Preview (Hình~\ref{fig:ui-preview-stats}); nút biểu đồ ở thanh trên bật thống kê đầu cột, gồm biểu đồ
-phân bố nhỏ, số giá trị phân biệt và trung bình.
+Các ảnh được chụp tự động bằng Playwright ở độ phân giải $1440 \times 900$ với các bộ dữ liệu mẫu đi kèm. Khi chưa có
+bảng nào, màn hình khởi đầu (Hình~\ref{fig:ui-empty}) đưa ra ba lối vào: nhập tệp (nhận cả kéo thả), nhập cả một thư mục,
+và mở hộp thoại nguồn từ xa; dòng chữ dưới tiêu đề nhắc rằng dữ liệu ở lại trong trình duyệt. Bên dưới là các bộ dữ liệu
+mẫu nhập được bằng một lần bấm, và nút ``Take a tour'' mở lại phần giới thiệu.
+
+\begin{figure}[htbp]{Màn hình khởi đầu khi chưa có bảng nào}
+\centering
+\includegraphics[width=\linewidth]{figures/empty.png}
+\label{fig:ui-empty}
+\end{figure}
+
+Sau khi nhập, bảng mở ngay trong khung Preview (Hình~\ref{fig:ui-preview-stats}). Mỗi đầu cột có biểu tượng kiểu, tên cột
+và nút sắp xếp; nút biểu đồ ở thanh trên bật thống kê đầu cột, gồm biểu đồ phân bố nhỏ, số giá trị phân biệt và trung
+bình. Thanh dưới cùng chọn cỡ trang và chuyển trang.
 
 \begin{figure}[htbp]{Khung Preview của bảng 5.000 đơn hàng, đã bật thống kê đầu cột}
 \centering
@@ -215,6 +291,15 @@ liệt kê chúng.
 \centering
 \includegraphics[width=\linewidth]{figures/inspector.png}
 \label{fig:ui-inspector}
+\end{figure}
+
+Nút chia đôi ở thanh trên (Hình~\ref{fig:ui-split}) đặt bảng đang chọn ở bên trái và một bảng khác ở bên phải, mỗi bên có
+phân trang, sắp xếp và tìm kiếm riêng, tiện cho việc đối chiếu hai bảng.
+
+\begin{figure}[htbp]{Chế độ chia đôi: hai bảng cạnh nhau}
+\centering
+\includegraphics[width=\linewidth]{figures/split.png}
+\label{fig:ui-split}
 \end{figure}
 
 Khung SQL (Hình~\ref{fig:ui-sql-chart}) gồm trình duyệt lược đồ bên trái, trình soạn có tô màu và tự hoàn thành, và kết
@@ -237,14 +322,22 @@ giữa hiển thị từng câu lệnh SQL kèm bảng kết quả. Vì môi tr�
 \end{figure}
 
 Khung Notebook (Hình~\ref{fig:ui-notebook}) chạy Python 0.29.5 trong trình duyệt; ô mã gọi \code{await sql(...)} và
-DataFrame kết quả hiện ngay dưới ô, bảng phụ bên cạnh là lịch sử các lần chạy. Ngoài ra, giao diện còn có chế độ chia đôi
-xem hai bảng cạnh nhau, hộp thoại nhập từ các nguồn từ xa, trang cài đặt và bố cục cho điện thoại, nơi thanh bên tự thu
-gọn để nhường chỗ cho dữ liệu.
+DataFrame kết quả hiện ngay dưới ô, bảng phụ bên cạnh là lịch sử các lần chạy.
 
 \begin{figure}[htbp]{Sổ tay Python chạy trong trình duyệt, với lịch sử chạy}
 \centering
 \includegraphics[width=\linewidth]{figures/notebook.png}
 \label{fig:ui-notebook}
+\end{figure}
+
+Trang cài đặt gồm trợ lý AI (nhà cung cấp, mô hình, khoá API; với WebLLM có danh sách mô hình kèm dung lượng, trạng thái
+WebGPU và nút tải trước), giao diện (ngôn ngữ, màu nhấn, cỡ trang), danh sách kết nối PostgreSQL và địa chỉ máy chủ.
+Hình~\ref{fig:ui-mobile} là giao diện trên điện thoại, nơi thanh bên tự thu gọn để nhường chỗ cho dữ liệu.
+
+\begin{figure}[htbp]{Giao diện trên màn hình điện thoại (rộng 390 điểm ảnh)}
+\centering
+\includegraphics[height=0.42\textheight]{figures/mobile.png}
+\label{fig:ui-mobile}
 \end{figure}
 
 \section{Triển khai}

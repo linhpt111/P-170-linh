@@ -183,23 +183,66 @@ Môi trường đánh giá không có GPU hỗ trợ WebGPU, không cài Ollama 
 lệ trả lời đúng của mô hình; con số như vậy chỉ có ý nghĩa khi đo trên một mô hình cụ thể với một bộ câu hỏi có đáp án.
 Phần này đánh giá những gì không phụ thuộc vào mô hình. Về \textbf{tính đúng của đường đi}, các kịch bản 10, 12, 13 cho
 thấy câu trả lời được ghép đúng khi truyền dần, SQL được chạy và kết quả hiện dưới câu trả lời, truy vấn lỗi được sửa một
-lần cho kết quả đúng ($82{,}5$ là trung bình của 70, 80, 85, 95), câu lệnh ghi bị chặn. Về \textbf{kích thước lời nhắc},
-vì chỉ chứa lược đồ nên lời nhắc tăng theo số cột chứ không theo số dòng: khoảng 1.540 kí tự ($\approx$ 385 token) với bảng
-5.000 dòng, 12 cột, và 2.473 kí tự ($\approx$ 620 token) với ba bảng mẫu cùng lúc, trong khi riêng tệp CSV của bảng 5.000
-dòng đã dài khoảng 84 nghìn token. Lời nhắc vì vậy chỉ chiếm khoảng 15\% cửa sổ ngữ cảnh 4.096 token mà WebLLM cấu hình cho
-các mô hình nhỏ: nguyên tắc chỉ gửi lược đồ vừa bảo vệ riêng tư, vừa là điều kiện để mô hình mở trong trình duyệt dùng
-được. Theo cấu hình WebLLM, mô hình mặc định Qwen2.5-Coder 1.5B~\cite{hui2024} cần khoảng 1,6 GB bộ nhớ GPU, vừa với GPU
+lần cho kết quả đúng ($82{,}5$ là trung bình của 70, 80, 85, 95), câu lệnh ghi bị chặn.
+
+Về \textbf{kích thước lời nhắc}, vì chỉ chứa lược đồ nên lời nhắc tăng theo số cột chứ không theo số dòng.
+Bảng~\ref{tab:prompt-size} đo độ dài lời nhắc hệ thống trên ba bộ dữ liệu mẫu, với số token ước lượng theo quy tắc khoảng
+4 kí tự mỗi token. Để so sánh, riêng tệp CSV của bảng 5.000 dòng đã dài khoảng 84 nghìn token, gấp hơn hai mươi lần cửa sổ
+ngữ cảnh 4.096 token mà WebLLM cấu hình cho các mô hình nhỏ; còn lời nhắc với cả ba bảng chỉ chiếm khoảng 15\% cửa sổ.
+Nguyên tắc chỉ gửi lược đồ vì vậy vừa bảo vệ riêng tư, vừa là điều kiện để mô hình mở trong trình duyệt dùng được.
+
+\begin{table}[htbp]{Kích thước lời nhắc hệ thống của trợ lý}
+\centering
+\small
+\begin{tabular}{|L{5.6cm}|R{1.6cm}|R{1.4cm}|R{2.4cm}|R{2.4cm}|}
+\hline
+\textbf{Bảng trong ngữ cảnh} & \textbf{Dòng} & \textbf{Cột} & \textbf{Kí tự} & \textbf{$\approx$ Token} \\ \hline
+Chỉ phần quy tắc (chưa có bảng) & -- & -- & 1.278 & 320 \\ \hline
+Đơn hàng thương mại điện tử & 5.000 & 12 & 1.540 & 385 \\ \hline
+Kết quả học tập của học sinh & 1.000 & 12 & 1.590 & 400 \\ \hline
+Giấc ngủ và điểm của sinh viên & 634 & 22 & 1.809 & 450 \\ \hline
+Cả ba bảng cùng lúc & 6.634 & 46 & 2.473 & 620 \\ \hline
+\end{tabular}
+\label{tab:prompt-size}
+\end{table} Theo cấu hình WebLLM, mô hình mặc định Qwen2.5-Coder 1.5B~\cite{hui2024} cần khoảng 1,6 GB bộ nhớ GPU, vừa với GPU
 tích hợp của máy tính xách tay; bản 7B cần khoảng 5,1 GB. Khi có môi trường phù hợp, độ chính xác nên được đo theo độ
 chính xác thực thi như Spider và BIRD~\cite{yu2018,li2023bird}; mô hình giả trong kiểm thử có thể thay bằng mô hình thật
 mà không cần sửa giao diện.
 
 \section{Đánh giá mức độ đáp ứng yêu cầu}
 
-Trong 19 yêu cầu chức năng, 11 yêu cầu được kiểm chứng tự động hoàn toàn; 4 yêu cầu được kiểm chứng tự động ở phần chính
-và thủ công ở phần còn lại (FR01 với tệp nén và thư mục, FR07 với các thao tác làm sạch khác, FR10 với lưu ảnh, FR15 với
-kéo thả); FR12 (sổ tay) được kiểm chứng thủ công (Hình~\ref{fig:ui-notebook}); 3 yêu cầu mới kiểm chứng một phần: FR02
-(MotherDuck cần mã truy cập), FR03 (chưa thử với PostgreSQL thật) và FR14 (chưa thử WebLLM, Ollama thật). Về yêu cầu phi
-chức năng, NFR01--NFR04 đạt; NFR05 đạt theo thiết kế (mọi phần tính toán chạy trong Web Worker) nhưng chưa đo độ trễ giao
+Bảng~\ref{tab:fr-coverage} đối chiếu từng yêu cầu chức năng với bằng chứng kiểm chứng: 11 yêu cầu được kiểm chứng tự động
+hoàn toàn, 4 yêu cầu tự động ở phần chính và thủ công ở phần còn lại, FR12 (sổ tay) được kiểm chứng thủ công, và 3 yêu cầu
+mới kiểm chứng một phần vì cần dịch vụ hoặc phần cứng không có trong môi trường đánh giá.
+
+\begin{table}[htbp]{Đối chiếu yêu cầu chức năng với kiểm thử}
+\centering
+\small
+\begin{tabular}{|C{1.1cm}|L{8.4cm}|L{5.0cm}|}
+\hline
+\textbf{Mã} & \textbf{Bằng chứng} & \textbf{Mức kiểm chứng} \\ \hline
+FR01 & Động cơ 2, 4 (CSV, Parquet, JSON, Excel); kiểm thử máy chủ thật & Tự động; tệp nén, thư mục: thủ công \\ \hline
+FR02 & Đầu-cuối 6; máy chủ: tải tệp từ xa (3 ca) & Tự động; MotherDuck: chưa kiểm chứng \\ \hline
+FR03 & Máy chủ: truy vấn, trích xuất với nguồn giả lập & Một phần: chưa thử PostgreSQL thật \\ \hline
+FR04, FR06 & Đầu-cuối 4 & Tự động \\ \hline
+FR05 & Động cơ 2; đầu-cuối 9, 11 & Tự động \\ \hline
+FR07 & Đầu-cuối 5 (đổi tên, xoá cột) & Tự động; thao tác khác: thủ công \\ \hline
+FR08 & Động cơ 5; đầu-cuối 4; phép đo hiệu năng & Tự động \\ \hline
+FR09 & Động cơ 1, 3, 7; đầu-cuối 8 & Tự động \\ \hline
+FR10 & Đầu-cuối 8 (biểu đồ tròn) & Tự động; lưu ảnh: thủ công \\ \hline
+FR11 & Động cơ 3 & Tự động \\ \hline
+FR12 & Sổ tay chạy Pyodide, lịch sử chạy (Hình~\ref{fig:ui-notebook}) & Thủ công \\ \hline
+FR13 & Đầu-cuối 10, 12, 13 & Tự động (mô hình giả) \\ \hline
+FR14 & Máy chủ: chuyển tiếp mô hình (5 ca) & Mô hình dịch vụ: tự động; WebLLM, Ollama: chưa \\ \hline
+FR15 & Động cơ 6; đầu-cuối 3 & Tự động; kéo thả: thủ công \\ \hline
+FR16 & Động cơ 4; đầu-cuối 5 & Tự động \\ \hline
+FR17 & Máy chủ: kết nối (6 ca); đầu-cuối 14, 15 & Tự động \\ \hline
+FR18, FR19 & Đầu-cuối 14; đầu-cuối 2 & Tự động \\ \hline
+\end{tabular}
+\label{tab:fr-coverage}
+\end{table}
+
+Về yêu cầu phi chức năng, NFR01--NFR04 đạt; NFR05 đạt theo thiết kế (mọi phần tính toán chạy trong Web Worker) nhưng chưa đo độ trễ giao
 diện; NFR06, NFR09, NFR10 được kiểm chứng tự động; NFR07, NFR08 mới kiểm chứng một phần; NFR11--NFR14 được kiểm chứng bởi
 các kịch bản đầu-cuối và kịch bản đo tràn ngang; NFR15 đạt; NFR16 thể hiện ngay trong phép đo hiệu năng vốn chạy không có
 máy chủ; NFR17 mới kiểm chứng với mô hình dịch vụ.
