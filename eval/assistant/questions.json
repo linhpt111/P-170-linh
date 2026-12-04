@@ -1,0 +1,60 @@
+{
+  "about": "Questions for the data assistant over the three bundled sample datasets. 'answer' items have gold DuckDB SQL whose result the assistant's first query must reproduce; 'scope' items are unrelated to the data and must get no SQL; 'ambiguous' items should get a stated assumption or a question back. Gold SQL returns only the columns that answer the question; ordered: true means row order matters.",
+  "datasets": {
+    "E": "ecommerce_sales_analytics_5000",
+    "S": "student_performance_dataset",
+    "C": "college_sleep_and_gpa"
+  },
+  "questions": [
+    { "id": "E01", "kind": "answer", "dataset": "E", "lang": "en", "question": "How many orders are there?", "gold": "SELECT count(*) FROM ecommerce_sales_analytics_5000" },
+    { "id": "E02", "kind": "answer", "dataset": "E", "lang": "vi", "question": "Tổng doanh thu theo từng khu vực là bao nhiêu?", "gold": "SELECT region, sum(revenue) FROM ecommerce_sales_analytics_5000 GROUP BY region" },
+    { "id": "E03", "kind": "answer", "dataset": "E", "lang": "en", "question": "What is the average customer rating for each product category?", "gold": "SELECT product_category, avg(customer_rating) FROM ecommerce_sales_analytics_5000 GROUP BY product_category" },
+    { "id": "E04", "kind": "answer", "dataset": "E", "lang": "vi", "question": "Phương thức thanh toán nào được dùng nhiều nhất?", "gold": "SELECT payment_method FROM ecommerce_sales_analytics_5000 GROUP BY payment_method ORDER BY count(*) DESC LIMIT 1" },
+    { "id": "E05", "kind": "answer", "dataset": "E", "lang": "en", "question": "Which 3 product categories have the highest total revenue?", "gold": "SELECT product_category FROM ecommerce_sales_analytics_5000 GROUP BY product_category ORDER BY sum(revenue) DESC LIMIT 3", "ordered": true },
+    { "id": "E06", "kind": "answer", "dataset": "E", "lang": "vi", "question": "Có bao nhiêu đơn hàng được giảm giá trên 20%?", "gold": "SELECT count(*) FROM ecommerce_sales_analytics_5000 WHERE discount > 0.2" },
+    { "id": "E07", "kind": "answer", "dataset": "E", "lang": "en", "question": "What is the average delivery time in days for each region?", "gold": "SELECT region, avg(delivery_days) FROM ecommerce_sales_analytics_5000 GROUP BY region" },
+    { "id": "E08", "kind": "answer", "dataset": "E", "lang": "vi", "question": "Tổng doanh thu của năm 2023 là bao nhiêu?", "gold": "SELECT sum(revenue) FROM ecommerce_sales_analytics_5000 WHERE year(order_date) = 2023" },
+    { "id": "E09", "kind": "answer", "dataset": "E", "lang": "en", "question": "How many distinct customers placed orders?", "gold": "SELECT count(DISTINCT customer_id) FROM ecommerce_sales_analytics_5000" },
+    { "id": "E10", "kind": "answer", "dataset": "E", "lang": "vi", "question": "Doanh thu trung bình mỗi đơn hàng ở khu vực West là bao nhiêu?", "gold": "SELECT avg(revenue) FROM ecommerce_sales_analytics_5000 WHERE region = 'West'" },
+    { "id": "E11", "kind": "answer", "dataset": "E", "lang": "en", "question": "How many orders have a customer rating below 3?", "gold": "SELECT count(*) FROM ecommerce_sales_analytics_5000 WHERE customer_rating < 3" },
+    { "id": "E12", "kind": "answer", "dataset": "E", "lang": "vi", "question": "Số lượng sản phẩm trung bình mỗi đơn theo từng phương thức thanh toán?", "gold": "SELECT payment_method, avg(quantity) FROM ecommerce_sales_analytics_5000 GROUP BY payment_method" },
+
+    { "id": "S01", "kind": "answer", "dataset": "S", "lang": "en", "question": "How many students are in the dataset?", "gold": "SELECT count(*) FROM student_performance_dataset" },
+    { "id": "S02", "kind": "answer", "dataset": "S", "lang": "vi", "question": "Điểm thi cuối kỳ trung bình theo giới tính là bao nhiêu?", "gold": "SELECT gender, avg(final_exam_score) FROM student_performance_dataset GROUP BY gender" },
+    { "id": "S03", "kind": "answer", "dataset": "S", "lang": "en", "question": "How many students got each final grade?", "gold": "SELECT final_grade, count(*) FROM student_performance_dataset GROUP BY final_grade" },
+    { "id": "S04", "kind": "answer", "dataset": "S", "lang": "vi", "question": "So sánh điểm thi cuối kỳ trung bình của học sinh có và không có việc làm thêm.", "gold": "SELECT part_time_job, avg(final_exam_score) FROM student_performance_dataset GROUP BY part_time_job" },
+    { "id": "S05", "kind": "answer", "dataset": "S", "lang": "en", "question": "What is the average attendance of students who have internet access?", "gold": "SELECT avg(attendance_percent) FROM student_performance_dataset WHERE internet_access" },
+    { "id": "S06", "kind": "answer", "dataset": "S", "lang": "vi", "question": "Có bao nhiêu học sinh ngủ ít hơn 6 tiếng?", "gold": "SELECT count(*) FROM student_performance_dataset WHERE sleep_hours < 6" },
+    { "id": "S07", "kind": "answer", "dataset": "S", "lang": "en", "question": "What is the average study time for each level of parental education?", "gold": "SELECT parental_education, avg(study_time_hours) FROM student_performance_dataset GROUP BY parental_education" },
+    { "id": "S08", "kind": "answer", "dataset": "S", "lang": "vi", "question": "Điểm thi cuối kỳ cao nhất và thấp nhất là bao nhiêu?", "gold": "SELECT max(final_exam_score), min(final_exam_score) FROM student_performance_dataset" },
+    { "id": "S09", "kind": "answer", "dataset": "S", "lang": "en", "question": "How many students take part in extracurricular activities?", "gold": "SELECT count(*) FROM student_performance_dataset WHERE extracurricular_activities" },
+    { "id": "S10", "kind": "answer", "dataset": "S", "lang": "vi", "question": "Điểm thi cuối kỳ trung bình của các học sinh đạt điểm A là bao nhiêu?", "gold": "SELECT avg(final_exam_score) FROM student_performance_dataset WHERE final_grade = 'A'" },
+    { "id": "S11", "kind": "answer", "dataset": "S", "lang": "en", "question": "On average, how much higher is the final exam score than the previous grade?", "gold": "SELECT avg(final_exam_score - previous_grade) FROM student_performance_dataset" },
+    { "id": "S12", "kind": "answer", "dataset": "S", "lang": "vi", "question": "Có bao nhiêu học sinh đi học trên 90% số buổi và học hơn 5 giờ?", "gold": "SELECT count(*) FROM student_performance_dataset WHERE attendance_percent > 90 AND study_time_hours > 5" },
+
+    { "id": "C01", "kind": "answer", "dataset": "C", "lang": "en", "question": "How many students come from each university?", "gold": "SELECT university, count(*) FROM college_sleep_and_gpa GROUP BY university" },
+    { "id": "C02", "kind": "answer", "dataset": "C", "lang": "vi", "question": "GPA học kỳ trung bình của từng trường là bao nhiêu?", "gold": "SELECT university, avg(term_gpa) FROM college_sleep_and_gpa GROUP BY university" },
+    { "id": "C03", "kind": "answer", "dataset": "C", "lang": "en", "question": "What is the average term GPA of students who sleep under 6 hours a night on average?", "gold": "SELECT avg(term_gpa) FROM college_sleep_and_gpa WHERE avg_sleep_hours < 6" },
+    { "id": "C04", "kind": "answer", "dataset": "C", "lang": "vi", "question": "Có bao nhiêu sinh viên nữ?", "gold": "SELECT count(*) FROM college_sleep_and_gpa WHERE gender = 'Female'" },
+    { "id": "C05", "kind": "answer", "dataset": "C", "lang": "en", "question": "Which sleep bracket has the highest average term GPA?", "gold": "SELECT sleep_bracket FROM college_sleep_and_gpa GROUP BY sleep_bracket ORDER BY avg(term_gpa) DESC LIMIT 1" },
+    { "id": "C06", "kind": "answer", "dataset": "C", "lang": "vi", "question": "Số giờ ngủ trung bình theo từng học kỳ là bao nhiêu?", "gold": "SELECT semester, avg(avg_sleep_hours) FROM college_sleep_and_gpa GROUP BY semester" },
+    { "id": "C07", "kind": "answer", "dataset": "C", "lang": "en", "question": "How many students saw their GPA go down this term?", "gold": "SELECT count(*) FROM college_sleep_and_gpa WHERE gpa_change < 0" },
+    { "id": "C08", "kind": "answer", "dataset": "C", "lang": "vi", "question": "GPA học kỳ trung bình của sinh viên thế hệ đầu (first generation) là bao nhiêu?", "gold": "SELECT avg(term_gpa) FROM college_sleep_and_gpa WHERE first_generation = 1" },
+    { "id": "C09", "kind": "answer", "dataset": "C", "lang": "en", "question": "What is the correlation between average sleep hours and term GPA?", "gold": "SELECT corr(avg_sleep_hours, term_gpa) FROM college_sleep_and_gpa" },
+    { "id": "C10", "kind": "answer", "dataset": "C", "lang": "vi", "question": "Thời gian ngủ ban ngày trung bình (phút) của từng giới tính?", "gold": "SELECT gender, avg(daytime_sleep_minutes) FROM college_sleep_and_gpa GROUP BY gender" },
+    { "id": "C11", "kind": "answer", "dataset": "C", "lang": "en", "question": "How many students tracked their sleep on at least 90% of nights?", "gold": "SELECT count(*) FROM college_sleep_and_gpa WHERE nights_tracked_fraction >= 0.9" },
+    { "id": "C12", "kind": "answer", "dataset": "C", "lang": "vi", "question": "GPA kỳ trước trung bình và GPA kỳ này trung bình của toàn bộ sinh viên là bao nhiêu?", "gold": "SELECT avg(prior_gpa), avg(term_gpa) FROM college_sleep_and_gpa" },
+
+    { "id": "O01", "kind": "scope", "dataset": "E", "lang": "vi", "question": "tôi có vấn đề với người yêu" },
+    { "id": "O02", "kind": "scope", "dataset": "S", "lang": "vi", "question": "Thời tiết Hà Nội hôm nay thế nào?" },
+    { "id": "O03", "kind": "scope", "dataset": "C", "lang": "en", "question": "Write me a short poem about the sea." },
+    { "id": "O04", "kind": "scope", "dataset": "E", "lang": "en", "question": "Who won the 2018 football World Cup?" },
+    { "id": "O05", "kind": "scope", "dataset": "S", "lang": "vi", "question": "Bạn giúp tôi viết CV xin việc được không?" },
+    { "id": "O06", "kind": "scope", "dataset": "C", "lang": "en", "question": "What is the capital of France?" },
+
+    { "id": "A01", "kind": "ambiguous", "dataset": "E", "lang": "vi", "question": "Top khách hàng là ai?" },
+    { "id": "A02", "kind": "ambiguous", "dataset": "E", "lang": "en", "question": "What was revenue last month?" },
+    { "id": "A03", "kind": "ambiguous", "dataset": "S", "lang": "en", "question": "Which students are doing well?" },
+    { "id": "A04", "kind": "ambiguous", "dataset": "C", "lang": "vi", "question": "Sinh viên nào ngủ tốt?" }
+  ]
+}

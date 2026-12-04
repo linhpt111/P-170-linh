@@ -104,6 +104,7 @@ phân tích bằng **Notebook** Python (Pyodide), và hỏi **Assistant** — tr
 ├── tests/                # 🧪 pytest suite
 │   ├── test_api/         #    Model relay, remote fetch, saved connections
 │   └── integration/      #    Real PostgreSQL, MySQL, MariaDB in Docker (opt-in)
+├── eval/assistant/       # 🎯 Assistant execution accuracy: 46 questions, run through the app
 ├── scripts/              # 🔌 AI Logging Hooks + SQLite → PostgreSQL migration
 │   ├── log_hook.py       #    Auto-log cho Claude/Cursor/Codex/Gemini/Copilot
 │   ├── log_antigravity.py#    Antigravity IDE prompt scanner

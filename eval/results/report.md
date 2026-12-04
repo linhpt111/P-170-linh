@@ -8,8 +8,8 @@
 
 | Metric | Target | Actual | Status |
 |--------|--------|--------|--------|
-| Response accuracy | >80% | — | ⏳ |
-| Response latency | <3s | — | ⏳ |
+| Response accuracy | >80% | 97% with Qwen2.5-Coder 7B, 78% with 1.5B (execution accuracy, 36 questions; `eval/assistant/`) | ✅ 7B / ⚠️ 1.5B |
+| Response latency | <3s | median 1.6 s (1.5B), 10.1 s (7B), Ollama on a laptop CPU without GPU | ✅ 1.5B / ⚠️ 7B |
 | User satisfaction | >4/5 | — | ⏳ |
 | Test coverage | >60% | — | ⏳ |
 
