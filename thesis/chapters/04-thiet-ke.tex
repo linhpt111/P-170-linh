@@ -1,53 +1,36 @@
 \chapter{Thiết kế hệ thống}
 
-Chương này trình bày thiết kế của VDAgent theo trình tự từ tổng quát đến chi tiết: kiến trúc tổng thể, tổ chức
-mô-đun, thiết kế dữ liệu, thiết kế API của máy chủ cầu nối, thiết kế các luồng xử lí chính, thiết kế giao diện và cuối
-cùng là thiết kế an toàn.
-
 \section{Kiến trúc tổng thể}
+\label{sec:architecture}
 
-\subsection{Các thành phần}
-VDAgent gồm hai phần có vai trò rất khác nhau (Hình~\ref{fig:architecture}):
-
-\begin{itemize}
-\item \textbf{Ứng dụng trong trình duyệt} là nơi diễn ra gần như mọi việc. Giao diện là ứng dụng một trang viết bằng
-React, hiển thị cây thư mục, ba khung nhìn Preview, SQL, Notebook và khung trợ lý. Bên dưới là \textit{lớp dữ liệu}: một
-DuckDB-WASM chạy trong Web Worker riêng, lưu bền trong OPFS, chứa cả bảng của người dùng lẫn siêu dữ liệu của ứng dụng.
-Hai Web Worker khác chạy Python (Pyodide) cho sổ tay và mô hình ngôn ngữ mở (WebLLM) cho trợ lý.
-\item \textbf{Máy chủ cầu nối} là một ứng dụng FastAPI nhỏ, chỉ làm ba việc trình duyệt không tự làm được: tải tệp từ xa
-thay trình duyệt (\code{/remote}), đọc cơ sở dữ liệu PostgreSQL qua các kết nối đã lưu (\code{/connections}), và chuyển
-tiếp yêu cầu tới các mô hình ngôn ngữ dịch vụ (\code{/ai}). Máy chủ chỉ lưu danh sách kết nối, trong SQLite khi chạy cục
-bộ hoặc PostgreSQL khi triển khai; nó không lưu và không nhận bảng nào của người dùng.
-\end{itemize}
-
-Ngoài hai phần trên là các hệ thống bên ngoài: CDN phân phối Pyodide và trọng số mô hình mở (tải trực tiếp từ trình
-duyệt), Ollama trên máy người dùng (gọi trực tiếp từ trình duyệt), MotherDuck (gọi trực tiếp từ trình duyệt bằng thư
-viện của nó), các nguồn dữ liệu web, cơ sở dữ liệu PostgreSQL và các nhà cung cấp mô hình (gọi qua máy chủ cầu nối).
+VDAgent gồm hai phần có vai trò rất khác nhau (Hình~\ref{fig:architecture}). \textbf{Ứng dụng trong trình duyệt} là nơi
+diễn ra gần như mọi việc: giao diện React gồm cây thư mục, ba khung nhìn Preview, SQL, Notebook và khung trợ lý; bên dưới
+là \textit{lớp dữ liệu} với DuckDB-WASM chạy trong một Web Worker, lưu bền trong OPFS, chứa cả bảng của người dùng lẫn
+siêu dữ liệu của ứng dụng; hai Web Worker khác chạy Python (Pyodide) và mô hình mở (WebLLM). \textbf{Máy chủ cầu nối}
+là một ứng dụng FastAPI nhỏ chỉ làm ba việc: tải tệp từ xa (\code{/remote}), đọc PostgreSQL qua kết nối đã lưu
+(\code{/connections}) và chuyển tiếp yêu cầu tới mô hình dịch vụ (\code{/ai}). Máy chủ chỉ lưu danh sách kết nối và không
+nhận bảng nào của người dùng.
 
 \begin{figure}[htbp]{Kiến trúc tổng thể của VDAgent}
 \centering
 \begin{tikzpicture}[node distance=0.45cm and 0.4cm, every node/.append style={font=\footnotesize}]
-  % Trình duyệt (hàng trên): giao diện
   \node[box, minimum width=2.0cm] (tree) {Cây thư mục};
   \node[box, right=of tree, minimum width=2.0cm] (preview) {Preview\\+ Inspector};
   \node[box, right=of preview, minimum width=2.0cm] (sqlv) {SQL Editor};
   \node[box, right=of sqlv, minimum width=2.0cm] (nb) {Notebook};
   \node[box, right=of nb, minimum width=2.0cm] (asst) {Trợ lý};
-  % Lớp dữ liệu và các worker
   \node[box, below=0.6cm of preview, minimum width=4.4cm, xshift=1.2cm] (engine) {Lớp dữ liệu \code{engine/}\\nhập, truy vấn, thống kê, danh mục};
   \node[soft, below=0.6cm of engine, minimum width=4.4cm] (duck) {Web Worker DuckDB-WASM\\tệp \code{vdagent.duckdb} trong OPFS};
   \node[soft, below=0.6cm of nb, minimum width=2.0cm] (pyw) {Web Worker\\Pyodide};
   \node[soft, below=0.6cm of asst, minimum width=2.0cm] (llmw) {Web Worker\\WebLLM};
   \node[group, fit=(tree)(asst)(duck)(llmw), label={[font=\small\bfseries]above:Trình duyệt -- React SPA}] (browser) {};
 
-  % Máy chủ cầu nối
   \node[box, below=2.3cm of duck, minimum width=2.5cm, xshift=-2.6cm] (remote) {\code{/remote}\\tải từ xa, chống SSRF};
   \node[box, right=of remote, minimum width=2.5cm] (conn) {\code{/connections}\\PostgreSQL chỉ đọc};
   \node[box, right=of conn, minimum width=2.5cm] (ai) {\code{/ai}\\proxy mô hình};
   \node[soft, below=0.6cm of conn, minimum width=2.5cm] (state) {SQLite / PostgreSQL\\kết nối đã lưu};
   \node[group, fit=(remote)(ai)(state), label={[font=\small\bfseries]below:Máy chủ cầu nối FastAPI}] (server) {};
 
-  % Bên ngoài
   \node[soft, left=0.8cm of remote, minimum width=1.6cm] (web) {Web, S3,\\GCS, HF};
   \node[soft, right=0.8cm of ai, minimum width=1.6cm] (prov) {OpenAI, An-\\thropic, Groq\dots};
   \node[soft, right=0.8cm of llmw, minimum width=1.6cm] (cdn) {CDN, Ollama,\\MotherDuck};
@@ -69,41 +52,26 @@ viện của nó), các nguồn dữ liệu web, cơ sở dữ liệu PostgreSQL
 \label{fig:architecture}
 \end{figure}
 
-\subsection{Các quyết định kiến trúc}
-\textbf{Xử lí dữ liệu trong trình duyệt.} Đồ án chọn chạy DuckDB-WASM ngay trong trình duyệt~\cite{kohn2022} thay vì một
-DuckDB trên máy chủ, vì bốn lí do: (1) dữ liệu không rời khỏi máy người dùng, kể cả khi họ dùng một bản triển khai
-chung; (2) máy chủ không phải thực thi SQL hay Python tuỳ ý của người dùng, nên không cần cơ chế cô lập phức tạp; (3) chi
-phí tính toán nằm ở máy người dùng, máy chủ chỉ còn rất nhẹ; (4) ứng dụng vẫn chạy được khi không có máy chủ, chỉ thiếu
-các chức năng cần máy chủ. Đổi lại, kích thước dữ liệu bị giới hạn bởi bộ nhớ của trang (khoảng 4 GB với WebAssembly 32
-bit) và lần mở đầu tiên phải tải mô-đun WebAssembly của DuckDB.
+Các quyết định kiến trúc chính là:
 
-\textbf{Một cơ sở dữ liệu lưu bền cho mỗi trình duyệt.} Cơ sở dữ liệu là tệp \code{vdagent.duckdb} trong OPFS của nguồn
-gốc ứng dụng. Mọi bảng nằm chung một cơ sở dữ liệu nên có thể kết nối (\code{JOIN}) với nhau; dữ liệu của trình duyệt
-khác, hay của trang web khác, không thể truy cập được. Nếu OPFS không dùng được (trình duyệt cũ, hoặc một thẻ khác đang
-giữ tệp), ứng dụng tự chuyển sang cơ sở dữ liệu trong bộ nhớ và vẫn hoạt động, chỉ không lưu bền.
-
-\textbf{Siêu dữ liệu nằm cạnh dữ liệu.} Thay vì một kho riêng (như IndexedDB), thư mục, siêu dữ liệu bảng, truy vấn đã
-lưu, sổ tay và lịch sử được lưu thành tài liệu JSON trong một lược đồ riêng của cùng cơ sở dữ liệu DuckDB. Bảng và mô
-tả của nó vì vậy luôn được lưu, mất hay xoá cùng nhau.
-
-\textbf{DuckDB là nguồn sự thật về bảng.} Người dùng có thể tạo hoặc xoá bảng bằng SQL hay bằng sổ tay, nên siêu dữ liệu
-có thể lệch với thực tế. Thay vì cố đồng bộ ở mọi nơi, hệ thống \textit{đối soát} siêu dữ liệu với danh sách bảng thật
-của DuckDB mỗi khi liệt kê (Mục~4.3.3).
-
-\textbf{Máy chủ chỉ là cầu nối.} Máy chủ không có API nào nhận bảng hay tệp của người dùng. Tệp từ xa được máy chủ tải
-về rồi chuyển nguyên vẹn cho trình duyệt; dữ liệu PostgreSQL được đọc qua phiên chỉ đọc rồi chuyển cho trình duyệt;
-còn yêu cầu tới mô hình dịch vụ chỉ chứa lời nhắc mà trình duyệt đã dựng.
-
-\textbf{Trợ lý chạy trong trình duyệt.} Vòng lặp của trợ lý (dựng lời nhắc, gọi mô hình, chạy SQL, sửa lỗi) nằm hoàn
-toàn trong trình duyệt. Nhờ vậy SQL của trợ lý chạy trên đúng bản dữ liệu người dùng đang xem, và nhà cung cấp mô hình chỉ
-có thể là một tham số: mô hình trong trình duyệt, Ollama, hay dịch vụ qua máy chủ.
+\begin{itemize}
+\item \textbf{Xử lí dữ liệu trong trình duyệt}~\cite{kohn2022}: dữ liệu không rời máy kể cả khi dùng bản triển khai
+chung; máy chủ không phải thực thi SQL hay Python tuỳ ý; chi phí tính toán nằm ở máy người dùng; ứng dụng vẫn chạy khi
+không có máy chủ. Đổi lại, dữ liệu bị giới hạn bởi bộ nhớ của trang và lần mở đầu phải tải mô-đun DuckDB.
+\item \textbf{Siêu dữ liệu nằm cạnh dữ liệu}: thư mục, siêu dữ liệu bảng, truy vấn đã lưu, sổ tay và lịch sử được lưu
+thành tài liệu JSON trong cùng cơ sở dữ liệu DuckDB, nên bảng và mô tả của nó luôn được lưu hay xoá cùng nhau.
+\item \textbf{DuckDB là nguồn sự thật về bảng}: người dùng có thể tạo, xoá bảng bằng SQL hay sổ tay, nên hệ thống
+\textit{đối soát} siêu dữ liệu với danh sách bảng thật mỗi khi liệt kê.
+\item \textbf{Trợ lý chạy trong trình duyệt}: SQL của trợ lý chạy trên đúng bản dữ liệu người dùng đang xem, còn nhà cung
+cấp mô hình chỉ là một tham số.
+\end{itemize}
 
 \section{Tổ chức mô-đun}
 
-Mã nguồn phía trình duyệt được tách thành lớp dữ liệu, lớp dịch vụ và các thành phần giao diện (Bảng~\ref{tab:modules}).
-Lớp dữ liệu \code{engine/} không phụ thuộc React, nên có thể kiểm tra trực tiếp trong trình duyệt mà không cần giao diện.
-Lớp dịch vụ \code{services/dataApi.js} giữ nguyên tên và tham số của các hàm mà giao diện vẫn gọi, và quyết định hàm nào
-chạy trên DuckDB-WASM, hàm nào gọi máy chủ cầu nối.
+Bảng~\ref{tab:modules} liệt kê các mô-đun chính. Lớp dữ liệu \code{engine/} không phụ thuộc React nên được kiểm thử trực
+tiếp trong trình duyệt. Các thao tác làm thay đổi tập bảng (nhập, lưu kết quả thành bảng, đổi tên, xoá, đối soát) được
+\textit{tuần tự hoá} qua một hàng đợi: nếu một lần đối soát chạy xen vào giữa lúc một lần nhập vừa tạo bảng và lúc ghi
+siêu dữ liệu, bảng sẽ bị ghi nhận thêm một lần như thể được tạo bằng SQL; lỗi này đã thực sự xảy ra khi phát triển.
 
 \begin{table}[htbp]{Các mô-đun chính}
 \centering
@@ -111,54 +79,30 @@ chạy trên DuckDB-WASM, hàm nào gọi máy chủ cầu nối.
 \begin{tabular}{|L{4.6cm}|L{9.9cm}|}
 \hline
 \textbf{Mô-đun} & \textbf{Trách nhiệm} \\ \hline
-\multicolumn{2}{|l|}{\textit{Trình duyệt}} \\ \hline
-\code{engine/duckdb.js} & Khởi tạo DuckDB-WASM, mở cơ sở dữ liệu OPFS (dự phòng bộ nhớ), hai kết nối, chuyển kết quả Arrow sang JSON \\ \hline
-\code{engine/sqlScript.js} & Tách kịch bản thành câu lệnh, nhận diện câu lệnh đọc hay ghi \\ \hline
-\code{engine/catalog.js} & Lưu, đọc, xoá tài liệu JSON của ứng dụng trong lược đồ \code{\_\_vdagent} \\ \hline
-\code{engine/ingest.js}, \code{xlsx.js} & Đặt tên bảng an toàn; đọc CSV, JSON, Parquet với các cách đọc dự phòng; đọc tệp Excel \\ \hline
-\code{engine/stats.js} & Thống kê đầu cột và bảng Inspector: điểm sức khoẻ, vấn đề, SQL xem dòng lỗi \\ \hline
-\code{engine/workspace.js} & Cây dữ liệu, đối soát, nhập, xem trang, chạy SQL, lịch sử, truy vấn đã lưu, sổ tay, thư mục, xuất tệp \\ \hline
-\code{engine/motherduck.js} & Đọc bảng từ MotherDuck bằng thư viện của MotherDuck \\ \hline
-\code{services/dataApi.js}, \code{api.js} & Lớp dịch vụ cho giao diện; gọi máy chủ cho tải từ xa, PostgreSQL, mô hình \\ \hline
-\code{assistant/llm.js}, \code{agent.js} & Nhà cung cấp mô hình (WebLLM, Ollama, proxy) có streaming; vòng lặp của trợ lý \\ \hline
+\code{engine/duckdb.js} & Khởi tạo DuckDB-WASM, mở cơ sở dữ liệu OPFS (dự phòng bộ nhớ), chuyển kết quả Arrow sang JSON \\ \hline
+\code{engine/ingest.js}, \code{xlsx.js} & Đặt tên bảng an toàn; đọc CSV, JSON, Parquet với các cách đọc dự phòng; đọc, ghi Excel \\ \hline
+\code{engine/catalog.js}, \code{workspace.js} & Tài liệu siêu dữ liệu, đối soát, nhập, xem trang, chạy SQL, lịch sử, thư mục, xuất tệp \\ \hline
+\code{engine/stats.js}, \code{sql/tips.js} & Thống kê đầu cột, Inspector; gợi ý tối ưu truy vấn \\ \hline
+\code{assistant/llm.js}, \code{agent.js} & Nhà cung cấp mô hình có streaming; vòng lặp của trợ lý \\ \hline
 \code{notebook/kernel.js}, \code{pyodide.worker.js} & Kernel Python trong Web Worker và cầu nối RPC tới lớp dữ liệu \\ \hline
-\code{sql/tips.js} & Gợi ý tối ưu truy vấn \\ \hline
-\code{i18n/} & Hàm dịch \code{t()} và bảng tiếng Việt \\ \hline
-\multicolumn{2}{|l|}{\textit{Máy chủ cầu nối}} \\ \hline
-\code{src/api/remote\_routes.py} & \code{POST /remote/fetch}: tải tệp từ xa, trả byte cho trình duyệt \\ \hline
-\code{src/api/source\_routes.py} & Kết nối PostgreSQL: lưu, kiểm tra, lược đồ, truy vấn trực tiếp, trích CSV, xoá \\ \hline
-\code{src/api/ai\_routes.py} & Danh sách nhà cung cấp; chuyển tiếp hội thoại có streaming \\ \hline
-\code{src/sources/} & Chống SSRF khi tải từ xa; nguồn PostgreSQL chỉ đọc; các phương thức xác thực \\ \hline
-\code{src/storage/}, \code{services/secrets.py} & Lưu kết nối; mã hoá mật khẩu bằng Fernet \\ \hline
+\code{src/api/} (máy chủ) & \code{/remote/fetch}; kết nối PostgreSQL; danh sách nhà cung cấp và chuyển tiếp hội thoại \\ \hline
+\code{src/sources/}, \code{src/storage/} & Chống SSRF; nguồn PostgreSQL chỉ đọc; lưu kết nối, mã hoá mật khẩu bằng Fernet \\ \hline
 \end{tabular}
 \label{tab:modules}
 \end{table}
 
-Các thao tác làm thay đổi tập bảng (nhập, lưu kết quả thành bảng, đổi tên, xoá, đối soát) được \textit{tuần tự hoá} qua
-một hàng đợi trong \code{workspace.js}: mỗi thao tác chỉ bắt đầu khi thao tác trước kết thúc. Nếu không, một lần đối soát
-chạy xen vào giữa lúc một lần nhập vừa tạo bảng và lúc nó ghi siêu dữ liệu sẽ ghi nhận bảng đó thêm một lần nữa như thể
-bảng được tạo bằng SQL. Lỗi này đã thực sự xảy ra trong quá trình phát triển khi người dùng nhập dữ liệu ngay lúc ứng dụng
-vừa mở, và được kiểm thử đầu-cuối bao phủ (Chương~6).
-
 \section{Thiết kế dữ liệu}
 
-\subsection{Dữ liệu của người dùng trong DuckDB-WASM}
-Các bảng do người dùng nhập nằm trong lược đồ \code{main} của tệp \code{vdagent.duckdb} trong OPFS. DuckDB ghi thay đổi
-vào nhật kí ghi trước (tệp \code{.wal} đi kèm); ứng dụng chủ động gọi \code{CHECKPOINT} sau mỗi thao tác làm thay đổi bảng
-để dồn nhật kí vào tệp chính, nhờ đó đóng thẻ trình duyệt đột ngột cũng không làm mất dữ liệu đã nhập.
+Các bảng của người dùng nằm trong lược đồ \code{main} của tệp \code{vdagent.duckdb} trong OPFS; ứng dụng gọi
+\code{CHECKPOINT} sau mỗi thao tác làm thay đổi bảng để dồn nhật kí ghi trước vào tệp chính, nên đóng thẻ đột ngột cũng
+không mất dữ liệu. Tên bảng được sinh từ tên hiển thị: bỏ dấu tiếng Việt (``Dữ liệu bán hàng.csv'' thành
+\code{Du\_lieu\_ban\_hang}), thay kí tự không hợp lệ, thêm hậu tố nếu trùng, để người dùng viết SQL không cần ngoặc kép.
 
-Tên bảng trong DuckDB được sinh từ tên hiển thị: bỏ phần mở rộng, chuyển chữ tiếng Việt có dấu về không dấu (ví dụ
-``Dữ liệu bán hàng.csv'' thành \code{Du\_lieu\_ban\_hang}), thay kí tự không hợp lệ bằng dấu gạch dưới, thêm tiền tố
-\code{t\_} nếu bắt đầu bằng chữ số, giới hạn 60 kí tự và thêm hậu tố \code{\_2}, \code{\_3}\dots{} nếu trùng (so sánh
-không phân biệt hoa thường vì định danh DuckDB không phân biệt). Nhờ đó người dùng có thể viết SQL mà không cần đặt tên
-bảng trong dấu ngoặc kép. Các tên bắt đầu bằng \code{\_\_} được dành cho ứng dụng.
-
-\subsection{Siêu dữ liệu của ứng dụng}
-Siêu dữ liệu được lưu trong một bảng duy nhất \code{\_\_vdagent.docs(kind, id, body, updated\_at)} với khoá chính
-(\code{kind}, \code{id}); cột \code{body} chứa tài liệu JSON. Có năm loại tài liệu, quan hệ giữa chúng thể hiện trên
-Hình~\ref{fig:erd}. Các mục có thể nằm trong thư mục mang trường \code{folder\_id}; giá trị \code{null} nghĩa là thư mục
-mặc định. Danh sách kết nối PostgreSQL là dữ liệu duy nhất lưu trên máy chủ, vì mật khẩu đã mã hoá chỉ máy chủ giải mã
-được.
+Siêu dữ liệu nằm trong một bảng duy nhất \code{\_\_vdagent.docs(kind, id, body, updated\_at)}, cột \code{body} chứa tài
+liệu JSON thuộc một trong năm loại (Hình~\ref{fig:erd}). Danh sách kết nối PostgreSQL là dữ liệu duy nhất lưu trên máy
+chủ, vì mật khẩu đã mã hoá chỉ máy chủ giải mã được. Mỗi lần tải cây thư mục, hàm \code{syncDatasets} đối soát: bảng có
+trong DuckDB mà chưa có tài liệu được ghi nhận vào nhóm ``Temporary Tables''; tài liệu không còn bảng bị xoá; bảng đổi
+lược đồ hay số dòng được cập nhật; hai tài liệu trỏ cùng một bảng thì giữ tài liệu cũ hơn.
 
 \begin{figure}[htbp]{Các loại tài liệu siêu dữ liệu trong trình duyệt và bảng kết nối trên máy chủ}
 \centering
@@ -180,121 +124,33 @@ mặc định. Danh sách kết nối PostgreSQL là dữ liệu duy nhất lưu
 \label{fig:erd}
 \end{figure}
 
-Tài liệu \code{dataset} là trung tâm, lưu siêu dữ liệu của mỗi bảng: tên hiển thị, tên bảng thật trong DuckDB, loại
-nguồn (\code{file}, \code{url}, \code{s3}, \code{huggingface}, \code{motherduck}, \code{database}, \code{sql}\dots), mô
-tả nguồn, danh sách cột, số dòng, số cột và kích thước tệp gốc. Lịch sử truy vấn chỉ giữ 200 mục gần nhất.
-
-\subsection{Đối soát siêu dữ liệu với DuckDB}
-Mỗi lần giao diện tải cây thư mục, hàm \code{syncDatasets} so sánh danh sách bảng và khung nhìn thật trong lược đồ
-\code{main} (bỏ qua các tên có tiền tố \code{\_\_}) với các tài liệu \code{dataset}:
-
-\begin{enumerate}
-\item Bảng có trong DuckDB nhưng chưa có tài liệu: tạo tài liệu mới với \code{source\_type = sql} và đưa vào nhóm
-``Temporary Tables''. Đây là các bảng do người dùng tạo bằng \code{CREATE TABLE} hoặc bằng \code{save\_table} trong sổ tay.
-\item Tài liệu không còn bảng tương ứng: xoá tài liệu, vì bảng đã bị \code{DROP} bằng SQL.
-\item Bảng có ở cả hai nơi nhưng lược đồ hoặc số dòng đã đổi (ví dụ sau \code{ALTER TABLE}, \code{INSERT}): cập nhật
-danh sách cột và số dòng.
-\item Hai tài liệu cùng trỏ tới một bảng: giữ tài liệu cũ hơn, là tài liệu mang đúng nguồn gốc của bảng.
-\end{enumerate}
-
-Nhờ cơ chế này, mọi cách thay đổi dữ liệu đều được phản ánh nhất quán mà không cần mỗi đường đi phải tự cập nhật siêu
-dữ liệu.
-
-\section{Thiết kế API của máy chủ cầu nối}
-
-API tuân theo phong cách REST, trao đổi JSON, nằm dưới tiền tố \code{/api/v1}, chia thành ba nhóm; danh sách đầy đủ ở
-Phụ lục~A.
-
-\begin{itemize}
-\item \code{POST /remote/fetch} nhận mô tả nguồn (loại, địa chỉ, mã bộ dữ liệu HuggingFace\dots) và trả về chính tệp,
-kèm ba tiêu đề \code{X-File-Name}, \code{X-Source-Label}, \code{X-Source-Meta} cho biết tên tệp, nhãn và thông tin nguồn.
-Máy chủ xoá tệp tạm ngay sau khi gửi xong.
-\item Nhóm \code{/connections} quản lí kết nối PostgreSQL, thêm ba điểm cuối dùng kết nối: \code{/schema} trả về bảng và
-cột, \code{/query} chạy một câu lệnh chỉ đọc và trả về tối đa 10.000 dòng, \code{/extract} trả về một bảng hoặc kết quả
-truy vấn dưới dạng CSV truyền theo luồng để trình duyệt nạp vào DuckDB.
-\item Nhóm \code{/ai} gồm \code{GET /ai/providers} (nhà cung cấp nào máy chủ đã có khoá) và \code{POST /ai/chat}. Điểm
-cuối thứ hai trả về một dòng \textit{Server-Sent Events}: mỗi sự kiện \code{\{"delta": "\dots"\}} là một mẩu câu trả lời,
-sự kiện cuối là \code{\{"done": true\}}, hoặc \code{\{"error": "\dots"\}} nếu mô hình gặp lỗi giữa chừng.
-\end{itemize}
-
-Lỗi được trả về thống nhất dưới dạng \code{\{"detail": "..."\}} với mã trạng thái HTTP có ý nghĩa: 400 cho lỗi nghiệp vụ
-(địa chỉ bị chặn, câu lệnh lỗi, thiếu khoá API), 401 khi nhà cung cấp từ chối khoá, 403 khi tính năng bị tắt trên máy
-chủ, 404 khi không tìm thấy và 422 khi tham số không hợp lệ theo mô hình Pydantic. Thông điệp lỗi được viết để người
-dùng hiểu và hành động được, ví dụ ``\textit{No API key for OpenAI. Add one in Settings → AI, or pick an open model
-(WebLLM or Ollama).}''
-
 \section{Thiết kế các luồng xử lí chính}
 
-\subsection{Luồng nhập tệp}
-Hình~\ref{fig:seq-import} là biểu đồ tuần tự của luồng nhập tệp. Điểm đáng chú ý là tệp không bị đọc hết vào bộ nhớ
-trước: trình duyệt đăng kí đối tượng \code{File} với DuckDB-WASM, và DuckDB đọc dần từng khối khi tạo bảng. Tên đăng kí
-tạm được gỡ ngay sau khi nhập xong dù thành công hay thất bại.
+\textbf{Nhập dữ liệu.} Tệp không bị đọc hết vào bộ nhớ trước: trình duyệt đăng kí đối tượng \code{File} với DuckDB-WASM,
+DuckDB đọc dần từng khối khi tạo bảng, nếu lỗi thì thử các cách đọc dự phòng, rồi ứng dụng ghi tài liệu \code{dataset} và
+gọi \code{CHECKPOINT}. Tệp Excel được một bộ đọc XLSX viết riêng (giải nén bằng \code{DecompressionStream}, đọc XML bằng
+\code{DOMParser}) chuyển thành CSV, mỗi trang tính một bảng. Nhập từ xa và từ PostgreSQL chỉ khác ở bước lấy tệp: trình
+duyệt gọi \code{/remote/fetch} hoặc \code{/connections/\{id\}/extract} của máy chủ cầu nối rồi đi tiếp như nhập tệp.
 
-\begin{figure}[htbp]{Biểu đồ tuần tự của luồng nhập tệp}
-\centering
-\begin{tikzpicture}[
-  life/.style={draw, fill=black!5, minimum width=2.4cm, minimum height=0.7cm, font=\footnotesize, align=center},
-  msg/.style={-{Stealth[length=2mm]}, font=\scriptsize},
-  ret/.style={-{Stealth[length=2mm]}, dashed, font=\scriptsize},
-]
-  \foreach \xx/\nn/\who in {0/b/Giao diện, 3.3/r/workspace.js, 6.6/s/ingest.js, 9.9/e/DuckDB-WASM, 13.2/p/catalog.js} {
-    \node[life] (\nn) at (\xx,0) {\who};
-    \draw[dotted] (\xx,-0.35) -- (\xx,-8.6);
-  }
-  \draw[msg] (0,-0.9) -- node[above] {importFiles(tệp)} (3.3,-0.9);
-  \node[font=\scriptsize, align=left, anchor=west] at (3.4,-1.3) {vào hàng đợi tuần tự};
-  \draw[msg] (3.3,-1.85) -- node[above] {ingestFile(tệp)} (6.6,-1.85);
-  \draw[msg] (6.6,-2.4) -- node[above] {registerFileHandle} (9.9,-2.4);
-  \node[font=\scriptsize, align=left, anchor=west] at (6.7,-3.0) {đặt tên bảng an toàn};
-  \draw[msg] (6.6,-3.6) -- node[above] {CREATE TABLE AS read\_csv(\dots)} (9.9,-3.6);
-  \draw[ret] (9.9,-4.2) -- node[above] {lỗi? thử cách đọc dự phòng} (6.6,-4.2);
-  \draw[msg] (6.6,-4.9) -- node[above] {dropFile} (9.9,-4.9);
-  \draw[ret] (6.6,-5.5) -- node[above] {tên bảng} (3.3,-5.5);
-  \draw[msg] (3.3,-6.2) -- node[above] {đọc cột, đếm dòng} (9.9,-6.2);
-  \draw[msg] (3.3,-6.9) -- node[above] {putDoc(dataset)} (13.2,-6.9);
-  \node[font=\scriptsize, align=left, anchor=west] at (3.4,-7.5) {CHECKPOINT};
-  \draw[ret] (3.3,-8.2) -- node[above] {danh sách dataset} (0,-8.2);
-\end{tikzpicture}
-\label{fig:seq-import}
-\end{figure}
+\textbf{Thực thi truy vấn.} Kịch bản được tách thành câu lệnh bằng một bộ tách hiểu chuỗi, định danh, chú thích và khối
+\code{\$tag\$}, nên dấu chấm phẩy bên trong chúng không cắt câu lệnh. Các câu lệnh trừ câu cuối chạy lần lượt trên một
+kết nối dành riêng cho người dùng (một \code{BEGIN} bỏ dở không ảnh hưởng tới việc của ứng dụng). Câu cuối có dạng truy
+vấn được phân trang bằng \code{SELECT count(*) FROM (q)} và \code{SELECT * FROM (q) LIMIT n OFFSET k}. Kết quả kèm cờ
+\code{tables\_changed} nếu kịch bản làm thay đổi bảng, để giao diện làm mới cây thư mục. Khi người dùng chọn chạy trên một
+kết nối PostgreSQL, câu lệnh được gửi tới \code{/connections/\{id\}/query}, chạy trong phiên chỉ đọc giới hạn 60 giây.
 
-Với tệp Excel, mỗi trang tính được một bộ đọc XLSX nhỏ viết riêng (giải nén bằng \code{DecompressionStream} có sẵn của
-trình duyệt, đọc XML bằng \code{DOMParser}) chuyển thành văn bản CSV rồi nhập như CSV, tạo ra một bảng cho mỗi trang.
-Bộ đọc nhận ra ô ngày tháng qua định dạng số của ô, vì Excel lưu ngày dưới dạng số ngày. Với nhập từ xa, trình duyệt gọi
-\code{/remote/fetch}, nhận về tệp cùng tên và thông tin nguồn, rồi đi tiếp như nhập tệp. Với PostgreSQL, trình duyệt gọi
-\code{/connections/\{id\}/extract} và nạp tệp CSV trả về; với MotherDuck, trình duyệt đọc bảng bằng thư viện của
-MotherDuck rồi nạp dưới dạng CSV.
-
-\subsection{Luồng thực thi truy vấn}
-Trình soạn SQL cho phép chạy cả một kịch bản nhiều câu lệnh. Thiết kế luồng thực thi giải quyết ba vấn đề: chạy đúng
-thứ tự, phân trang kết quả lớn, và nhận biết câu lệnh nào là chỉ đọc. Thuật toán gồm các bước:
-
-\begin{enumerate}
-\item Tách kịch bản thành các câu lệnh bằng một bộ tách hiểu chuỗi \code{'\dots'}, định danh \code{"\dots"}, chú thích
-\code{--} và \code{/* */}, và khối \code{\$tag\$\dots\$tag\$}, nên dấu chấm phẩy nằm trong chúng không làm cắt câu lệnh.
-\item Xác định kiểu từng câu lệnh theo từ khoá đầu tiên (bỏ qua chú thích và dấu ngoặc mở); câu lệnh \code{WITH} được
-xét thêm để phát hiện \code{WITH \dots{} INSERT/UPDATE/DELETE}.
-\item Chạy lần lượt các câu lệnh trừ câu cuối trên kết nối dành cho người dùng. Ứng dụng dùng một kết nối riêng cho việc
-của nó (siêu dữ liệu, thống kê), nên một giao dịch \code{BEGIN} bỏ dở trong trình soạn không ảnh hưởng tới các thao tác
-khác.
-\item Với câu lệnh cuối có dạng truy vấn (\code{SELECT}, \code{FROM}, \code{VALUES}, \code{PIVOT}\dots): đếm tổng số dòng
-bằng \code{SELECT count(*) FROM (q)} và lấy trang bằng \code{SELECT * FROM (q) LIMIT n OFFSET k}. Với các câu lệnh khác
-có trả kết quả (\code{SUMMARIZE}, \code{DESCRIBE}, \code{SHOW}): lấy tối đa 10.000 dòng rồi cắt trang trong bộ nhớ.
-\item Trả về cột, các dòng của trang, tổng số dòng, thời gian, kiểu câu lệnh cuối và cờ \code{tables\_changed} nếu kịch
-bản có câu lệnh làm thay đổi bảng, để giao diện làm mới cây thư mục; khi có thay đổi, gọi \code{CHECKPOINT}.
-\end{enumerate}
-
-Khi người dùng chọn chạy trên một kết nối PostgreSQL, câu lệnh được gửi tới \code{/connections/\{id\}/query}. Máy chủ chạy
-nó trong phiên chỉ đọc có giới hạn thời gian 60 giây và trả về tối đa 1.000 dòng; khung Schema Browser khi đó hiện bảng
-và cột của PostgreSQL thay cho các bảng trong trình duyệt.
-
-\subsection{Luồng trả lời của trợ lý}
-Hình~\ref{fig:assistant-flow} mô tả luồng xử lí của trợ lý, chạy hoàn toàn trong trình duyệt.
+\textbf{Trả lời của trợ lý} (Hình~\ref{fig:assistant-flow}). Lời nhắc hệ thống mô tả các bảng trong ngữ cảnh theo dạng
+\code{"bảng" (n rows): "cột" KIỂU, \dots} -- không có giá trị nào của bảng -- cùng các luật: chỉ dùng bảng, cột đã liệt
+kê, chỉ viết SQL đọc, mỗi câu lệnh một khối có tiêu đề, ưu tiên tổng hợp, trả lời bằng ngôn ngữ của câu hỏi. Câu trả lời
+hiện dần khi từng mẩu văn bản đến. Khi hoàn tất, các khối SQL được trích ra; khối có câu lệnh không phải câu lệnh đọc bị
+chặn, các khối còn lại chạy qua cùng hàm thực thi với trình soạn SQL. Câu lệnh lỗi được gửi lại mô hình sửa đúng một lần,
+chỉ kèm câu lệnh và thông báo lỗi. Với WebLLM, trọng số mô hình được tải và lưu đệm ở lần dùng đầu, sau khi ứng dụng kiểm
+tra trình duyệt có bộ điều hợp WebGPU thật.
 
 \begin{figure}[htbp]{Luồng xử lí của trợ lý dữ liệu}
 \centering
 \begin{tikzpicture}[node distance=0.55cm and 0.7cm, every node/.append style={font=\footnotesize}]
-  \node[soft] (req) {Câu hỏi + bảng ngữ cảnh\\+ 10 lượt gần nhất};
+  \node[soft] (req) {Câu hỏi + bảng ngữ cảnh\\+ các lượt gần nhất};
   \node[box, below=of req] (prompt) {Lời nhắc hệ thống:\\chỉ lược đồ, các luật};
   \node[draw, diamond, aspect=2.2, below=0.5cm of prompt, inner sep=1pt, align=center] (prov) {Nhà cung cấp?};
   \node[box, below left=0.6cm and 0.2cm of prov] (webllm) {WebLLM\\trong trình duyệt};
@@ -322,149 +178,63 @@ Hình~\ref{fig:assistant-flow} mô tả luồng xử lí của trợ lý, chạy
 \label{fig:assistant-flow}
 \end{figure}
 
-Lời nhắc hệ thống mô tả các bảng trong ngữ cảnh, mỗi bảng tối đa 60 cột, theo dạng \code{"tên\_bảng" (n rows):
-"cột" KIỂU, \dots} -- chỉ tên, kiểu và số dòng, không có giá trị nào của bảng. Lời nhắc đặt các luật: chỉ dùng bảng và
-cột đã liệt kê, chỉ viết SQL chỉ đọc, mỗi câu lệnh trong một khối riêng có tiêu đề đánh số, ưu tiên phép tổng hợp, thêm
-\code{LIMIT 100} khi kết quả có thể dài, có thể kèm một khối Python cho sổ tay nếu người dùng muốn biểu đồ, và trả lời
-bằng ngôn ngữ của câu hỏi. Mô hình được gọi với nhiệt độ 0 để kết quả ổn định.
+\section{Thiết kế bảng kiểm tra chất lượng (Inspector)}
 
-Câu trả lời được hiển thị ngay khi từng mẩu văn bản đến; một khối SQL chưa đóng cũng được hiển thị như mã đang viết. Khi
-câu trả lời hoàn tất, các khối SQL được trích bằng biểu thức chính quy và chạy qua cùng hàm thực thi với trình soạn SQL,
-sau khi kiểm tra rằng mọi câu lệnh trong khối đều là câu lệnh đọc; khối không đạt bị chặn và không được gửi đi sửa. Câu
-lệnh lỗi được gửi lại mô hình để sửa đúng một lần, chỉ kèm chính câu lệnh và thông báo lỗi của DuckDB. Kết quả của mỗi câu
-lệnh được đặt ngay dưới nó. Vì mô hình chưa từng thấy dữ liệu, mọi con số người dùng đọc được đều đến từ kết quả thực thi.
-
-Với WebLLM, mô hình được tải trong một Web Worker ở lần dùng đầu tiên; trọng số (khoảng 1 GB với Qwen2.5-Coder 1,5B được
-lượng tử hoá 4 bit) được trình duyệt lưu đệm, và tiến độ tải được hiển thị ngay trong câu trả lời. Trước khi tải, ứng
-dụng kiểm tra trình duyệt có bộ điều hợp WebGPU thật hay không, để báo lỗi sớm thay vì tải về một mô hình không chạy được.
-
-\subsection{Thiết kế bảng kiểm tra chất lượng (Inspector)}
-Inspector tính ba điểm thành phần trên thang 0--100, ứng với ba chiều chất lượng ở Bảng~\ref{tab:dq-dimensions}. Gọi
-$n$ là số dòng, $m$ là số cột, $z$ là tổng số ô rỗng, $d$ là số dòng trùng lặp:
+Inspector tính ba điểm thành phần trên thang 0--100, ứng với ba chiều ở Bảng~\ref{tab:dq-dimensions}. Gọi $n$ là số dòng,
+$m$ là số cột, $z$ là tổng số ô rỗng, $d$ là số dòng trùng lặp, $\pi_j$ là mức phạt của cột văn bản $j$ (phạt $0{,}5$ nếu
+ít nhất $90\%$ giá trị là số hoặc ngày lưu dạng văn bản, tối đa $0{,}3$ theo tỉ lệ khoảng trắng thừa, tối đa $0{,}2$ theo
+tỉ lệ chuỗi rỗng):
 \begin{equation}
-C = 100\left(1 - \frac{z}{n m}\right), \qquad U = 100\left(1 - \frac{d}{n}\right).
+C = 100\left(1 - \frac{z}{n m}\right), \qquad U = 100\left(1 - \frac{d}{n}\right), \qquad
+K = \max\left(0,\ 100 - \frac{100}{m}\sum_{j=1}^{m} \pi_j\right),
 \end{equation}
-Điểm nhất quán $K$ được tính từ tổng mức phạt $\pi_j$ của các cột văn bản: phạt $0{,}5$ nếu ít nhất $90\%$ giá trị của
-cột là số hoặc ngày được lưu dạng văn bản; phạt tối đa $0{,}3$ theo tỉ lệ giá trị có khoảng trắng thừa; phạt tối đa
-$0{,}2$ theo tỉ lệ chuỗi rỗng:
-\begin{equation}
-K = \max\left(0,\ 100 - \frac{100}{m}\sum_{j=1}^{m} \pi_j\right).
-\end{equation}
-Điểm sức khoẻ tổng hợp là trung bình có trọng số, ưu tiên tính đầy đủ vì đây là vấn đề phổ biến và ảnh hưởng mạnh nhất
-đến phân tích:
 \begin{equation}
 H = 0{,}4\, C + 0{,}3\, U + 0{,}3\, K .
 \end{equation}
-
-Các trọng số được chọn để điểm dễ giải thích hơn là để tối ưu một tiêu chí nào đó: người dùng thấy cả ba điểm thành
-phần cạnh điểm tổng hợp. Song song với điểm số, Inspector liệt kê các vấn đề theo Bảng~\ref{tab:problems}, sắp theo mức
-độ nghiêm trọng rồi theo số dòng bị ảnh hưởng. Mỗi vấn đề kèm một câu lệnh \code{SELECT} liệt kê đúng các dòng liên quan;
-Inspector không tự sửa dữ liệu, việc sửa do người dùng chủ động làm qua thao tác cột hoặc SQL.
+Trọng số ưu tiên tính đầy đủ, vấn đề phổ biến và ảnh hưởng mạnh nhất tới phân tích; người dùng thấy cả ba điểm thành
+phần cạnh điểm tổng hợp nên điểm dễ giải thích. Inspector liệt kê các vấn đề theo Bảng~\ref{tab:problems}, mỗi vấn đề
+kèm một câu lệnh \code{SELECT} chỉ ra đúng các dòng liên quan; Inspector không tự sửa dữ liệu.
 
 \begin{table}[htbp]{Các loại vấn đề Inspector phát hiện}
 \centering
 \small
-\begin{tabular}{|L{2.6cm}|L{4.4cm}|L{2.4cm}|L{4.7cm}|}
+\begin{tabular}{|L{2.8cm}|L{5.2cm}|L{5.8cm}|}
 \hline
-\textbf{Vấn đề} & \textbf{Điều kiện} & \textbf{Mức độ} & \textbf{SQL đi kèm} \\ \hline
-Dòng trùng lặp & Có dòng giống hệt dòng khác & Cao nếu $>5\%$, ngược lại trung bình & Các dòng lặp lại và số bản sao \\ \hline
-Giá trị thiếu & Cột có giá trị \code{NULL} & Cao $>50\%$, trung bình $>10\%$, thấp & Liệt kê dòng thiếu \\ \hline
-Ngoại lai & Ngoài $[Q_1 - 1{,}5\,\mathrm{IQR},\ Q_3 + 1{,}5\,\mathrm{IQR}]$ & Thấp & Liệt kê dòng ngoại lai \\ \hline
-Số lưu dạng văn bản & $\geq 90\%$ giá trị chuyển được sang số & Trung bình & Liệt kê giá trị không chuyển được \\ \hline
-Ngày lưu dạng văn bản & $\geq 90\%$ giá trị chuyển được sang ngày & Trung bình & Liệt kê giá trị không chuyển được \\ \hline
-Khoảng trắng thừa & Giá trị khác \code{trim(giá trị)} & Thấp & Liệt kê dòng có khoảng trắng thừa \\ \hline
-Chuỗi rỗng & Giá trị bằng \code{''} & Thấp & Liệt kê dòng có chuỗi rỗng \\ \hline
+\textbf{Vấn đề} & \textbf{Điều kiện} & \textbf{Mức độ} \\ \hline
+Dòng trùng lặp & Có dòng giống hệt dòng khác & Cao nếu $>5\%$, ngược lại trung bình \\ \hline
+Giá trị thiếu & Cột có giá trị \code{NULL} & Cao $>50\%$, trung bình $>10\%$, còn lại thấp \\ \hline
+Ngoại lai & Ngoài $[Q_1 - 1{,}5\,\mathrm{IQR},\ Q_3 + 1{,}5\,\mathrm{IQR}]$ & Thấp \\ \hline
+Số, ngày lưu dạng văn bản & $\geq 90\%$ giá trị chuyển được sang số hoặc ngày & Trung bình \\ \hline
+Khoảng trắng thừa & Giá trị khác \code{trim(giá trị)} & Thấp \\ \hline
+Chuỗi rỗng & Giá trị bằng \code{''} & Thấp \\ \hline
 \end{tabular}
 \label{tab:problems}
 \end{table}
 
-Để Inspector vẫn nhanh với bảng lớn, thống kê đầu cột dùng \code{approx\_count\_distinct} thay cho đếm chính xác khi
-bảng có trên hai triệu dòng, và chỉ 200 cột đầu tiên được phân tích chi tiết.
-
-\subsection{Gợi ý tối ưu truy vấn}
-Trước khi chạy, câu lệnh cuối của kịch bản được phân tích để đưa ra các gợi ý ở Bảng~\ref{tab:tips}. Việc phân tích chỉ
-đọc văn bản SQL (sau khi bỏ chuỗi và chú thích) cùng kích thước các bảng được nhắc tới sau \code{FROM} và \code{JOIN};
-không có gì được thực thi. Chỉ gợi ý thêm \code{LIMIT} có nút áp dụng tự động, vì đây là thay đổi duy nhất chắc chắn
-không làm sai ý nghĩa truy vấn khi người dùng chỉ muốn xem dữ liệu.
-
-\begin{table}[htbp]{Các gợi ý tối ưu truy vấn}
-\centering
-\small
-\begin{tabular}{|L{3.6cm}|L{7.0cm}|L{3.8cm}|}
-\hline
-\textbf{Gợi ý} & \textbf{Điều kiện} & \textbf{Cách xử lí} \\ \hline
-Thêm \code{LIMIT} & Đọc bảng $\geq$ 100.000 dòng, không có \code{LIMIT}, không tổng hợp & Nút thêm \code{LIMIT 1000} \\ \hline
-Chọn ít cột hơn & \code{SELECT *} trên bảng nhiều hơn 15 cột & Lời khuyên \\ \hline
-Sắp xếp kết quả lớn & \code{ORDER BY} không có \code{LIMIT} trên bảng lớn & Lời khuyên \\ \hline
-Kí tự đại diện ở đầu & \code{LIKE '\%\dots'} & Lời khuyên \\ \hline
-\code{DISTINCT} mọi cột & \code{SELECT DISTINCT *} & Lời khuyên \\ \hline
-Có thể là nối chéo & Mệnh đề \code{FROM} liệt kê bảng bằng dấu phẩy, không có \code{WHERE} & Cảnh báo \\ \hline
-\end{tabular}
-\label{tab:tips}
-\end{table}
+Trước khi chạy, câu lệnh cuối trong khung SQL được phân tích (chỉ đọc văn bản và kích thước bảng, không thực thi) để đưa ra
+\textit{gợi ý tối ưu}: thêm \code{LIMIT} khi đọc bảng từ 100 nghìn dòng mà không tổng hợp (có nút áp dụng), chọn ít cột
+hơn thay cho \code{SELECT *} trên bảng rộng, cảnh báo \code{ORDER BY} không \code{LIMIT}, kí tự đại diện ở đầu
+\code{LIKE}, \code{DISTINCT *} và nối chéo do liệt kê bảng bằng dấu phẩy.
 
 \section{Thiết kế giao diện}
 
-\subsection{Bố cục}
-Giao diện được thiết kế quanh nguyên tắc ``một màn hình''. Màn hình chia làm ba vùng: thanh bên trái chứa cây thư mục,
-vùng giữa chứa khung nhìn đang chọn, và khung trợ lý có thể đóng mở ở bên phải. Thanh trên cùng gồm ba phần. Bên trái
-là đường dẫn vị trí (breadcrumb) dạng ``thư mục › bảng'', giữ nguyên ở mọi khung nhìn để người dùng luôn biết mình đang
-làm việc với bảng nào. Ở giữa là bộ chuyển ba khung nhìn Preview -- SQL -- Notebook, mỗi nút có biểu tượng và tên; nút
-đang chọn được viền và tô nhạt màu nhấn. Bên phải là các nút công cụ của khung nhìn hiện tại (bật tắt thống kê cột, tìm
-kiếm, mở Inspector, chia đôi màn hình) và nút mở trợ lý mang nhãn phím tắt Ctrl K. Cây thư mục có ba nhóm: các thư mục
-của người dùng (thư mục mặc định được đánh dấu ``Draft''), ``Remote Sources'' chứa các kết nối PostgreSQL đã lưu, và
-``Temporary Tables'' chứa các bảng tạo ra bằng SQL; mỗi bảng hiện kèm dung lượng tệp gốc.
+Giao diện theo nguyên tắc ``một màn hình'': thanh bên trái chứa cây thư mục (thư mục người dùng, ``Remote Sources'' chứa
+kết nối PostgreSQL, ``Temporary Tables'' chứa bảng tạo bằng SQL), vùng giữa chứa khung nhìn đang chọn, khung trợ lý ở bên
+phải. Thanh trên cùng có đường dẫn ``thư mục › bảng'', bộ chuyển Preview -- SQL -- Notebook và các nút công cụ (thống kê
+cột, tìm kiếm, Inspector, chia đôi, trợ lý Ctrl K). Ba khung nhìn được tải lần đầu khi mở rồi \textit{giữ nguyên trong
+cây DOM}, chỉ bị ẩn khi chuyển, nên nội dung trình soạn SQL và kernel Python không bị mất (NFR11). Màu và hình dạng được
+định nghĩa bằng biến CSS; nền tối với sáu màu nhấn, mỗi màu chỉ định nghĩa lại một biến. Mọi chuỗi giao diện viết bằng
+tiếng Anh và đi qua hàm \code{t()}, tra bảng dịch tiếng Việt theo chính văn bản gốc, nên chuỗi chưa dịch vẫn hiện tiếng
+Anh thay vì một mã khoá khó hiểu.
 
-Vùng dữ liệu được đặt trong một khung bo góc, cách hai mép 24 điểm ảnh, thay vì tràn sát viền. Lưới dữ liệu dùng hàng cao
-32 điểm ảnh và đầu cột một dòng (biểu tượng kiểu, tên cột, nút sắp xếp). Thống kê đầu cột được ẩn mặc định để lưới gọn và
-chỉ được tính khi người dùng bật. Ở chế độ chia đôi, vùng giữa hiện hai lưới cạnh nhau (xếp chồng trên điện thoại), lưới
-thứ hai có ô chọn bảng riêng. Khung SQL ghép trình duyệt lược đồ (Schema Browser), trình soạn và kết quả liền nhau trong
-cùng một khung; khi có kết nối PostgreSQL, ô ``Run on'' chọn nơi chạy truy vấn. Trong khung trợ lý, ô chọn các bảng mà
-trợ lý được dùng nằm ngay trên ô nhập câu hỏi, còn ô chọn mô hình nằm ở đầu khung. Lần mở đầu tiên, một phần giới thiệu
-năm trang trình bày các ý chính của ứng dụng kèm ảnh chụp, có thể mở lại từ màn hình khởi đầu.
-
-Hệ màu và hình dạng được định nghĩa bằng các biến CSS (design token): màu nền, màu chữ, màu viền, bán kính bo góc
-(4, 8, 10 và 14 điểm ảnh), phông chữ. Giao diện dùng nền tối với sáu màu nhấn để chọn; mỗi màu nhấn chỉ định nghĩa lại
-một biến, nên mọi thành phần tự thay đổi theo mà không cần mã riêng.
-
-\subsection{Cấu trúc thành phần}
-Thành phần gốc \code{Workbench} giữ trạng thái dùng chung (bảng đang chọn, khung nhìn, độ rộng các vùng, chế độ chia đôi)
-và truyền xuống. Ba khung nhìn được tải lười (lazy loading) lần đầu khi được mở, nhưng sau đó được \textit{giữ nguyên
-trong cây DOM} và chỉ bị ẩn khi chuyển khung, nhờ đó nội dung trình soạn SQL và kernel Python không bị mất (yêu cầu
-NFR11). Mỗi khung nhìn có ranh giới \code{Suspense} riêng để việc tải một khung không làm các khung khác bị gỡ ra.
-
-Trạng thái được quản lí bằng các hook tự viết: \code{useDataTree} tải cây dữ liệu và theo dõi tiến trình nhập,
-\code{useFolders} quản lí thư mục, \code{usePreferences} lưu tuỳ chọn (ngôn ngữ, màu nhấn, cỡ trang, mô hình AI) trong bộ
-nhớ cục bộ của trình duyệt. Mỗi yêu cầu tải có một ``vé'' tăng dần; kết quả của yêu cầu cũ hơn bị bỏ qua, tránh lỗi hiển
-thị dữ liệu cũ khi người dùng thao tác nhanh.
-
-\subsection{Giao thức giữa giao diện và kernel Python}
-Kernel Python chạy trong Web Worker, giao tiếp với giao diện bằng thông điệp. Giao diện gửi các thông điệp \code{init}
-(khởi động Pyodide), \code{context} (danh sách bảng), \code{run} (mã của một ô), \code{variables} (liệt kê biến đang có)
-và \code{install} (cài gói bằng \code{micropip}). Worker gửi lại \code{status} (đang tải, sẵn sàng, lỗi), \code{output}
-(luồng stdout, stderr, kết quả hiển thị dạng văn bản, HTML hoặc ảnh PNG), \code{done} (kèm thời gian chạy),
-\code{variables} và \code{installed}. Muốn dừng một ô chạy quá lâu, giao diện huỷ Worker và tạo Worker mới (khởi động
-lại kernel). Mỗi lần chạy một ô được ghi vào lịch sử chạy (mã, thời điểm, thời gian, thành công hay lỗi), từ đó có thể
-chèn lại mã thành một ô mới.
-
-Worker không có cơ sở dữ liệu riêng. Các hàm \code{sql()}, \code{load\_table()} và \code{save\_table()} là hàm Python bất
-đồng bộ gửi một \textit{yêu cầu RPC} (\code{\{type: "rpc", rid, method, args\}}) tới trang; trang chạy yêu cầu trên lớp dữ
-liệu và trả lời bằng \code{\{type: "rpc-result", rid, result\}} hoặc kèm \code{error}. Cụ thể, \code{sql()} chạy truy vấn
-qua cùng hàm thực thi với trình soạn SQL và dựng DataFrame từ các cột, dòng trả về (chuyển cột ngày sang kiểu thời gian
-của pandas); \code{load\_table()} nhận toàn bộ bảng dạng CSV do DuckDB xuất rồi đọc bằng pandas; còn \code{save\_table()}
-gửi DataFrame dạng CSV để trang nạp thành bảng mới. Nhờ vậy sổ tay, trình soạn SQL và trợ lý luôn làm việc trên cùng một
-bản dữ liệu.
-
-\subsection{Đa ngôn ngữ}
-Mọi chuỗi trên giao diện được viết bằng tiếng Anh trong mã và đi qua hàm \code{t(văn bản, giá trị)}. Hàm này tra bảng
-dịch của ngôn ngữ đang chọn theo chính văn bản tiếng Anh, thay các chỗ \code{\{tên\}} bằng giá trị, và trả về nguyên văn
-bản tiếng Anh nếu chưa có bản dịch. Cách đặt khoá bằng văn bản gốc (như gettext) giúp mã dễ đọc và một chuỗi chưa dịch
-không bao giờ hiện thành một mã khoá khó hiểu. Ngôn ngữ mặc định theo ngôn ngữ của trình duyệt và có thể đổi trong phần
-cài đặt; khi đổi, toàn bộ giao diện được vẽ lại với ngôn ngữ mới.
+Kernel Python chạy trong Web Worker và không có cơ sở dữ liệu riêng. Các hàm \code{sql()}, \code{load\_table()},
+\code{save\_table()} trong Python gửi một \textit{yêu cầu RPC} \code{\{type: "rpc", rid, method, args\}} tới trang; trang
+chạy yêu cầu trên lớp dữ liệu và trả lời bằng \code{\{type: "rpc-result", rid, result\}}. Nhờ vậy sổ tay, trình soạn SQL
+và trợ lý luôn làm việc trên cùng một bản dữ liệu.
 
 \section{Thiết kế an toàn và riêng tư}
 
-Bảng~\ref{tab:security} tổng hợp các mối đe doạ chính và biện pháp tương ứng trong thiết kế.
+Bảng~\ref{tab:security} tổng hợp các mối đe doạ chính và biện pháp tương ứng.
 
 \begin{table}[htbp]{Các mối đe doạ và biện pháp phòng chống}
 \centering
@@ -472,34 +242,24 @@ Bảng~\ref{tab:security} tổng hợp các mối đe doạ chính và biện ph
 \begin{tabular}{|L{3.8cm}|L{10.7cm}|}
 \hline
 \textbf{Mối đe doạ} & \textbf{Biện pháp} \\ \hline
-Dữ liệu người dùng lộ ra ngoài & Bảng nằm trong DuckDB-WASM, lưu trong OPFS của trình duyệt; máy chủ không có điểm cuối nhận bảng hay tệp \\ \hline
-Mô hình ngôn ngữ thấy dữ liệu & Lời nhắc chỉ chứa lược đồ; vòng sửa lỗi chỉ gửi câu lệnh và thông báo lỗi; có thể dùng mô hình chạy ngay trên máy \\ \hline
-Mã SQL, Python tuỳ ý & Chạy trong hộp cát của trình duyệt, trên dữ liệu của chính người dùng; máy chủ không thực thi mã nào của người dùng \\ \hline
-Trợ lý thực hiện thao tác phá huỷ & Trợ lý chỉ chạy khối mà mọi câu lệnh đều là câu lệnh đọc; khối khác bị chặn và không được gửi đi sửa \\ \hline
-SSRF qua chức năng tải từ xa & Chỉ chấp nhận \code{http}/\code{https}; phân giải DNS và từ chối địa chỉ không phải công cộng; tự xử lí chuyển hướng và kiểm tra lại mỗi bước (tối đa 5); giới hạn 300 MB, 60 giây \\ \hline
-SSRF qua điểm cuối mô hình tuỳ ý & Nhà cung cấp ``custom'' bị tắt mặc định (\code{ALLOW\_CUSTOM\_LLM\_ENDPOINTS}) \\ \hline
-Ghi vào CSDL nguồn & Khi kết nối, truy vấn quyền của tài khoản; từ chối nếu tài khoản có quyền tạo, sửa, xoá; phiên đặt \code{default\_transaction\_read\_only = on} và giới hạn 60 giây \\ \hline
-Lộ mật khẩu CSDL nguồn & Chỉ lưu khi có \code{CONNECTION\_SECRET\_KEY} và người dùng đồng ý; mã hoá Fernet; không trả về trình duyệt \\ \hline
-Lộ khoá API & Khoá của máy chủ không bao giờ trả về trình duyệt; khoá người dùng tự nhập chỉ nằm trong trình duyệt của họ và đi kèm yêu cầu của chính họ \\ \hline
-Mã truy cập MotherDuck & Chỉ lưu trong trình duyệt khi người dùng đồng ý; chỉ gửi tới MotherDuck \\ \hline
+Dữ liệu người dùng lộ ra ngoài & Bảng nằm trong DuckDB-WASM, lưu trong OPFS; máy chủ không có điểm cuối nhận bảng hay tệp \\ \hline
+Mô hình ngôn ngữ thấy dữ liệu & Lời nhắc chỉ chứa lược đồ; vòng sửa lỗi chỉ gửi câu lệnh và lỗi; có thể dùng mô hình chạy ngay trên máy \\ \hline
+Mã SQL, Python tuỳ ý & Chạy trong hộp cát của trình duyệt trên dữ liệu của chính người dùng; máy chủ không thực thi mã người dùng \\ \hline
+Trợ lý thao tác phá huỷ & Chỉ chạy khối mà mọi câu lệnh đều là câu lệnh đọc \\ \hline
+SSRF qua tải từ xa & Chỉ \code{http}/\code{https}; từ chối địa chỉ không công cộng; tự đi theo và kiểm tra lại mỗi bước chuyển hướng (tối đa 5); giới hạn 300 MB, 60 giây \\ \hline
+SSRF qua điểm cuối mô hình & Nhà cung cấp ``custom'' bị tắt mặc định \\ \hline
+Ghi vào CSDL nguồn & Từ chối tài khoản có quyền tạo, sửa, xoá; phiên \code{default\_transaction\_read\_only = on}, giới hạn 60 giây \\ \hline
+Lộ mật khẩu, khoá API & Mật khẩu chỉ lưu khi có khoá mã hoá, mã hoá Fernet, không trả về trình duyệt; khoá API của máy chủ không bao giờ trả về trình duyệt \\ \hline
 \end{tabular}
 \label{tab:security}
 \end{table}
 
-Đối với chống SSRF, việc kiểm tra địa chỉ chỉ ở lần yêu cầu đầu tiên là không đủ: một máy chủ công cộng có thể trả về
-mã chuyển hướng 302 trỏ tới \code{http://127.0.0.1}. Vì vậy, mô-đun \code{remote} tắt cơ chế tự chuyển hướng của thư
-viện HTTP và tự đi theo từng bước chuyển hướng, kiểm tra địa chỉ đích trước mỗi bước.
-
-Trang được phục vụ với hai tiêu đề \code{Cross-Origin-Opener-Policy: same-origin} và
-\code{Cross-Origin-Embedder-Policy: credentialless}. Cặp tiêu đề này làm trang được cách ly nguồn gốc chéo, điều kiện để
-thư viện MotherDuck dùng \code{SharedArrayBuffer}. Giá trị \code{credentialless} (thay vì \code{require-corp}) cho phép
-vẫn tải phông chữ và Pyodide từ CDN mà các máy chủ đó không phải gửi thêm tiêu đề, đồng thời các yêu cầu tới nguồn gốc
-khác không kèm cookie.
+Trang được phục vụ với \code{Cross-Origin-Opener-Policy: same-origin} và \code{Cross-Origin-Embedder-Policy:
+credentialless} để được cách ly nguồn gốc chéo (điều kiện của thư viện MotherDuck), trong khi vẫn tải được phông chữ và
+Pyodide từ CDN.
 
 \section{Kết chương}
 
-Chương này đã trình bày thiết kế của VDAgent: kiến trúc với trình duyệt là máy phân tích và DuckDB-WASM là nguồn sự thật
-cho dữ liệu người dùng; máy chủ cầu nối chỉ với ba nhóm điểm cuối; siêu dữ liệu lưu ngay trong cơ sở dữ liệu cùng cơ chế
-đối soát; các luồng nhập, truy vấn, trợ lý, Inspector và gợi ý tối ưu; giao diện một màn hình song ngữ giữ nguyên trạng
-thái các khung nhìn; và một tập biện pháp an toàn, riêng tư phủ các mối đe doạ chính. Chương tiếp theo trình bày việc
-cài đặt thiết kế này.
+Thiết kế đặt trình duyệt làm máy phân tích với DuckDB-WASM là nguồn dữ liệu chung, máy chủ chỉ là cầu nối với ba nhóm
+điểm cuối, trợ lý chỉ thấy lược đồ và chỉ chạy câu lệnh đọc, Inspector chấm điểm bằng các công thức giải thích được, và
+các biện pháp an toàn phủ những mối đe doạ chính. Chương tiếp theo trình bày việc cài đặt thiết kế này.

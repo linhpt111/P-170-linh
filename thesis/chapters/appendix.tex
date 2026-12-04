@@ -35,26 +35,6 @@ Yêu cầu tới \code{/ai/chat} có dạng \code{\{"provider", "model", "messag
 \code{api\_key} là khoá người dùng tự nhập trong trình duyệt; khi vắng, máy chủ dùng khoá trong cấu hình của nó. Trường
 \code{base\_url} chỉ được chấp nhận với nhà cung cấp \code{custom} và khi \code{ALLOW\_CUSTOM\_LLM\_ENDPOINTS} bật.
 
-\section{Hàm Python trong sổ tay}
-
-Mỗi sổ tay có sẵn các hàm ở Bảng~\ref{tab:notebook-api}. Các hàm đọc, ghi bảng gửi yêu cầu qua cầu nối thông điệp tới
-DuckDB-WASM ở luồng chính, nên dùng được cùng các bảng mà khung Preview và khung SQL thấy.
-
-\begin{table}[htbp]{Các hàm Python có sẵn trong sổ tay}
-\centering
-\small
-\begin{tabular}{|L{5.2cm}|L{9.3cm}|}
-\hline
-\textbf{Hàm} & \textbf{Chức năng} \\ \hline
-\code{await sql(query, limit=100000)} & Chạy SQL trên các bảng của không gian làm việc, trả về \code{DataFrame}; cột ngày được chuyển sang kiểu thời gian; báo khi kết quả bị cắt \\ \hline
-\code{await load\_table(name)} & Đọc toàn bộ một bảng thành \code{DataFrame} \\ \hline
-\code{await save\_table(frame, name)} & Lưu một \code{DataFrame} thành bảng mới, hiện ngay trên thanh bên \\ \hline
-\code{tables()} & Danh sách các bảng cùng số dòng \\ \hline
-\code{display(*values)} & Hiển thị giá trị: bảng cho \code{DataFrame}, ảnh cho hình matplotlib, văn bản cho phần còn lại \\ \hline
-\end{tabular}
-\label{tab:notebook-api}
-\end{table}
-
 \section{Biến cấu hình}
 
 Máy chủ cầu nối đọc cấu hình từ biến môi trường hoặc tệp \code{.env} (Bảng~\ref{tab:config}). Giao diện chỉ có một biến

@@ -2,23 +2,19 @@
 
 \section{Đặt vấn đề}
 
-Dữ liệu ngày nay được sinh ra ở khắp nơi: hệ thống bán hàng ghi lại từng đơn hàng, ứng dụng di động ghi lại từng lượt
-chạm, các cơ quan nhà nước công bố dữ liệu mở dưới dạng tệp CSV hay bảng tính, còn cộng đồng học máy chia sẻ hàng trăm
-nghìn bộ dữ liệu trên HuggingFace. Trước khi có thể xây dựng một báo cáo, một mô hình dự báo hay một quyết định kinh
-doanh dựa trên những dữ liệu đó, người làm dữ liệu luôn phải đi qua một bước giống nhau: mở dữ liệu ra, xem nó gồm
-những cột gì, mỗi cột có kiểu gì, có bao nhiêu giá trị thiếu, giá trị nào bất thường, và các cột liên hệ với nhau ra
-sao. Bước này được Tukey gọi là \textit{phân tích dữ liệu khám phá} (Exploratory Data Analysis -- EDA)~\cite{tukey1977}
-và đến nay vẫn chiếm một phần lớn thời gian của người phân tích. Nghiên cứu phỏng vấn của Kandel và cộng sự trên các
-nhà phân tích dữ liệu doanh nghiệp cho thấy việc tìm, nạp, làm sạch và khám phá dữ liệu là những công việc tốn thời gian
-và gây nản lòng nhất trong quy trình phân tích~\cite{kandel2012}.
+Trước khi xây dựng một báo cáo, một mô hình dự báo hay một quyết định dựa trên dữ liệu, người làm dữ liệu luôn phải đi
+qua cùng một bước: mở dữ liệu ra, xem nó gồm những cột gì, kiểu gì, thiếu bao nhiêu, giá trị nào bất thường. Bước này
+được Tukey gọi là \textit{phân tích dữ liệu khám phá} (Exploratory Data Analysis -- EDA)~\cite{tukey1977}, và theo
+nghiên cứu của Kandel và cộng sự, việc tìm, nạp, làm sạch và khám phá dữ liệu là những công việc tốn thời gian nhất của
+người phân tích~\cite{kandel2012}.
 
-Khó khăn không nằm ở chỗ thiếu công cụ mà ở chỗ có quá nhiều công cụ rời rạc. Một quy trình khám phá điển hình hiện
-nay thường diễn ra như sau: người phân tích tải tệp về máy và mở bằng Excel để nhìn qua dữ liệu; vì Excel chậm với tệp
-vài trăm nghìn dòng, họ nạp tệp vào một hệ quản trị cơ sở dữ liệu hoặc một công cụ như DBeaver để viết SQL; khi cần
-vẽ biểu đồ hay chạy một kiểm định thống kê, họ mở Jupyter Notebook và đọc lại tệp bằng pandas; và khi không nhớ cú pháp
-hay không biết bắt đầu từ đâu, họ chép tên cột sang một cửa sổ trò chuyện với mô hình ngôn ngữ lớn (LLM) để hỏi. Mỗi
-lần chuyển công cụ là một lần sao chép dữ liệu, một lần định nghĩa lại kiểu dữ liệu, và một lần đánh mất ngữ cảnh của
-bước trước. Hình~\ref{fig:fragmented} minh hoạ sự phân mảnh này.
+Khó khăn không nằm ở chỗ thiếu công cụ mà ở chỗ có quá nhiều công cụ rời rạc: bảng tính để nhìn dữ liệu, một công cụ
+SQL để truy vấn, Jupyter để vẽ biểu đồ, và một chatbot để hỏi cách làm. Mỗi lần chuyển công cụ là một lần sao chép dữ
+liệu và đánh mất ngữ cảnh (Hình~\ref{fig:fragmented}). Các mô hình ngôn ngữ lớn (LLM)~\cite{brown2020} đã chuyển được câu
+hỏi thành SQL khá tốt~\cite{rajkumar2022,gao2024}, nhưng một chatbot thông thường không thấy dữ liệu thật nên có thể
+đoán sai tên cột hay ``bịa'' con số; còn nếu tải cả tệp lên dịch vụ bên ngoài thì dữ liệu rời khỏi tổ chức. Trong khi đó,
+trình duyệt ngày nay đã đủ mạnh để tự làm phần việc nặng: với WebAssembly, một hệ quản trị cơ sở dữ liệu phân tích và cả
+Python chạy được ngay trên máy người dùng, còn WebGPU chạy được các mô hình ngôn ngữ cỡ nhỏ.
 
 \begin{figure}[htbp]{Quy trình khám phá dữ liệu phân mảnh (trên) và quy trình trên một màn hình của VDAgent (dưới)}
 \centering
@@ -45,135 +41,64 @@ bước trước. Hình~\ref{fig:fragmented} minh hoạ sự phân mảnh này.
 \label{fig:fragmented}
 \end{figure}
 
-Sự xuất hiện của các mô hình ngôn ngữ lớn như GPT~\cite{brown2020} đã mở ra một cách làm việc mới: người dùng có thể
-hỏi bằng tiếng Việt hay tiếng Anh và nhận về câu lệnh SQL tương ứng. Các bộ dữ liệu đánh giá như Spider~\cite{yu2018}
-và BIRD~\cite{li2023bird} cho thấy LLM đã có khả năng chuyển câu hỏi thành SQL khá tốt~\cite{rajkumar2022,gao2024}.
-Tuy vậy, khi dùng một chatbot thông thường, mô hình không nhìn thấy dữ liệu thật: nó đoán tên cột, đoán kiểu dữ liệu và
-đôi khi ``bịa'' ra cả con số trả lời. Ngược lại, nếu tải toàn bộ tệp lên dịch vụ của bên thứ ba để mô hình đọc, dữ
-liệu có thể rời khỏi tổ chức, điều không chấp nhận được với nhiều loại dữ liệu nghiệp vụ. Đáng chú ý là trình duyệt ngày
-nay đã đủ mạnh để tự làm phần việc nặng: với WebAssembly, một hệ quản trị cơ sở dữ liệu phân tích và cả trình thông dịch
-Python có thể chạy ngay trên máy người dùng, còn WebGPU cho phép chạy cả những mô hình ngôn ngữ cỡ nhỏ.
-
-Từ những quan sát trên, đồ án đặt ra câu hỏi: \textit{liệu có thể xây dựng một ứng dụng mà ở đó người phân tích nhập dữ
-liệu một lần, rồi xem, kiểm tra chất lượng, truy vấn, lập trình và hỏi đáp trên cùng một bản dữ liệu, trong cùng một
-màn hình, mà dữ liệu không phải rời khỏi máy, và trợ lý chỉ trả lời bằng những con số đã thật sự được tính ra từ dữ
-liệu?}
+Đồ án đặt ra câu hỏi: \textit{liệu có thể xây dựng một ứng dụng mà người phân tích nhập dữ liệu một lần, rồi xem, kiểm
+tra chất lượng, truy vấn, lập trình và hỏi đáp trên cùng một bản dữ liệu, trong cùng một màn hình, mà dữ liệu không rời
+khỏi máy, và trợ lý chỉ trả lời bằng những con số đã thật sự được tính ra?}
 
 \section{Các hướng tiếp cận hiện có}
 
-Có thể chia các công cụ hiện nay thành bốn nhóm, mỗi nhóm giải quyết tốt một phần của bài toán.
+\textbf{Bảng tính} (Excel, Google Sheets) thân thiện nhưng giới hạn khoảng một triệu dòng mỗi trang tính và khó lặp lại
+các phép biến đổi. \textbf{Công cụ BI và trình soạn SQL} (Metabase, DBeaver) mạnh về truy vấn nhưng giả định dữ liệu đã
+nằm trong một kho được quản trị và cần cài đặt, cấu hình. \textbf{Sổ tay tính toán} như Jupyter~\cite{kluyver2016} linh
+hoạt nhất nhưng đòi hỏi biết lập trình và cài môi trường. \textbf{Trợ lý AI cho dữ liệu} rút ngắn thời gian từ câu hỏi
+tới câu trả lời; một số công cụ mã nguồn mở xử lí dữ liệu ngay trong trình duyệt bằng DuckDB-WASM~\cite{kohn2022}, nhưng
+trợ lý của chúng thường cần khoá API trả phí và có khi gửi cả dữ liệu mẫu cho dịch vụ.
 
-\textbf{Bảng tính} như Microsoft Excel hay Google Sheets thân thiện và phổ biến, nhưng giới hạn khoảng một triệu dòng
-mỗi trang tính, chậm rõ rệt với tệp vài chục megabyte, và các phép biến đổi khó lặp lại vì không được ghi thành mã.
+\section{Mục tiêu và phạm vi}
 
-\textbf{Công cụ BI và trình soạn SQL} như Metabase, Apache Superset hay DBeaver mạnh về truy vấn và trực quan hoá
-nhưng giả định dữ liệu đã nằm sẵn trong một kho dữ liệu được quản trị. Việc ``thả một tệp vào và hỏi ngay'' không phải
-là kịch bản chính của chúng, và người dùng phải tự cài đặt, cấu hình kết nối.
-
-\textbf{Sổ tay tính toán} như Jupyter~\cite{kluyver2016} linh hoạt nhất, kết hợp mã Python, biểu đồ và văn bản, nhưng
-đòi hỏi người dùng biết lập trình, phải cài môi trường Python và quản lí thư viện, và mọi thao tác xem dữ liệu đều phải
-viết bằng mã.
-
-\textbf{Trợ lý AI cho dữ liệu}, gồm các chatbot có khả năng chạy mã và các công cụ phân tích dữ liệu ngay trong trình
-duyệt, rút ngắn đáng kể thời gian từ câu hỏi tới câu trả lời. Một số công cụ mã nguồn mở chọn cách xử lí toàn bộ dữ
-liệu ngay trong trình duyệt bằng DuckDB-WASM~\cite{kohn2022}, nhờ đó dữ liệu không phải tải lên máy chủ. Hạn chế chung
-của nhóm này là trợ lý thường cần khoá API của một dịch vụ trả phí, nhiều khi gửi cả dữ liệu mẫu cho dịch vụ đó, và kết
-quả do mô hình trình bày không phải lúc nào cũng gắn với câu lệnh đã sinh ra nó.
-
-Chương~2 sẽ phân tích kĩ hơn các nhóm công cụ này cùng với nền tảng lí thuyết và công nghệ liên quan.
-
-\section{Mục tiêu và phạm vi của đồ án}
-
-\subsection{Mục tiêu}
-Mục tiêu tổng quát của đồ án là thiết kế và cài đặt một ứng dụng web phân tích dữ liệu tương tác chạy ngay trong trình
-duyệt, gọi là \textit{VDAgent}, với các mục tiêu cụ thể sau:
+Đồ án thiết kế và cài đặt \textit{VDAgent}, một ứng dụng web phân tích dữ liệu chạy ngay trong trình duyệt, với các mục
+tiêu:
 
 \begin{enumerate}
-\item \textbf{Nhập dữ liệu một lần, dùng ở mọi nơi.} Hỗ trợ nhập tệp CSV, TSV, JSON, NDJSON, Parquet, Excel (kể cả
-tệp nén gzip), cả thư mục tệp, địa chỉ web công khai, Amazon S3, Google Cloud Storage, HuggingFace, Google Sheets,
-MotherDuck và bảng trong cơ sở dữ liệu PostgreSQL. Mọi nguồn đều trở thành bảng trong một cơ sở dữ liệu DuckDB chạy
-ngay trong trình duyệt và được lưu bền trên máy người dùng.
-\item \textbf{Xem và kiểm tra chất lượng dữ liệu nhanh.} Hiển thị dữ liệu theo trang, kèm thống kê nhỏ ở đầu mỗi cột
-khi người dùng bật, xem được hai bảng cạnh nhau; cung cấp một bảng kiểm tra (Inspector) với điểm sức khoẻ dữ liệu,
-thống kê theo từng cột và danh sách vấn đề kèm câu lệnh SQL để xem các dòng liên quan.
-\item \textbf{Truy vấn và lập trình trên cùng dữ liệu.} Cung cấp trình soạn SQL có tô màu cú pháp, gợi ý tối ưu truy
-vấn, biểu đồ nhiều dạng (xuất được ảnh PNG), lịch sử và lưu truy vấn, cùng chế độ truy vấn trực tiếp một cơ sở dữ liệu
-PostgreSQL; cung cấp sổ tay Python chạy trong trình duyệt, đọc và ghi được các bảng, có lịch sử các lần chạy.
-\item \textbf{Trợ lý trung thực và riêng tư.} Xây dựng trợ lý nhận câu hỏi bằng ngôn ngữ tự nhiên, sinh SQL, tự thực thi
-ở chế độ chỉ đọc ngay trong trình duyệt và đặt kết quả thật dưới mỗi câu lệnh. Mô hình chỉ nhận cấu trúc bảng, không
-nhận dữ liệu. Người dùng có thể chọn mô hình mã nguồn mở chạy ngay trong trình duyệt hoặc trên máy mình, không cần khoá
-API, hay mô hình của các nhà cung cấp lớn.
-\item \textbf{Máy chủ tối thiểu và an toàn.} Máy chủ chỉ làm những việc trình duyệt không tự làm được: tải tệp từ xa
-(không thể bị lợi dụng để truy cập mạng nội bộ), đọc PostgreSQL qua phiên chỉ đọc với thông tin đăng nhập được mã hoá, và
-chuyển tiếp yêu cầu tới mô hình trên dịch vụ.
-\item \textbf{Dễ tiếp cận.} Giao diện song ngữ Anh -- Việt, có phần giới thiệu cho lần dùng đầu tiên.
+\item \textbf{Nhập một lần, dùng ở mọi nơi}: tệp CSV, JSON, Parquet, Excel, thư mục, địa chỉ web, S3, Google Cloud
+Storage, HuggingFace, Google Sheets, MotherDuck, PostgreSQL; mọi nguồn trở thành bảng trong DuckDB chạy trong trình duyệt.
+\item \textbf{Xem và kiểm tra chất lượng nhanh}: xem theo trang, thống kê đầu cột, bảng Inspector chấm điểm sức khoẻ dữ
+liệu và chỉ ra các dòng có vấn đề.
+\item \textbf{Truy vấn và lập trình trên cùng dữ liệu}: trình soạn SQL có biểu đồ và gợi ý tối ưu; sổ tay Python trong
+trình duyệt.
+\item \textbf{Trợ lý trung thực và riêng tư}: sinh SQL, tự chạy ở chế độ chỉ đọc và đặt kết quả thật dưới câu trả lời;
+mô hình chỉ nhận cấu trúc bảng; dùng được mô hình mở không cần khoá API.
+\item \textbf{Máy chủ tối thiểu và an toàn}: chỉ làm những việc trình duyệt không tự làm được.
 \end{enumerate}
 
-\subsection{Phạm vi}
-Để tập trung vào phần cốt lõi, đồ án giới hạn phạm vi như sau:
-
-\begin{itemize}
-\item Hệ thống phục vụ \textbf{một người phân tích trên chính máy của họ}: không có đăng nhập và phân quyền nhiều người
-dùng, dữ liệu thuộc về trình duyệt đang dùng.
-\item Kích thước dữ liệu bị giới hạn bởi bộ nhớ mà trình duyệt cấp cho một trang (với WebAssembly 32 bit là khoảng 4 GB),
-đủ cho các bảng tới vài chục triệu dòng.
-\item Trợ lý chỉ \textbf{đọc} dữ liệu; mọi thao tác thay đổi dữ liệu do người dùng chủ động thực hiện qua SQL hoặc sổ tay.
-\item Đồ án không huấn luyện mô hình ngôn ngữ riêng mà sử dụng mô hình mã nguồn mở có sẵn (qua WebLLM và Ollama) và các
-dịch vụ có giao diện tương thích OpenAI (OpenAI, Anthropic, Groq, DeepSeek).
-\end{itemize}
+Phạm vi: hệ thống phục vụ \textbf{một người phân tích trên chính máy của họ} (không có đăng nhập, phân quyền); kích
+thước dữ liệu bị giới hạn bởi bộ nhớ trình duyệt cấp cho trang (khoảng 4 GB với WebAssembly 32 bit); trợ lý chỉ
+\textbf{đọc} dữ liệu; đồ án không huấn luyện mô hình riêng mà dùng mô hình mở có sẵn và các dịch vụ tương thích OpenAI.
 
 \section{Đóng góp của đồ án}
 
-Đồ án có những đóng góp chính sau:
-
 \begin{enumerate}
-\item Một kiến trúc ``trình duyệt là máy phân tích'': DuckDB-WASM lưu bền trong hệ thống tệp riêng của trình duyệt (OPFS)
-là nguồn sự thật duy nhất cho khung xem trước, trình soạn SQL, sổ tay Python và trợ lý; siêu dữ liệu của ứng dụng được
-lưu ngay trong cùng cơ sở dữ liệu và được đối soát ở mỗi lần liệt kê, nên bảng tạo ra bằng SQL hay bằng sổ tay đều hiện
-ngay trên cây thư mục.
-\item Một máy chủ chỉ đóng vai trò cầu nối, với cơ chế chống SSRF cho việc tải dữ liệu từ xa, kiểm tra quyền chỉ đọc
-cho nguồn PostgreSQL và một proxy truyền dần (streaming) tới các mô hình ngôn ngữ.
-\item Một quy trình trợ lý ``trả lời bằng SQL đã chạy'' giữ dữ liệu riêng tư: mô hình chỉ thấy lược đồ, câu trả lời
-hiện dần, câu lệnh được thực thi chỉ đọc ngay trong trình duyệt, và câu lệnh lỗi được gửi lại mô hình để sửa đúng một
-lần, chỉ kèm thông báo lỗi. Trợ lý dùng được với mô hình mã nguồn mở chạy trên chính máy người dùng.
-\item Một thuật toán chấm điểm sức khoẻ dữ liệu đơn giản, giải thích được, gắn mỗi vấn đề với một câu lệnh SQL để
-xem các dòng liên quan.
-\item Bộ kiểm thử tự động gồm kiểm thử API và kiểm thử đầu-cuối trên trình duyệt, kết quả đo hiệu năng ngay trong trình
-duyệt trên bảng tới hai triệu dòng, và một đánh giá so sánh định lượng với pandas, pandas chạy trong trình duyệt và DuckDB
-bản gốc, chỉ ra cả những tình huống VDAgent tốt hơn lẫn những tình huống kém hơn.
+\item Kiến trúc ``trình duyệt là máy phân tích'': DuckDB-WASM lưu bền trong OPFS là nguồn dữ liệu chung cho mọi khung
+nhìn và trợ lý; máy chủ chỉ còn là cầu nối nhỏ có chống SSRF, kiểm tra quyền chỉ đọc và chuyển tiếp mô hình.
+\item Quy trình trợ lý ``trả lời bằng SQL đã chạy'' giữ dữ liệu riêng tư: mô hình chỉ thấy lược đồ, câu lệnh được kiểm tra
+chỉ đọc và chạy ngay trong trình duyệt, câu lệnh lỗi được sửa một lần chỉ với thông báo lỗi.
+\item Thuật toán chấm điểm sức khoẻ dữ liệu đơn giản, giải thích được, gắn mỗi vấn đề với câu lệnh SQL chỉ ra các dòng
+liên quan.
+\item Bộ kiểm thử tự động, phép đo hiệu năng trong trình duyệt tới hai triệu dòng, và đánh giá so sánh định lượng với
+pandas, pandas trong trình duyệt và DuckDB bản gốc, chỉ ra cả tình huống VDAgent tốt hơn lẫn kém hơn.
 \end{enumerate}
 
 \section{Quá trình thực hiện}
 \label{sec:history}
 
-Đồ án được phát triển theo hướng lặp. Phiên bản đầu tiên là một ``tác tử lập hồ sơ dữ liệu'' (data profiling agent)
-với luồng cấu hình nhiều bước, báo cáo chất lượng dữ liệu, kiểm định thống kê, phát hiện dữ liệu cá nhân và một trung
-tâm duyệt có con người tham gia. Khi đưa phiên bản này cho người dùng thử, phản hồi chung là luồng làm việc quá dài:
-người dùng phải cấu hình xong mới thấy được dữ liệu, và các báo cáo tĩnh khó dùng để tiếp tục khám phá.
-
-Dựa trên phản hồi đó, phiên bản thứ hai chuyển sang mô hình ``bàn làm việc dữ liệu'': dữ liệu hiện ra ngay khi được
-nhập, việc kiểm tra chất lượng trở thành một bảng Inspector luôn sẵn có, và trợ lý được gắn trực tiếp với các bảng. Ở
-phiên bản này dữ liệu vẫn được xử lí trên máy chủ, mỗi không gian làm việc một tệp DuckDB được cô lập.
-
-Khảo sát tiếp các công cụ phân tích chạy trong trình duyệt cho thấy phần lớn công việc không cần máy chủ: DuckDB đã có
-bản WebAssembly, còn Python đã chạy được trong trình duyệt qua Pyodide. Phiên bản cuối cùng vì vậy chuyển toàn bộ việc xử
-lí dữ liệu vào trình duyệt, chỉ giữ ở máy chủ ba việc trình duyệt không tự làm được, đồng thời bổ sung mô hình ngôn ngữ
-chạy ngay trên máy người dùng. Phần còn lại của đồ án mô tả phiên bản cuối cùng này.
+Đồ án được phát triển qua ba phiên bản. Phiên bản đầu là một ``tác tử lập hồ sơ dữ liệu'' với luồng cấu hình nhiều bước
+và báo cáo tĩnh; người dùng thử phản hồi rằng phải cấu hình xong mới thấy dữ liệu. Phiên bản thứ hai chuyển sang mô hình
+``bàn làm việc dữ liệu'': dữ liệu hiện ngay khi nhập, có Inspector và trợ lý gắn với bảng, nhưng dữ liệu vẫn xử lí trên
+máy chủ. Phiên bản cuối chuyển toàn bộ việc xử lí vào trình duyệt, chỉ giữ ở máy chủ ba việc trình duyệt không tự làm
+được, và bổ sung mô hình ngôn ngữ chạy ngay trên máy người dùng. Đồ án mô tả phiên bản cuối này.
 
 \section{Cấu trúc của đồ án}
 
-Ngoài phần mở đầu, kết luận và phụ lục, đồ án gồm các chương sau:
-
-\begin{itemize}
-\item \textbf{Chương 2 -- Cơ sở lí thuyết và công nghệ} trình bày phân tích dữ liệu khám phá, chất lượng dữ liệu, hệ
-quản trị cơ sở dữ liệu phân tích dạng cột và DuckDB, bài toán chuyển ngôn ngữ tự nhiên sang SQL bằng LLM, WebAssembly,
-DuckDB-WASM, Pyodide và WebGPU, các vấn đề an toàn liên quan, và khảo sát các công cụ tương tự.
-\item \textbf{Chương 3 -- Phân tích yêu cầu} xác định tác nhân, ca sử dụng, yêu cầu chức năng và phi chức năng.
-\item \textbf{Chương 4 -- Thiết kế hệ thống} mô tả kiến trúc tổng thể, thiết kế dữ liệu, thiết kế các luồng xử lí, thiết
-kế giao diện, thiết kế máy chủ cầu nối và thiết kế an toàn.
-\item \textbf{Chương 5 -- Cài đặt hệ thống} trình bày công nghệ sử dụng, các thuật toán và đoạn mã quan trọng, và giao
-diện của hệ thống.
-\item \textbf{Chương 6 -- Kiểm thử và đánh giá} trình bày chiến lược kiểm thử, kết quả kiểm thử tự động, kết quả đo hiệu
-năng trong trình duyệt, kiểm tra an toàn và so sánh với các công cụ khác.
-\item \textbf{Chương 7 -- Kết luận và hướng phát triển} tổng kết kết quả đạt được, hạn chế và hướng phát triển.
-\end{itemize}
+Chương 2 trình bày cơ sở lí thuyết và công nghệ. Chương 3 phân tích yêu cầu. Chương 4 trình bày thiết kế và Chương 5
+trình bày cài đặt hệ thống. Chương 6 trình bày kiểm thử, đánh giá hiệu năng và so sánh với các công cụ tương tự. Chương 7
+kết luận và nêu hướng phát triển.
