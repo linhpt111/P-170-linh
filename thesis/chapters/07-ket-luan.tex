@@ -22,9 +22,11 @@ xuống 1.800 dòng.
 
 \textbf{Hiệu quả và chất lượng.} Với bảng một triệu dòng xử lí hoàn toàn trong trình duyệt, tệp 55 MB được nhập trong
 1,14 giây, mỗi trang khoảng 10 ms, gom nhóm 70 ms, Inspector 4 giây, đều đạt yêu cầu; Inspector phát hiện đủ và đúng các
-lỗi chèn cố ý với điểm số khớp tính toán lí thuyết. Hệ thống có 23 ca kiểm thử máy chủ, 33 ca tích hợp với PostgreSQL,
-MySQL, MariaDB thật, 8 ca kiểm thử động cơ và 20 kịch bản đầu-cuối trên hai kích thước màn hình, tất cả đều đạt; mọi
-hành vi tấn công được thử đều bị chặn.
+lỗi chèn cố ý với điểm số khớp tính toán lí thuyết. Hệ thống có 26 ca kiểm thử máy chủ, 36 ca tích hợp với PostgreSQL,
+MySQL, MariaDB thật, 9 ca kiểm thử động cơ và 23 kịch bản đầu-cuối trên hai kích thước màn hình, tất cả đều đạt; mọi
+hành vi tấn công được thử đều bị chặn. Trên bộ đánh giá 36 câu có đáp án, trợ lý trả lời đúng 97\% với Qwen2.5-Coder 7B và
+78\% với bản 1.5B, từ chối đúng các câu ngoài phạm vi với bản 7B, và không câu trả lời nào nêu con số không do truy vấn
+tính ra.
 
 \textbf{So sánh với các hệ thống tương tự.} Trên cùng máy và cùng dữ liệu, VDAgent nhanh hơn pandas chạy trong trình
 duyệt ở mọi thao tác (sắp xếp 13,6 lần, tìm kiếm 6,3 lần, gom nhóm 3,4 lần) và nhanh hơn cả pandas bản gốc ở thao tác
@@ -40,10 +42,11 @@ như không cần vận hành; cái giá là mất tính song song trên nhiều
 \section{Hạn chế}
 
 \begin{itemize}
-\item \textbf{Chưa đo độ chính xác của trợ lý với mô hình thật}, vì môi trường đánh giá không có WebGPU, Ollama hay khoá
-API; đường đi và tính riêng tư của trợ lý mới được kiểm chứng với mô hình giả.
-\item \textbf{Mô hình trong trình duyệt cần GPU}: khoảng 1,6 GB bộ nhớ GPU và tải về khoảng 1 GB ở lần đầu; mô hình nhỏ
-dễ viết sai với câu hỏi phức tạp, và giới hạn phạm vi chỉ nằm trong lời nhắc nên không phải lúc nào cũng được tuân thủ.
+\item \textbf{Đánh giá trợ lý còn hẹp}: 46 câu trên ba bộ dữ liệu mẫu, đo qua Ollama trên CPU; độ chính xác của WebLLM
+trong trình duyệt và của mô hình dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
+\item \textbf{Mô hình nhỏ có giới hạn}: bản 1.5B (khoảng 1,6 GB bộ nhớ GPU, tải về khoảng 1 GB ở lần đầu) chọn nhầm cột
+hay đoán sai giá trị của cột phân loại, kém hơn rõ rệt với câu hỏi tiếng Việt, và chỉ từ chối được một nửa câu ngoài
+phạm vi, vì giới hạn phạm vi chỉ nằm trong lời nhắc.
 \item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ; dữ liệu nằm trong
 OPFS của một trình duyệt nên chưa đồng bộ giữa các máy, và chỉ một thẻ được lưu bền tại một thời điểm.
 \item \textbf{Phạm vi nguồn dữ liệu và thao tác}: chưa có SQL Server hay kho dữ liệu đám mây; MySQL, MariaDB mới đăng
@@ -53,8 +56,9 @@ nhập bằng mật khẩu; nhập từ MotherDuck chưa được kiểm thử v
 \section{Hướng phát triển}
 
 \begin{enumerate}
-\item \textbf{Đánh giá trợ lý với mô hình thật}: xây dựng bộ câu hỏi tiếng Việt và tiếng Anh có đáp án SQL, đo độ chính
-xác thực thi theo cách của Spider và BIRD với các mô hình WebLLM, Ollama và mô hình dịch vụ.
+\item \textbf{Trợ lý chính xác hơn}: đưa danh sách giá trị của các cột phân loại ít giá trị vào lời nhắc (tự động với mô
+hình chạy trên máy, hỏi trước với mô hình dịch vụ) để mô hình viết đúng \code{'Female'} thay vì \code{'F'}; chỉ đưa vào
+lời nhắc những bảng, cột liên quan khi có nhiều bảng; mở rộng bộ đánh giá sang WebLLM trên GPU và mô hình dịch vụ.
 \item \textbf{DuckDB-WASM đa luồng}: trang đã được cách ly nguồn gốc chéo, là điều kiện để dùng bản có luồng và tăng tốc
 tìm kiếm, Inspector trên bảng lớn.
 \item \textbf{Kiểm thử với dịch vụ thật}: đưa bộ kiểm thử tích hợp cơ sở dữ liệu (đang chạy bằng Docker) vào quy trình

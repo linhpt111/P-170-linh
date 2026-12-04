@@ -135,7 +135,7 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 5. Giao diện hiển thị câu trả lời, kết quả từng câu lệnh và nút mở trong trình soạn SQL. \\ \hline
 \textbf{Luồng thay thế} &
 1a. Câu hỏi không liên quan tới dữ liệu hay VDAgent: trợ lý từ chối bằng một câu và gợi ý một câu hỏi về bảng. \newline
-2a. Mô hình trong trình duyệt dùng lần đầu: tải và lưu đệm trọng số, có thanh tiến độ. \newline
+2a. Mô hình trong trình duyệt chưa có trong bộ nhớ đệm: hỏi người dùng trước, nêu dung lượng; nếu đồng ý thì tải và lưu đệm trọng số, có thanh tiến độ. \newline
 3a. Không có WebGPU, Ollama không chạy, hoặc thiếu khoá: báo lỗi, chỉ tới phần cấu hình AI. \newline
 4a. Câu lệnh không phải chỉ đọc: bị chặn, không được gửi đi sửa. \\ \hline
 \textbf{Hậu điều kiện} & Hội thoại được lưu trong trình duyệt; truy vấn của trợ lý có trong lịch sử với nguồn ``assistant''. \\ \hline
@@ -155,7 +155,7 @@ Bảng~\ref{tab:fr} tổng hợp mười chín yêu cầu chức năng, gắn v�
 \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Ca sử dụng} \\ \hline
 FR01 & Nhập tệp CSV, TSV, JSON, NDJSON, Parquet, XLSX, dạng nén gzip; nhập cả thư mục & UC01 \\ \hline
 FR02 & Nhập từ địa chỉ web, S3, GCS, HuggingFace, Google Sheets, MotherDuck & UC02 \\ \hline
-FR03 & Nhập bảng hoặc kết quả truy vấn từ PostgreSQL, MySQL, MariaDB; truy vấn trực tiếp ở chế độ chỉ đọc & UC03, UC06 \\ \hline
+FR03 & Nhập bảng hoặc kết quả truy vấn từ PostgreSQL, MySQL, MariaDB (bảng lớn hơn giới hạn dòng được lấy mẫu ngẫu nhiên); truy vấn trực tiếp ở chế độ chỉ đọc & UC03, UC06 \\ \hline
 FR04 & Nhập bộ dữ liệu mẫu đi kèm & UC01 \\ \hline
 FR05 & Xem trước theo trang, sắp xếp, tìm kiếm trên mọi cột; xem hai bảng cạnh nhau & UC04 \\ \hline
 FR06 & Thống kê đầu cột khi người dùng bật: phân bố nhỏ, số giá trị phân biệt, trung bình & UC04 \\ \hline
@@ -196,7 +196,7 @@ NFR05 & Giao diện không bị đơ khi tính toán: DuckDB, Python và mô hì
 NFR06 & Dữ liệu người dùng ở lại trong trình duyệt; máy chủ không có điểm cuối nhận bảng hay tệp \\ \hline
 NFR07 & Tải từ xa chỉ từ địa chỉ IP công cộng, kiểm tra ở mọi bước chuyển hướng, giới hạn 300 MB và 60 giây \\ \hline
 NFR08 & Nguồn PostgreSQL, MySQL, MariaDB dùng tài khoản chỉ đọc; mật khẩu chỉ lưu khi đã mã hoá và không bao giờ trả về trình duyệt \\ \hline
-NFR09 & Trợ lý chỉ chạy câu lệnh đọc; mô hình chỉ nhận lược đồ; vòng sửa lỗi chỉ gửi câu lệnh và lỗi \\ \hline
+NFR09 & Trợ lý chỉ chạy câu lệnh đọc, mỗi câu lệnh dừng sau 30 giây hoặc khi người dùng bấm dừng; mô hình chỉ nhận lược đồ; vòng sửa lỗi chỉ gửi câu lệnh và lỗi \\ \hline
 NFR10 & Khoá API nằm trên máy chủ hoặc trong trình duyệt của chính người dùng; điểm cuối mô hình tuỳ ý bị tắt mặc định \\ \hline
 NFR11 & Mọi chức năng trên một màn hình; chuyển khung nhìn không mất nội dung \\ \hline
 NFR12 & Dùng được trên điện thoại rộng 390 điểm ảnh, không tràn ngang \\ \hline

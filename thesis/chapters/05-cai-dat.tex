@@ -156,7 +156,9 @@ và \code{statement\_timeout = 60000}. MySQL và MariaDB (trình điều khiển
 \code{SHOW GRANTS}, kể cả quyền nhận qua role, và coi mọi quyền ngoài danh sách chỉ đọc (\code{SELECT}, \code{SHOW VIEW},
 \code{USAGE}\dots) là quyền ghi; rồi đặt \code{SET SESSION TRANSACTION READ ONLY} cùng giới hạn thời gian
 (\code{max\_execution\_time} với MySQL, \code{max\_statement\_time} với MariaDB). Bảng được trích ra CSV theo từng khối
-dòng nên không phải nằm trọn trong bộ nhớ máy chủ.
+dòng nên không phải nằm trọn trong bộ nhớ máy chủ. Trước khi trích, \code{count\_rows} đếm số dòng để chọn giữa gửi trọn
+bảng và lấy mẫu ngẫu nhiên; nếu việc đếm thất bại (chẳng hạn chạm giới hạn 60 giây), máy chủ gửi các dòng đầu và ghi rõ
+như vậy trong tiêu đề \code{X-Source-Meta}.
 
 Mọi nhà cung cấp mô hình dịch vụ đều có giao diện tương thích chat-completions của OpenAI, nên một hàm chuyển tiếp duy
 nhất phục vụ tất cả (Mã nguồn~\ref{lst:relay}). Máy chủ mở kết nối tới nhà cung cấp với \code{stream: true} và kiểm tra mã
@@ -241,6 +243,19 @@ for (const [position, block] of sqlBlocks(reply).slice(0, MAX_QUERIES).entries()
 \end{lstlisting}
 \label{lst:assistant}
 \end{codelisting}
+
+Câu lệnh của trợ lý chạy qua hàm \code{queryStoppable}. Thay vì \code{query} trả kết quả trong một lần gọi, hàm gửi câu
+lệnh dưới dạng \textit{pending query} (\code{conn.send(sql, true)}) mà trang hỏi tiến độ từng bước, nên lệnh huỷ
+\code{cancelSent()} chen được vào giữa các bước dù bản DuckDB-WASM chỉ có một luồng. Hẹn giờ 30 giây hoặc tín hiệu dừng
+của người dùng gọi lệnh huỷ. Trong thử nghiệm, truy vấn đếm trên một dãy năm mươi tỉ số dừng sau khoảng 0,9 giây kể từ
+khi bấm dừng và kết nối dùng tiếp được ngay; khi hết giờ, việc dừng có thể chậm thêm vài giây vì lệnh huỷ chỉ được xử lí
+giữa hai bước tính.
+
+Hai chi tiết của vòng xử lí xuất phát từ bộ đánh giá ở Mục~\ref{sec:assistant-eval}. Một số mô hình đặt dòng tiêu đề
+(``1. Doanh thu theo vùng'') vào ngay trong khối SQL; dòng đó không phải SQL nên làm câu lệnh trượt bước kiểm tra chỉ
+đọc, vì vậy hàm tách khối đưa nó ra ngoài và dùng làm tiêu đề. Hàm \code{unverifiedNumbers} bỏ các khối mã và dòng
+``Assumption:'', rồi tìm những con số trong phần chữ không xuất hiện trong câu hỏi hay tên bảng, tên cột; khung trợ lý
+hiện cảnh báo bên cạnh câu trả lời có những con số ấy.
 
 Sổ tay nạp Pyodide từ CDN cùng pandas, numpy, matplotlib, rồi định nghĩa các hàm Python \code{sql()},
 \code{load\_table()}, \code{save\_table()}, \code{tables()}, \code{display()} (Mã nguồn~\ref{lst:worker}). Ba hàm đầu gọi

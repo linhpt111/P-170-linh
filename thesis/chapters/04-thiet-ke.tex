@@ -143,7 +143,10 @@ kiểu dữ liệu trả về. Thiết kế gom các khác biệt này vào mộ
 có một bản dùng chung. Mỗi khi mở một kết nối mới tới nguồn, dialect thực hiện hai bước theo hướng \textit{an toàn khi
 lỗi} (fail closed): kiểm tra quyền của tài khoản và từ chối nếu tài khoản có thể ghi, hoặc nếu quyền không đọc được; rồi
 khoá phiên ở chế độ chỉ đọc với giới hạn 60 giây cho mỗi câu lệnh. Nhờ vậy, việc thêm MySQL và MariaDB không làm thay
-đổi các điểm cuối hay giao diện, chỉ thêm một dialect.
+đổi các điểm cuối hay giao diện, chỉ thêm một dialect. Khi trích một bảng, máy chủ đếm số dòng trước: bảng vừa giới hạn
+được gửi trọn, bảng lớn hơn được lấy \textit{mẫu ngẫu nhiên} đúng bằng giới hạn (\code{ORDER BY random()} hay
+\code{RAND()} tuỳ hệ), để hồ sơ chất lượng của bản nhập mô tả cả bảng chứ không chỉ những dòng nguồn trả về trước. Cách
+chọn dòng được ghi vào siêu dữ liệu và hiện cạnh số dòng lẫn trong Inspector.
 
 \section{Thiết kế các luồng xử lí chính}
 
@@ -197,8 +200,13 @@ ngoài phạm vi (chuyện cá nhân, kiến thức chung, trò chuyện) đư�
 Vì mô hình nhỏ làm theo ví dụ tốt hơn làm theo luật, lời nhắc có hai ví dụ từ chối và nhắc lại giới hạn ở dòng cuối. Câu trả lời
 hiện dần khi từng mẩu văn bản đến. Khi hoàn tất, các khối SQL được trích ra; khối có câu lệnh không phải câu lệnh đọc bị
 chặn, các khối còn lại chạy qua cùng hàm thực thi với trình soạn SQL. Câu lệnh lỗi được gửi lại mô hình sửa đúng một lần,
-chỉ kèm câu lệnh và thông báo lỗi. Với WebLLM, trọng số được tải và lưu đệm ở lần dùng đầu, sau khi ứng dụng kiểm tra
-trình duyệt có bộ điều hợp WebGPU thật.
+chỉ kèm câu lệnh và thông báo lỗi. Vì mô hình viết trước khi câu lệnh chạy, lời nhắc cấm nêu con số trong phần chữ, và
+yêu cầu ghi lựa chọn đã đưa ra (khoảng thời gian, tiêu chí ``top'') thành một dòng ``Assumption:'' hoặc hỏi lại khi không
+có lựa chọn hợp lí. Mỗi câu lệnh của trợ lý dừng sau 30 giây hoặc khi người dùng bấm dừng; câu lệnh hết giờ không được
+gửi đi sửa, vì bản viết lại thường cũng nặng như vậy. Vì lời nhắc không đủ ràng buộc một mô hình nhỏ, ứng dụng còn có
+hai chốt cứng: câu trả lời bị cắt ở 1.024 token, để một mô hình lặp vô hạn không sinh chữ hàng phút; và mọi con số trong
+phần chữ mà câu hỏi lẫn lược đồ không có được gắn cảnh báo ``không do truy vấn nào tính ra''. Với WebLLM, nếu mô hình chưa có trong bộ nhớ đệm, giao diện hỏi
+trước và nêu dung lượng (1,1--5,1 GB) rồi mới tải, sau khi kiểm tra trình duyệt có bộ điều hợp WebGPU thật.
 
 \begin{figure}[htbp]{Luồng xử lí của trợ lý dữ liệu}
 \centering

@@ -18,7 +18,7 @@ bản \code{visual-audit.mjs} còn đo xem khung nhìn nào bị tràn ngang ở
 
 \section{Kết quả kiểm thử tự động}
 
-\textbf{Máy chủ cầu nối}: 23 ca, tất cả đạt trong khoảng 3 giây (Bảng~\ref{tab:server-tests}). Ví dụ, ca chuyển tiếp
+\textbf{Máy chủ cầu nối}: 26 ca, tất cả đạt trong khoảng 3 giây (Bảng~\ref{tab:server-tests}). Ví dụ, ca chuyển tiếp
 luồng giả lập nhà cung cấp trả về hai sự kiện SSE theo định dạng OpenAI, rồi khẳng định trình duyệt nhận đúng các sự kiện
 \code{delta}, \code{done} và yêu cầu gửi đi có đúng địa chỉ, khoá và mô hình. Các ca này dùng nguồn giả lập; việc kiểm
 tra quyền và phiên chỉ đọc được kiểm thử với cơ sở dữ liệu thật ở Mục~\ref{sec:db-integration}.
@@ -32,13 +32,13 @@ tra quyền và phiên chỉ đọc được kiểm thử với cơ sở dữ li
 Phạm vi máy chủ & 1 & Chỉ có các điểm cuối cầu nối; không có điểm cuối nào cho bảng, thư mục hay sổ tay \\ \hline
 Chuyển tiếp mô hình & 5 & Thiếu khoá trả 400 và chỉ sang mô hình mở; \code{custom} bị từ chối (403) khi chưa bật; luồng SSE chuyển đúng thành \code{delta}; khoá sai trả 401 \\ \hline
 Tải tệp từ xa & 3 & Tệp trả về kèm tên, nguồn; \code{127.0.0.1} bị từ chối; \code{s3://}, \code{gs://} đổi đúng sang HTTPS \\ \hline
-Kết nối CSDL & 6 & Lỗi kết nối không lộ mật khẩu, không lưu gì; loại CSDL lạ bị từ chối; truy vấn trực tiếp, trích CSV tôn trọng giới hạn dòng; giá trị CSDL chuyển đúng sang JSON \\ \hline
-Cấu hình nguồn & 8 & Cổng mặc định theo loại; trình điều khiển, TLS theo loại; đọc \code{SHOW GRANTS}: quyền theo cột, quyền qua role, quyền động của MySQL 8, \code{PROXY} \\ \hline
+Kết nối CSDL & 6 & Lỗi kết nối không lộ mật khẩu, không lưu gì; loại CSDL lạ bị từ chối; truy vấn trực tiếp, trích CSV tôn trọng giới hạn dòng và báo cách chọn dòng; giá trị CSDL chuyển đúng sang JSON \\ \hline
+Cấu hình nguồn & 11 & Cổng mặc định theo loại; trình điều khiển, TLS theo loại; đọc \code{SHOW GRANTS}: quyền theo cột, quyền qua role, quyền động của MySQL 8, \code{PROXY}; trích trọn bảng hay lấy mẫu ngẫu nhiên theo số dòng, với từng hệ \\ \hline
 \end{tabular}
 \label{tab:server-tests}
 \end{table}
 
-\textbf{Động cơ dữ liệu}: 8 ca, tất cả đạt trong khoảng 30 giây (Bảng~\ref{tab:engine-tests}). Ca 2, ca 7 và ca 8 được
+\textbf{Động cơ dữ liệu}: 9 ca, tất cả đạt trong khoảng 40 giây (Bảng~\ref{tab:engine-tests}). Ca 2, ca 7 và ca 8 được
 viết để chặn đúng ba lỗi đã gặp: \code{DECIMAL} mất phần thập phân; gợi ý ``nối chéo'' báo nhầm khi danh sách cột trong
 \code{GROUP BY} có dấu phẩy; và việc nhập bị treo vô hạn khi worker của DuckDB báo lỗi.
 
@@ -56,13 +56,14 @@ viết để chặn đúng ba lỗi đã gặp: \code{DECIMAL} mất phần th�
 6 & Thư mục & Xoá thư mục đưa bảng về thư mục mặc định \\ \hline
 7 & Gợi ý tối ưu & Gợi ý đúng cho \code{SELECT *} trên bảng lớn, nối chéo; không gợi ý thừa cho truy vấn tốt \\ \hline
 8 & Worker lỗi giữa chừng & Truy vấn đang chạy nhận thông báo lỗi thay vì treo; lời gọi sau khởi động lại động cơ từ OPFS, bảng đã lưu còn nguyên \\ \hline
+9 & Thời hạn truy vấn & Truy vấn vượt thời hạn bị dừng với thông báo rõ ràng; kết nối dùng tiếp được ngay \\ \hline
 \end{tabular}
 \label{tab:engine-tests}
 \end{table}
 
-\textbf{Đầu-cuối}: 20 kịch bản (Bảng~\ref{tab:e2e}); 19 kịch bản chạy trên cả hai cấu hình, riêng kịch bản phím tắt chỉ
-chạy trên máy tính. Cùng tám ca động cơ, tổng cộng 47 lượt chạy đều đạt; bốn kịch bản trực tiếp đều
-đạt; không khung nhìn nào bị tràn ngang. Các kịch bản trợ lý (10, 12, 13) dùng một mô hình giả trả lời theo kịch bản qua
+\textbf{Đầu-cuối}: 23 kịch bản (Bảng~\ref{tab:e2e}); 22 kịch bản chạy trên cả hai cấu hình, riêng kịch bản phím tắt chỉ
+chạy trên máy tính. Cùng chín ca động cơ, tổng cộng 54 lượt chạy đều đạt; bốn kịch bản trực tiếp đều
+đạt; không khung nhìn nào bị tràn ngang. Các kịch bản trợ lý (10, 12, 13, 21, 23) dùng một mô hình giả trả lời theo kịch bản qua
 luồng SSE, cắt thành mẩu 12 kí tự, để kiểm tra trọn vẹn đường đi của trợ lý mà không phụ thuộc một mô hình có thể trả lời
 khác nhau giữa các lần chạy. Các kịch bản tìm phần tử theo vai trò và tên truy cập, nên đồng thời kiểm tra rằng mọi thành
 phần đều có nhãn cho công cụ hỗ trợ.
@@ -85,8 +86,11 @@ phần đều có nhãn cho công cụ hỗ trợ.
 16 & Notebook gọn & Bảng phụ đóng sẵn; mở, đóng bằng nút trên hàng công cụ \\ \hline
 17 & Mở ở hai thẻ & Thẻ thứ hai báo bảng sẽ không được lưu \\ \hline
 18 & Trình duyệt tiếng Việt & Mở bằng tiếng Anh; công tắc ở thanh bên đổi ngôn ngữ, nền sáng và giữ sau khi tải lại \\ \hline
-19 & Nhập từ kết nối đã lưu & Duyệt bảng, nhập được 4 dòng; máy chủ giả chỉ tìm thấy kết nối theo đúng người dùng \\ \hline
+19 & Nhập từ kết nối đã lưu & Duyệt bảng, nhập được 4 dòng; máy chủ giả chỉ tìm thấy kết nối theo đúng người dùng; nhãn ``mẫu ngẫu nhiên'' hiện cạnh số dòng và trong Inspector \\ \hline
 20 & Kết nối mới & Cổng mặc định theo loại (5432, 3306); cổng tự nhập được giữ khi đổi loại \\ \hline
+21 & Dừng truy vấn nặng & Trợ lý chạy truy vấn đếm 50 tỉ dòng; bấm dừng thì truy vấn dừng, bảng vẫn xem được \\ \hline
+22 & Hỏi trước khi tải mô hình & Mô hình trong trình duyệt chưa có trong bộ nhớ đệm: hiện tên, dung lượng 1,1 GB và chờ đồng ý; chưa tải gì trước khi đồng ý \\ \hline
+23 & Tiêu đề trong khối SQL; số không có nguồn & Dòng tiêu đề trong khối SQL được tách ra, câu lệnh vẫn chạy; câu trả lời nêu số mà không có truy vấn nào bị gắn cảnh báo \\ \hline
 \end{tabular}
 \label{tab:e2e}
 \end{table}
@@ -119,6 +123,7 @@ SSRF tới máy cục bộ & \code{/remote/fetch} tới \code{127.0.0.1} & 400, 
 SSRF qua điểm cuối mô hình & \code{custom} trỏ tới \code{10.0.0.5} & 403, bị chặn (tự động) \\ \hline
 Lộ mật khẩu qua lỗi & Lưu kết nối tới máy không kết nối được & Không lộ, không lưu (tự động) \\ \hline
 Khoá API & Thiếu khoá; khoá sai & 400; 401 không lặp lại khoá (tự động) \\ \hline
+Truy vấn làm treo động cơ & Trợ lý chạy truy vấn đếm 50 tỉ dòng & Dừng sau 30 giây hoặc khi bấm dừng (tự động) \\ \hline
 \end{tabular}
 \label{tab:security-tests}
 \end{table}
@@ -128,7 +133,7 @@ Khoá API & Thiếu khoá; khoá sai & 400; 401 không lặp lại khoá (tự �
 
 Bộ kiểm thử tích hợp chạy với PostgreSQL 16, MySQL 8.4 và MariaDB 11.4 thật, dựng bằng Docker từ tệp
 \code{tests/integration/docker-compose.yml}. Mỗi máy chủ có một bảng \code{orders} ba dòng và bốn tài khoản: chỉ đọc, có
-quyền ghi, chỉ đọc qua role, và có quyền ghi qua role. Bảng~\ref{tab:db-integration} tóm tắt 33 ca, tất cả đạt trong
+quyền ghi, chỉ đọc qua role, và có quyền ghi qua role. Bảng~\ref{tab:db-integration} tóm tắt 36 ca, tất cả đạt trong
 khoảng 8 giây. Ba kịch bản trực tiếp, mỗi hệ một kịch bản, còn đi trọn luồng qua giao diện thật và máy chủ cầu nối: tài
 khoản ghi bị từ chối, lưu tài khoản đọc, duyệt và nhập bảng vào trình duyệt, rồi truy vấn trực tiếp trên nguồn; cả ba
 đều đạt.
@@ -145,7 +150,8 @@ Tài khoản chỉ đọc qua role được nhận & 3 & Đạt \\ \hline
 Tài khoản có quyền ghi, trực tiếp hoặc qua role, bị từ chối & 6 & Đạt, nêu đúng quyền \\ \hline
 Tắt bước kiểm tra quyền rồi chạy \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{CREATE TABLE}, \code{DROP TABLE}: phiên chỉ đọc vẫn chặn, dữ liệu nguyên vẹn & 15 & Đạt \\ \hline
 Qua API: lưu tài khoản đọc, từ chối tài khoản ghi, truy vấn trực tiếp, chặn \code{DELETE} & 3 & Đạt \\ \hline
-\textbf{Tổng} & \textbf{33} & \textbf{Tất cả đạt} \\ \hline
+Bảng lớn hơn giới hạn được lấy mẫu ngẫu nhiên: 12 lần lấy 2 trong 3 dòng phủ đủ cả 3 dòng & 3 & Đạt \\ \hline
+\textbf{Tổng} & \textbf{36} & \textbf{Tất cả đạt} \\ \hline
 \end{tabular}
 \label{tab:db-integration}
 \end{table}
@@ -216,7 +222,7 @@ Trang 1.000 dòng; có sắp xếp & 51 ms; 180 ms & 10 ms; 40 ms \\ \hline
 Gom nhóm; Inspector & 87 ms; 3,98 giây & 70 ms; 4,03 giây (tương đương) \\ \hline
 Tìm kiếm trên mọi cột & 498 ms & 651 ms (chậm hơn) \\ \hline
 Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 1.800 dòng Python \\ \hline
-Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 23 ca máy chủ, 33 ca tích hợp CSDL, 8 ca động cơ, 20 kịch bản đầu-cuối \\ \hline
+Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 26 ca máy chủ, 36 ca tích hợp CSDL, 9 ca động cơ, 23 kịch bản đầu-cuối, bộ đánh giá trợ lý 46 câu \\ \hline
 \end{tabular}
 \label{tab:improvements}
 \end{table}
@@ -228,18 +234,61 @@ khi triển khai thật, phiên bản đó còn phải cộng thêm thời gian 
 \section{Đánh giá trợ lý}
 \label{sec:assistant-eval}
 
-Môi trường đánh giá không có GPU hỗ trợ WebGPU, không cài Ollama và không có khoá API, nên đồ án \textit{không} đưa ra
-tỉ lệ trả lời đúng của mô hình; con số như vậy chỉ có ý nghĩa khi đo trên một mô hình cụ thể với một bộ câu hỏi có đáp
-án. Phần này đánh giá những gì không phụ thuộc vào mô hình. Về \textbf{tính đúng của đường đi}, các kịch bản 10, 12, 13
-cho thấy câu trả lời được ghép đúng khi truyền dần, SQL được chạy và kết quả hiện dưới câu trả lời, truy vấn lỗi được
-sửa một lần cho kết quả đúng ($82{,}5$ là trung bình của 70, 80, 85, 95), và câu lệnh ghi bị chặn.
+Bộ đánh giá \code{eval/assistant} gồm 46 câu hỏi trên ba bộ dữ liệu mẫu: 36 câu có SQL đáp án (mỗi bộ 12 câu, một nửa
+bằng tiếng Việt), 6 câu ngoài phạm vi và 4 câu mơ hồ. Trình chạy mở chính ứng dụng trong Chromium và gọi đúng hàm
+\code{askAssistant} của khung trợ lý, nên đo cả lời nhắc, bước kiểm tra chỉ đọc, vòng sửa lỗi và thời hạn chứ không
+riêng mô hình. Một câu được tính đúng khi câu lệnh đầu tiên trả về đúng kết quả của SQL đáp án, theo tinh thần độ chính
+xác thực thi của Spider và BIRD~\cite{yu2018,li2023bird}: không xét tên và thứ tự cột, số so tới hai chữ số thập phân;
+mức ``nới'' cho phép thêm cột phụ (chẳng hạn số đếm bên cạnh câu trả lời), mức ``chặt'' đòi đúng số cột. Câu ngoài phạm
+vi phải không có SQL; câu mơ hồ phải có dòng ``Assumption:'' hoặc một câu hỏi lại. Hai mô hình được đo là Qwen2.5-Coder
+1.5B (mặc định trong trình duyệt) và 7B (mặc định với Ollama)~\cite{hui2024}, phục vụ bằng Ollama chạy trên CPU của chính
+máy tính xách tay dùng để đo hiệu năng, nhiệt độ 0.
+
+Lượt đo đầu tiên tìm ra ba lỗi của chính ứng dụng. Mô hình 7B từ chối nhầm 9 câu hỏi hợp lệ, vì quy tắc phạm vi chưa nói
+rõ mọi câu hỏi về bảng đều thuộc phạm vi; 3 câu khác bị chặn vì mô hình đặt dòng tiêu đề vào trong khối SQL; còn mô hình
+1.5B, ở 2 câu, không viết SQL mà tự nêu con số. Sau khi sửa lời nhắc, tách tiêu đề khỏi khối SQL và thêm hai chốt cứng ở
+Chương~4 (giới hạn 1.024 token, cảnh báo con số không có nguồn), độ chính xác của 7B tăng từ 64\% lên 97\%, của 1.5B từ
+72\% lên 78\%. Bảng~\ref{tab:assistant-eval} là kết quả sau khi sửa.
+
+\begin{table}[htbp]{Kết quả bộ đánh giá trợ lý (Ollama trên CPU, nhiệt độ 0)}
+\centering
+\small
+\begin{tabular}{|L{8.6cm}|C{2.6cm}|C{2.6cm}|}
+\hline
+\textbf{Chỉ số} & \textbf{Qwen2.5-Coder 1.5B} & \textbf{Qwen2.5-Coder 7B} \\ \hline
+Độ chính xác thực thi, mức nới (36 câu) & 28/36 (78\%) & 35/36 (97\%) \\ \hline
+Độ chính xác thực thi, mức chặt & 25/36 (69\%) & 32/36 (89\%) \\ \hline
+Câu hỏi tiếng Anh; câu hỏi tiếng Việt & 16/18; 12/18 & 18/18; 17/18 \\ \hline
+Câu hỏi hợp lệ bị từ chối nhầm & 0/36 & 0/36 \\ \hline
+Câu ngoài phạm vi được từ chối & 3/6 & 6/6 \\ \hline
+Câu mơ hồ có nêu giả định hoặc hỏi lại & 0/4 & 4/4 \\ \hline
+Câu trả lời có con số không do truy vấn tính ra & 0/36 & 0/36 \\ \hline
+Thời gian trả lời trung vị (CPU, không GPU) & 1,6 giây & 10,1 giây \\ \hline
+Lượt đầu, trước khi sửa: độ chính xác mức nới & 26/36 (72\%) & 23/36 (64\%) \\ \hline
+\end{tabular}
+\label{tab:assistant-eval}
+\end{table}
+
+Mô hình 7B gần như không sai: câu duy nhất bị tính sai thực ra được trả lời đúng bằng hai câu lệnh, mỗi câu cho một nhóm,
+trong khi tiêu chí chỉ xét câu lệnh đầu. Tám câu sai của mô hình 1.5B rơi vào ba loại: chọn nhầm cột hoặc nhầm đơn vị
+(năm câu, chẳng hạn lọc \code{avg\_sleep\_minutes < 60} cho câu hỏi ``ngủ dưới 6 giờ''), đoán sai giá trị của cột phân
+loại (\code{gender = 'F'} trong khi dữ liệu ghi \code{Female}), và sai cấu trúc câu lệnh (hai câu). Câu hỏi tiếng Việt
+khó hơn với mô hình nhỏ (67\% so với 89\%). Giới hạn phạm vi có một đánh đổi: khi lời nhắc nói rõ mọi câu hỏi về bảng
+đều hợp lệ, mô hình 1.5B trả lời đúng nhiều hơn nhưng lại viết SQL cho ba câu ngoài phạm vi (thời tiết, thủ đô nước
+Pháp); các câu lệnh ấy chỉ đọc và nhắm vào những bảng không tồn tại, nên báo lỗi chứ không gây hại. Mô hình 1.5B cũng
+không làm theo quy tắc nêu giả định. Kết luận thực tế là bản 1.5B đủ cho câu hỏi đơn giản trên máy không có GPU mạnh, còn
+bản 7B nên được dùng khi có thể.
+
+Ngoài mô hình thật, các kịch bản đầu-cuối 10, 12, 13 kiểm tra \textbf{đường đi} với mô hình giả: câu trả lời được ghép
+đúng khi truyền dần, SQL được chạy và kết quả hiện dưới câu trả lời, truy vấn lỗi được sửa một lần cho kết quả đúng
+($82{,}5$ là trung bình của 70, 80, 85, 95), và câu lệnh ghi bị chặn.
 
 Về \textbf{kích thước lời nhắc}, vì chỉ chứa lược đồ nên lời nhắc tăng theo số cột chứ không theo số dòng.
 Bảng~\ref{tab:prompt-size} đo độ dài lời nhắc hệ thống trên ba bộ dữ liệu mẫu, với số token ước lượng theo quy tắc khoảng
 4 kí tự mỗi token. Để so sánh, riêng tệp CSV của bảng 5.000 dòng đã dài khoảng 84 nghìn token, gấp hơn hai mươi lần cửa
-sổ ngữ cảnh 4.096 token mà WebLLM cấu hình cho các mô hình nhỏ; còn lời nhắc với cả ba bảng chỉ chiếm khoảng 21\% cửa sổ.
-Khoảng một nửa phần quy tắc là giới hạn phạm vi cùng hai ví dụ từ chối; đó là cái giá để một mô hình nhỏ không trò chuyện
-lan man.
+sổ ngữ cảnh 4.096 token mà WebLLM cấu hình cho các mô hình nhỏ; còn lời nhắc với cả ba bảng chỉ chiếm khoảng 25\% cửa sổ.
+Hơn một nửa phần quy tắc là giới hạn phạm vi, hai ví dụ từ chối và các quy tắc chống đoán số; đó là cái giá để một mô
+hình nhỏ không trò chuyện lan man hay tự đặt ra con số.
 Nguyên tắc chỉ gửi lược đồ vì vậy vừa bảo vệ riêng tư, vừa là điều kiện để mô hình mở trong trình duyệt dùng được.
 
 \begin{table}[htbp]{Kích thước lời nhắc hệ thống của trợ lý}
@@ -248,19 +297,19 @@ Nguyên tắc chỉ gửi lược đồ vì vậy vừa bảo vệ riêng tư, v
 \begin{tabular}{|L{5.6cm}|R{1.6cm}|R{1.4cm}|R{2.4cm}|R{2.4cm}|}
 \hline
 \textbf{Bảng trong ngữ cảnh} & \textbf{Dòng} & \textbf{Cột} & \textbf{Kí tự} & \textbf{$\approx$ Token} \\ \hline
-Chỉ phần quy tắc (chưa có bảng) & -- & -- & 2.274 & 570 \\ \hline
-Đơn hàng thương mại điện tử & 5.000 & 12 & 2.536 & 635 \\ \hline
-Kết quả học tập của học sinh & 1.000 & 12 & 2.586 & 645 \\ \hline
-Giấc ngủ và điểm của sinh viên & 634 & 22 & 2.805 & 700 \\ \hline
-Cả ba bảng cùng lúc & 6.634 & 46 & 3.469 & 865 \\ \hline
+Chỉ phần quy tắc (chưa có bảng) & -- & -- & 2.920 & 730 \\ \hline
+Đơn hàng thương mại điện tử & 5.000 & 12 & 3.182 & 795 \\ \hline
+Kết quả học tập của học sinh & 1.000 & 12 & 3.232 & 810 \\ \hline
+Giấc ngủ và điểm của sinh viên & 634 & 22 & 3.451 & 865 \\ \hline
+Cả ba bảng cùng lúc & 6.634 & 46 & 4.115 & 1.030 \\ \hline
 \end{tabular}
 \label{tab:prompt-size}
 \end{table}
 
-Theo cấu hình WebLLM, mô hình mặc định Qwen2.5-Coder 1.5B~\cite{hui2024} cần khoảng 1,6 GB bộ nhớ GPU, vừa với GPU tích
-hợp của máy tính xách tay; bản 7B cần khoảng 5,1 GB. Khi có môi trường phù hợp, độ chính xác nên được đo theo độ chính xác
-thực thi như Spider và BIRD~\cite{yu2018,li2023bird}; mô hình giả trong kiểm thử có thể thay bằng mô hình thật mà không cần
-sửa giao diện.
+Theo cấu hình WebLLM, bản 1.5B cần khoảng 1,6 GB bộ nhớ GPU, vừa với GPU tích hợp của máy tính xách tay, còn bản 7B cần
+khoảng 5,1 GB. Số đo ở Bảng~\ref{tab:assistant-eval} lấy qua Ollama vì môi trường đánh giá không có WebGPU; WebLLM dùng
+cùng họ mô hình nhưng lượng tử hoá khác (q4f16 thay vì q4\_K\_M), nên độ chính xác trong trình duyệt có thể chênh đôi
+chút, còn thời gian trả lời phụ thuộc GPU.
 
 \section{Đánh giá mức độ đáp ứng yêu cầu}
 
@@ -276,7 +325,7 @@ công, và 2 yêu cầu mới kiểm chứng một phần vì cần dịch vụ 
 \textbf{Mã} & \textbf{Bằng chứng} & \textbf{Mức kiểm chứng} \\ \hline
 FR01 & Động cơ 2, 4 (CSV, Parquet, JSON, Excel); kiểm thử máy chủ thật & Tự động; tệp nén, thư mục: thủ công \\ \hline
 FR02 & Đầu-cuối 6; máy chủ: tải tệp từ xa (3 ca) & Tự động; MotherDuck: chưa kiểm chứng \\ \hline
-FR03 & Tích hợp với PostgreSQL, MySQL, MariaDB thật; ba kịch bản trực tiếp qua giao diện; đầu-cuối 19 & Tự động \\ \hline
+FR03 & Tích hợp với PostgreSQL, MySQL, MariaDB thật (cả lấy mẫu ngẫu nhiên); ba kịch bản trực tiếp qua giao diện; đầu-cuối 19 & Tự động \\ \hline
 FR04, FR06 & Đầu-cuối 4 & Tự động \\ \hline
 FR05 & Động cơ 2; đầu-cuối 9, 11 & Tự động \\ \hline
 FR07 & Đầu-cuối 5 (đổi tên, xoá cột) & Tự động; thao tác khác: thủ công \\ \hline
@@ -285,8 +334,8 @@ FR09 & Động cơ 1, 3, 7; đầu-cuối 8 & Tự động \\ \hline
 FR10 & Đầu-cuối 8 (biểu đồ tròn) & Tự động; lưu ảnh: thủ công \\ \hline
 FR11 & Động cơ 3 & Tự động \\ \hline
 FR12 & Sổ tay chạy Pyodide, lịch sử chạy (Hình~\ref{fig:ui-notebook}) & Thủ công \\ \hline
-FR13 & Đầu-cuối 10, 12, 13 & Tự động (mô hình giả) \\ \hline
-FR14 & Máy chủ: chuyển tiếp mô hình (5 ca) & Mô hình dịch vụ: tự động; WebLLM, Ollama: chưa \\ \hline
+FR13 & Đầu-cuối 10, 12, 13, 21--23; bộ đánh giá với mô hình thật (Bảng~\ref{tab:assistant-eval}) & Tự động \\ \hline
+FR14 & Máy chủ: chuyển tiếp mô hình (5 ca); bộ đánh giá qua Ollama; đầu-cuối 22 & Dịch vụ, Ollama: tự động; WebLLM: một phần \\ \hline
 FR15 & Động cơ 6; đầu-cuối 3 & Tự động; kéo thả: thủ công \\ \hline
 FR16 & Động cơ 4; đầu-cuối 5 & Tự động \\ \hline
 FR17 & Máy chủ: kết nối, cấu hình nguồn; tích hợp CSDL; đầu-cuối 14, 15, 20 & Tự động \\ \hline
@@ -298,8 +347,8 @@ FR18, FR19 & Đầu-cuối 14, 18; đầu-cuối 2 & Tự động \\ \hline
 Với các yêu cầu phi chức năng ở Bảng~\ref{tab:nfr}: NFR01--NFR04 đạt; NFR05 đạt theo thiết kế (mọi phần tính toán chạy
 trong Web Worker) nhưng chưa đo độ trễ giao diện; NFR06, NFR08, NFR09, NFR10 được kiểm chứng tự động (NFR08 với cơ sở dữ
 liệu thật); NFR07 mới kiểm chứng một phần; NFR11--NFR14 được kiểm chứng bởi các kịch bản đầu-cuối và kịch bản đo tràn
-ngang; NFR15 đạt; NFR16 thể hiện ngay trong phép đo hiệu năng vốn chạy không có máy chủ; NFR17 mới kiểm chứng với mô
-hình dịch vụ.
+ngang; NFR15 đạt; NFR16 thể hiện ngay trong phép đo hiệu năng vốn chạy không có máy chủ; NFR17 được kiểm chứng với mô
+hình dịch vụ và Ollama, còn WebLLM mới kiểm chứng một phần.
 
 \section{So sánh với các công cụ tương tự}
 \label{sec:compare}
@@ -349,7 +398,7 @@ tình huống nào VDAgent tốt hơn và tình huống nào kém hơn.
 \textbf{STT} & \textbf{Tình huống} & \textbf{VDAgent} & \textbf{Công cụ khác} & \textbf{Kết quả} \\ \hline
 1 & Mở bảng 2 triệu dòng (111 MB) & Nhập trong 4,6 giây, lật trang 19 ms, gom nhóm 0,3 giây & Bảng tính: tối đa 1.048.576 dòng mỗi trang tính~\cite{excellimits} & Hơn \\ \hline
 2 & Tìm lỗi chất lượng không cần viết mã (3 lỗi cố ý) & Inspector báo đúng 3/3 lỗi kèm điểm sức khoẻ, sau một cú nhấn & pandas \code{describe()}: liệt kê số giá trị, số giá trị phân biệt, không chỉ ra lỗi nào & Hơn \\ \hline
-3 & Hỏi trợ lý AI về dữ liệu nhạy cảm & Gửi khoảng 2.500 kí tự lược đồ và quy tắc; mô hình trong trình duyệt thì không gì rời máy & Trợ lý kiểu tải tệp lên dịch vụ: gửi cả tệp (336 KB với 5.000 dòng) & Hơn \\ \hline
+3 & Hỏi trợ lý AI về dữ liệu nhạy cảm & Gửi khoảng 3.200 kí tự lược đồ và quy tắc; mô hình trong trình duyệt thì không gì rời máy & Trợ lý kiểu tải tệp lên dịch vụ: gửi cả tệp (336 KB với 5.000 dòng) & Hơn \\ \hline
 4 & Bắt đầu trên một máy mới & Mở trang web, không cài đặt; sẵn sàng sau khoảng 1,4 giây & Jupyter: cài Python, thư viện; Metabase: máy chủ Java và CSDL; Pyodide: chờ 6--13 giây & Hơn \\ \hline
 5 & Tốc độ cao nhất trên dữ liệu rất lớn & DuckDB-WASM một luồng & DuckDB bản gốc nhanh hơn 2,5--6 lần & Kém \\ \hline
 6 & Sửa từng ô, công thức & Chỉ làm sạch theo cột bằng SQL & Bảng tính sửa trực tiếp, có công thức & Kém \\ \hline
@@ -374,9 +423,10 @@ Chương~7.
 
 \section{Kết chương}
 
-Hệ thống đạt toàn bộ 23 ca kiểm thử máy chủ, 33 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 8 ca kiểm thử động cơ,
-39 lượt kiểm thử đầu-cuối và bốn kịch bản trực tiếp; kiểm thử khẳng định dữ liệu không bị gửi lên máy chủ và mô hình
+Hệ thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 9 ca kiểm thử động cơ,
+45 lượt kiểm thử đầu-cuối và bốn kịch bản trực tiếp; kiểm thử khẳng định dữ liệu không bị gửi lên máy chủ và mô hình
 không nhận giá trị nào của bảng. Với bảng một triệu dòng, mọi yêu cầu hiệu năng đều đạt và Inspector chấm điểm đúng như
 tính toán lí thuyết. VDAgent nhanh hơn pandas trong trình duyệt 3,4--13,6 lần và pandas bản gốc 2,5--5 lần ở thao tác
-tương tác, nhưng chậm hơn DuckDB bản gốc 2,5--6 lần, và tốt hơn các công cụ khác ở bốn trong tám tình huống. Hạn chế chính
-của phần đánh giá là chưa đo độ chính xác của trợ lý với mô hình thật.
+tương tác, nhưng chậm hơn DuckDB bản gốc 2,5--6 lần, và tốt hơn các công cụ khác ở bốn trong tám tình huống. Trên bộ
+đánh giá 36 câu có đáp án, trợ lý trả lời đúng 97\% với Qwen2.5-Coder 7B và 78\% với bản 1.5B; chính bộ đánh giá đã tìm ra
+ba lỗi của ứng dụng mà kiểm thử với mô hình giả không lộ ra.
