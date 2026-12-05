@@ -32,7 +32,14 @@ nor the schema. The model writes before any query runs, so such numbers are gues
 node eval/assistant/run.mjs --model qwen2.5-coder:1.5b --ollama http://127.0.0.1:11434
 node eval/assistant/run.mjs --check                 # gold queries only, no model
 node eval/assistant/run.mjs --provider openai --model gpt-4o-mini --key sk-...   # through the bridge server
+node eval/assistant/run.mjs --provider webllm --model Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC   # in the browser, on the GPU
 ```
+
+With `--provider webllm` the model runs in the browser itself, as for an analyst.
+The runner starts Chromium's new headless mode with WebGPU, which reaches the
+machine's real GPU, and keeps its profile (`--profile`, by default in the system
+temp folder). The weights therefore download only once. The summary records the
+GPU adapter.
 
 Results go to `eval/results/assistant-<model>.json`: a summary, then every reply,
 its queries and the verdict. Ollama answers at temperature 0, so a rerun on the
@@ -42,14 +49,14 @@ same machine gives the same replies.
 
 On a laptop CPU through Ollama (temperature 0), after the fixes the first run led to:
 
-| | Qwen2.5-Coder 1.5B | Qwen2.5-Coder 7B |
-|---|---|---|
-| Execution accuracy (lenient / strict) | 28/36 (78%) / 25/36 (69%) | 35/36 (97%) / 32/36 (89%) |
-| English / Vietnamese | 16/18 / 12/18 | 18/18 / 17/18 |
-| Out of scope declined | 3/6 | 6/6 |
-| Ambiguous: assumption stated or question asked | 0/4 | 4/4 |
-| Replies with numbers no query produced | 0/36 | 0/36 |
-| Median answer time | 1.6 s | 10.1 s |
+| | 1.5B, Ollama (CPU) | 1.5B, WebLLM (Intel Arc GPU) | 7B, Ollama (CPU) |
+|---|---|---|---|
+| Execution accuracy (lenient / strict) | 28/36 (78%) / 25/36 (69%) | 28/36 (78%) / 26/36 (72%) | 35/36 (97%) / 32/36 (89%) |
+| English / Vietnamese | 16/18 / 12/18 | 16/18 / 12/18 | 18/18 / 17/18 |
+| Out of scope declined | 3/6 | 5/6 | 6/6 |
+| Ambiguous: assumption stated or question asked | 0/4 | 1/4 | 4/4 |
+| Replies with numbers no query produced | 0/36 | 1/36 | 0/36 |
+| Median answer time | 1.6 s | 10.4 s | 10.1 s |
 
 The first run found three faults in the app rather than in the models:
 

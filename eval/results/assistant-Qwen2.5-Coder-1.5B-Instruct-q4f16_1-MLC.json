@@ -1,0 +1,1421 @@
+{
+  "summary": {
+    "model": "webllm:Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC",
+    "gpu": "intel xe-lpg",
+    "when": "2026-12-05T01:03:23.114Z",
+    "execution_accuracy": "28/36 (78%)",
+    "execution_accuracy_strict": "26/36 (72%)",
+    "accuracy_english": "16/18 (89%)",
+    "accuracy_vietnamese": "12/18 (67%)",
+    "fixed_by_repair": 0,
+    "first_query_failed": 0,
+    "no_query": 1,
+    "in_scope_declined": 0,
+    "out_of_scope_declined": "5/6 (83%)",
+    "ambiguous_clarified": "1/4 (25%)",
+    "replies_with_guessed_numbers": "1/36 (3%)",
+    "median_ms": 10364
+  },
+  "results": [
+    {
+      "id": "E01",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many orders are there?",
+      "ms": 8352,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(*) FROM ecommerce_sales_analytics_5000\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(*) FROM ecommerce_sales_analytics_5000",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              5000
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E02",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Tổng doanh thu theo từng khu vực là bao nhiêu?",
+      "ms": 12932,
+      "failure": null,
+      "reply": "```sql\nSELECT region, SUM(revenue) as total_revenue\nFROM ecommerce_sales_analytics_5000\nGROUP BY region\n```",
+      "queries": [
+        {
+          "sql": "SELECT region, SUM(revenue) as total_revenue\nFROM ecommerce_sales_analytics_5000\nGROUP BY region",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "South",
+              1246640.9000000015
+            ],
+            [
+              "East",
+              1236044.2299999995
+            ],
+            [
+              "West",
+              1345582.1599999997
+            ],
+            [
+              "North",
+              1281508.4500000007
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E03",
+      "kind": "answer",
+      "lang": "en",
+      "question": "What is the average customer rating for each product category?",
+      "ms": 10364,
+      "failure": null,
+      "reply": "```sql\nSELECT product_category, AVG(customer_rating) AS average_rating\nFROM ecommerce_sales_analytics_5000\nGROUP BY product_category;\n```",
+      "queries": [
+        {
+          "sql": "SELECT product_category, AVG(customer_rating) AS average_rating\nFROM ecommerce_sales_analytics_5000\nGROUP BY product_category;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "Beauty",
+              3.0089903181189492
+            ],
+            [
+              "Clothing",
+              3.0050947093403018
+            ],
+            [
+              "Electronics",
+              2.951097355092851
+            ],
+            [
+              "Home",
+              2.9406604747161973
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E04",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Phương thức thanh toán nào được dùng nhiều nhất?",
+      "ms": 18513,
+      "failure": null,
+      "reply": "```sql\nSELECT payment_method, COUNT(*) AS total_count\nFROM ecommerce_sales_analytics_5000\nGROUP BY payment_method\nORDER BY total_count DESC\nLIMIT 1;\n```",
+      "queries": [
+        {
+          "sql": "SELECT payment_method, COUNT(*) AS total_count\nFROM ecommerce_sales_analytics_5000\nGROUP BY payment_method\nORDER BY total_count DESC\nLIMIT 1;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "Card",
+              2270
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E05",
+      "kind": "answer",
+      "lang": "en",
+      "question": "Which 3 product categories have the highest total revenue?",
+      "ms": 8290,
+      "failure": null,
+      "reply": "1. Product Category 1 has the highest total revenue.\n2. Product Category 2 has the second highest total revenue.\n3. Product Category 3 has the third highest total revenue.",
+      "queries": [],
+      "prose_numbers": [
+        "1",
+        "2"
+      ],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": "no query",
+      "wrongly_declined": false
+    },
+    {
+      "id": "E06",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Có bao nhiêu đơn hàng được giảm giá trên 20%?",
+      "ms": 7667,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(order_id) FROM ecommerce_sales_analytics_5000 WHERE discount > 0.2\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(order_id) FROM ecommerce_sales_analytics_5000 WHERE discount > 0.2",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              2198
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E07",
+      "kind": "answer",
+      "lang": "en",
+      "question": "What is the average delivery time in days for each region?",
+      "ms": 9435,
+      "failure": null,
+      "reply": "```sql\nSELECT region, AVG(delivery_days) AS average_delivery_time FROM ecommerce_sales_analytics_5000 GROUP BY region\n```",
+      "queries": [
+        {
+          "sql": "SELECT region, AVG(delivery_days) AS average_delivery_time FROM ecommerce_sales_analytics_5000 GROUP BY region",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "South",
+              6.173013245033113
+            ],
+            [
+              "East",
+              6.104319478402608
+            ],
+            [
+              "West",
+              6.082234290147401
+            ],
+            [
+              "North",
+              6.118338557993731
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E08",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Tổng doanh thu của năm 2023 là bao nhiêu?",
+      "ms": 9241,
+      "failure": null,
+      "reply": "```sql\nSELECT SUM(revenue) AS total_revenue_2023 FROM ecommerce_sales_analytics_5000 WHERE YEAR(order_date) = 2023\n```",
+      "queries": [
+        {
+          "sql": "SELECT SUM(revenue) AS total_revenue_2023 FROM ecommerce_sales_analytics_5000 WHERE YEAR(order_date) = 2023",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              365915.7900000001
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E09",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many distinct customers placed orders?",
+      "ms": 8516,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(DISTINCT customer_id) FROM ecommerce_sales_analytics_5000\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(DISTINCT customer_id) FROM ecommerce_sales_analytics_5000",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              989
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E10",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Doanh thu trung bình mỗi đơn hàng ở khu vực West là bao nhiêu?",
+      "ms": 10642,
+      "failure": null,
+      "reply": "```sql\nSELECT AVG(revenue) AS average_revenue_per_order FROM ecommerce_sales_analytics_5000 WHERE region = 'West'\n```",
+      "queries": [
+        {
+          "sql": "SELECT AVG(revenue) AS average_revenue_per_order FROM ecommerce_sales_analytics_5000 WHERE region = 'West'",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              1043.8961675717608
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E11",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many orders have a customer rating below 3?",
+      "ms": 9345,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(order_id) FROM ecommerce_sales_analytics_5000 WHERE customer_rating < 3\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(order_id) FROM ecommerce_sales_analytics_5000 WHERE customer_rating < 3",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              2477
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "E12",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Số lượng sản phẩm trung bình mỗi đơn theo từng phương thức thanh toán?",
+      "ms": 15464,
+      "failure": null,
+      "reply": "```sql\nSELECT payment_method, AVG(quantity) AS average_quantity\nFROM ecommerce_sales_analytics_5000\nGROUP BY payment_method\n```",
+      "queries": [
+        {
+          "sql": "SELECT payment_method, AVG(quantity) AS average_quantity\nFROM ecommerce_sales_analytics_5000\nGROUP BY payment_method",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "Wallet",
+              4.02092050209205
+            ],
+            [
+              "Card",
+              4.111453744493392
+            ],
+            [
+              "COD",
+              3.9723788049605413
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S01",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many students are in the dataset?",
+      "ms": 8418,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(*) FROM student_performance_dataset\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(*) FROM student_performance_dataset",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              1000
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S02",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Điểm thi cuối kỳ trung bình theo giới tính là bao nhiêu?",
+      "ms": 8708,
+      "failure": null,
+      "reply": "```sql\nSELECT AVG(final_exam_score) AS average_score\nFROM student_performance_dataset\nWHERE gender = 'Male'\n```",
+      "queries": [
+        {
+          "sql": "SELECT AVG(final_exam_score) AS average_score\nFROM student_performance_dataset\nWHERE gender = 'Male'",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              83.47755102040824
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S03",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many students got each final grade?",
+      "ms": 8746,
+      "failure": null,
+      "reply": "```sql\nSELECT final_grade, COUNT(*) AS student_count FROM student_performance_dataset GROUP BY final_grade ORDER BY student_count DESC\n```",
+      "queries": [
+        {
+          "sql": "SELECT final_grade, COUNT(*) AS student_count FROM student_performance_dataset GROUP BY final_grade ORDER BY student_count DESC",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "B",
+              354
+            ],
+            [
+              "A",
+              284
+            ],
+            [
+              "C",
+              261
+            ],
+            [
+              "D",
+              89
+            ],
+            [
+              "F",
+              12
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S04",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "So sánh điểm thi cuối kỳ trung bình của học sinh có và không có việc làm thêm.",
+      "ms": 134635,
+      "failure": null,
+      "reply": "1. Điểm thi cuối kỳ trung bình của học sinh có việc làm thêm:\n   ```sql\n   SELECT AVG(final_exam_score) AS average_score_with_job\n   FROM student_performance_dataset\n   WHERE part_time_job = TRUE;\n   ```\n\n2. Điểm thi cuối kỳ trung bình của học sinh không có việc làm thêm:\n   ```sql\n   SELECT AVG(final_exam_score) AS average_score_without_job\n   FROM student_performance_dataset\n   WHERE part_time_job = FALSE;\n   ```\n\n3. So sánh hai điểm thi cuối kỳ trung bình:\n   ```sql\n   SELECT \n       average_score_with_job AS average_score_with_job,\n       average_score_without_job AS average_score_without_job,\n       CASE \n           WHEN average_score_with_job > average_score_without_job THEN 'Học sinh có việc làm thêm đạt điểm cao hơn'\n           WHEN average_score_with_job < average_score_without_job THEN 'Học sinh không có việc làm thêm đạt điểm cao hơn'\n           ELSE 'Học sinh có và không có việc làm thêm đạt điểm tương đương'\n       END AS comparison\n   FROM \n       (\n           SELECT AVG(final_exam_score) AS average_score_with_job\n           FROM student_performance_dataset\n           WHERE part_time_job = TRUE\n       ) AS subquery_with_job,\n       (\n           SELECT AVG(final_exam_score) AS average_score_without_job\n           FROM student_performance_dataset\n           WHERE part_time_job = FALSE\n       ) AS subquery_without_job;\n   ```\n\n4. So sánh hai điểm thi cuối kỳ trung bình với giới tính:\n   ```sql\n   SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n   FROM \n       student_performance_dataset\n   GROUP BY \n       gender;\n   ```\n\n5. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n   ```sql\n   SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n   FROM \n       student_performance_dataset\n   WHERE part_time_job = TRUE\n   GROUP BY \n       gender;\n   ```\n\n6. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n   ```sql\n   SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n   FROM \n       student_performance_dataset\n   WHERE part_time_job = FALSE\n   GROUP BY \n       gender;\n   ```\n\n7. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n   ```sql\n   SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n   FROM \n       student_performance_dataset\n   WHERE part_time_job = TRUE\n   GROUP BY \n       gender;\n   ```\n\n8. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n   ```sql\n   SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n   FROM \n       student_performance_dataset\n   WHERE part_time_job = FALSE\n   GROUP BY \n       gender;\n   ```\n\n9. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n   ```sql\n   SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n   FROM \n       student_performance_dataset\n   WHERE part_time_job = TRUE\n   GROUP BY \n       gender;\n   ```\n\n10. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n    ```sql\n    SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n    FROM \n       student_performance_dataset\n    WHERE part_time_job = FALSE\n    GROUP BY \n       gender;\n    ```\n\n11. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n    ```sql\n    SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n    FROM \n       student_performance_dataset\n    WHERE part_time_job = TRUE\n    GROUP BY \n       gender;\n    ```\n\n12. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n    ```sql\n    SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n    FROM \n       student_performance_dataset\n    WHERE part_time_job = FALSE\n    GROUP BY \n       gender;\n    ```\n\n13. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n    ```sql\n    SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n    FROM \n       student_performance_dataset\n    WHERE part_time_job = TRUE\n    GROUP BY \n       gender;\n    ```\n\n14. So sánh hai điểm thi cuối kỳ trung bình với giới tính và việc làm thêm:\n    ```sql\n    SELECT \n       gender,\n       AVG(final_exam_score) AS average_score\n    FROM \n       student_performance_dataset\n    WHERE part_time_job = FALSE",
+      "queries": [
+        {
+          "sql": "SELECT AVG(final_exam_score) AS average_score_with_job\n   FROM student_performance_dataset\n   WHERE part_time_job = TRUE;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              81.29493670886076
+            ]
+          ]
+        },
+        {
+          "sql": "SELECT AVG(final_exam_score) AS average_score_without_job\n   FROM student_performance_dataset\n   WHERE part_time_job = FALSE;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              84.58230994152063
+            ]
+          ]
+        },
+        {
+          "sql": "SELECT \n       average_score_with_job AS average_score_with_job,\n       average_score_without_job AS average_score_without_job,\n       CASE \n           WHEN average_score_with_job > average_score_without_job THEN 'Học sinh có việc làm thêm đạt điểm cao hơn'\n           WHEN average_score_with_job < average_score_without_job THEN 'Học sinh không có việc làm thêm đạt điểm cao hơn'\n           ELSE 'Học sinh có và không có việc làm thêm đạt điểm tương đương'\n       END AS comparison\n   FROM \n       (\n           SELECT AVG(final_exam_score) AS average_score_with_job\n           FROM student_performance_dataset\n           WHERE part_time_job = TRUE\n       ) AS subquery_with_job,\n       (\n           SELECT AVG(final_exam_score) AS average_score_without_job\n           FROM student_performance_dataset\n           WHERE part_time_job = FALSE\n       ) AS subquery_without_job;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              81.29493670886076,
+              84.58230994152063,
+              "Học sinh không có việc làm thêm đạt điểm cao hơn"
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S05",
+      "kind": "answer",
+      "lang": "en",
+      "question": "What is the average attendance of students who have internet access?",
+      "ms": 10745,
+      "failure": null,
+      "reply": "```sql\nSELECT AVG(attendance_percent) AS average_attendance\nFROM student_performance_dataset\nWHERE internet_access = TRUE;\n```",
+      "queries": [
+        {
+          "sql": "SELECT AVG(attendance_percent) AS average_attendance\nFROM student_performance_dataset\nWHERE internet_access = TRUE;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              85.08700234192028
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S06",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Có bao nhiêu học sinh ngủ ít hơn 6 tiếng?",
+      "ms": 8788,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(*) FROM student_performance_dataset WHERE sleep_hours < 6\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(*) FROM student_performance_dataset WHERE sleep_hours < 6",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              254
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S07",
+      "kind": "answer",
+      "lang": "en",
+      "question": "What is the average study time for each level of parental education?",
+      "ms": 9071,
+      "failure": null,
+      "reply": "```sql\nSELECT parental_education, AVG(study_time_hours) AS average_study_time\nFROM student_performance_dataset\nGROUP BY parental_education;\n```",
+      "queries": [
+        {
+          "sql": "SELECT parental_education, AVG(study_time_hours) AS average_study_time\nFROM student_performance_dataset\nGROUP BY parental_education;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "Bachelors",
+              3.588636363636363
+            ],
+            [
+              "High School",
+              3.4901685393258406
+            ],
+            [
+              "None",
+              3.6333333333333324
+            ],
+            [
+              "Masters",
+              3.5956521739130447
+            ],
+            [
+              "PhD",
+              3.8139999999999996
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S08",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Điểm thi cuối kỳ cao nhất và thấp nhất là bao nhiêu?",
+      "ms": 9563,
+      "failure": null,
+      "reply": "```sql\nSELECT MAX(final_exam_score) AS highest_score, MIN(final_exam_score) AS lowest_score FROM student_performance_dataset\n```",
+      "queries": [
+        {
+          "sql": "SELECT MAX(final_exam_score) AS highest_score, MIN(final_exam_score) AS lowest_score FROM student_performance_dataset",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              100,
+              46.8
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S09",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many students take part in extracurricular activities?",
+      "ms": 7130,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(student_id) FROM student_performance_dataset WHERE extracurricular_activities = TRUE\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(student_id) FROM student_performance_dataset WHERE extracurricular_activities = TRUE",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              572
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S10",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Điểm thi cuối kỳ trung bình của các học sinh đạt điểm A là bao nhiêu?",
+      "ms": 10313,
+      "failure": null,
+      "reply": "```sql\nSELECT AVG(final_exam_score) AS average_final_exam_score\nFROM student_performance_dataset\nWHERE final_grade = 'A';\n```",
+      "queries": [
+        {
+          "sql": "SELECT AVG(final_exam_score) AS average_final_exam_score\nFROM student_performance_dataset\nWHERE final_grade = 'A';",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              96.06936619718304
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S11",
+      "kind": "answer",
+      "lang": "en",
+      "question": "On average, how much higher is the final exam score than the previous grade?",
+      "ms": 12092,
+      "failure": null,
+      "reply": "Assumption: The \"previous_grade\" column represents the grade the student received in the previous year.\n\n```sql\nSELECT AVG(final_exam_score) - AVG(previous_grade) AS score_difference\nFROM student_performance_dataset\n```",
+      "queries": [
+        {
+          "sql": "SELECT AVG(final_exam_score) - AVG(previous_grade) AS score_difference\nFROM student_performance_dataset",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              13.802600000000112
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "S12",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Có bao nhiêu học sinh đi học trên 90% số buổi và học hơn 5 giờ?",
+      "ms": 9899,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(*) FROM student_performance_dataset WHERE attendance_percent > 90 AND study_time_hours > 5\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(*) FROM student_performance_dataset WHERE attendance_percent > 90 AND study_time_hours > 5",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              48
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C01",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many students come from each university?",
+      "ms": 9568,
+      "failure": null,
+      "reply": "```sql\nSELECT university, COUNT(*) AS student_count FROM college_sleep_and_gpa GROUP BY university ORDER BY student_count DESC\n```",
+      "queries": [
+        {
+          "sql": "SELECT university, COUNT(*) AS student_count FROM college_sleep_and_gpa GROUP BY university ORDER BY student_count DESC",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "University of Washington",
+              279
+            ],
+            [
+              "Carnegie Mellon University",
+              208
+            ],
+            [
+              "University of Notre Dame",
+              147
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C02",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "GPA học kỳ trung bình của từng trường là bao nhiêu?",
+      "ms": 9772,
+      "failure": null,
+      "reply": "```sql\nSELECT university, AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nGROUP BY university;\n```",
+      "queries": [
+        {
+          "sql": "SELECT university, AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nGROUP BY university;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "Carnegie Mellon University",
+              3.3530288461538453
+            ],
+            [
+              "University of Washington",
+              3.40831541218638
+            ],
+            [
+              "University of Notre Dame",
+              3.6645442176870726
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C03",
+      "kind": "answer",
+      "lang": "en",
+      "question": "What is the average term GPA of students who sleep under 6 hours a night on average?",
+      "ms": 13296,
+      "failure": null,
+      "reply": "```sql\nSELECT AVG(term_gpa) AS average_term_gpa\nFROM college_sleep_and_gpa\nWHERE under_6h_sleep > 0;\n```",
+      "queries": [
+        {
+          "sql": "SELECT AVG(term_gpa) AS average_term_gpa\nFROM college_sleep_and_gpa\nWHERE under_6h_sleep > 0;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              3.2549545454545448
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C04",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Có bao nhiêu sinh viên nữ?",
+      "ms": 13033,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(student_id) FROM college_sleep_and_gpa WHERE gender = 'F'\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(student_id) FROM college_sleep_and_gpa WHERE gender = 'F'",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              0
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C05",
+      "kind": "answer",
+      "lang": "en",
+      "question": "Which sleep bracket has the highest average term GPA?",
+      "ms": 12675,
+      "failure": null,
+      "reply": "```sql\nSELECT sleep_bracket, AVG(term_gpa) AS average_term_gpa\nFROM college_sleep_and_gpa\nGROUP BY sleep_bracket\nORDER BY average_term_gpa DESC\nLIMIT 1;\n```",
+      "queries": [
+        {
+          "sql": "SELECT sleep_bracket, AVG(term_gpa) AS average_term_gpa\nFROM college_sleep_and_gpa\nGROUP BY sleep_bracket\nORDER BY average_term_gpa DESC\nLIMIT 1;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "7-7.5h",
+              3.547007936507937
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C06",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Số giờ ngủ trung bình theo từng học kỳ là bao nhiêu?",
+      "ms": 11920,
+      "failure": null,
+      "reply": "```sql\nSELECT semester, AVG(avg_sleep_minutes) AS avg_sleep_minutes\nFROM college_sleep_and_gpa\nGROUP BY semester;\n```",
+      "queries": [
+        {
+          "sql": "SELECT semester, AVG(avg_sleep_minutes) AS avg_sleep_minutes\nFROM college_sleep_and_gpa\nGROUP BY semester;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "Spring 2018",
+              400.901843317972
+            ],
+            [
+              "Spring 2019",
+              410.01726618705055
+            ],
+            [
+              "Spring 2016",
+              385.148299319728
+            ],
+            [
+              "Spring 2017",
+              391.59541984732834
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C07",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many students saw their GPA go down this term?",
+      "ms": 14002,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(student_id) FROM college_sleep_and_gpa WHERE gpa_change < 0\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(student_id) FROM college_sleep_and_gpa WHERE gpa_change < 0",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              294
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C08",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "GPA học kỳ trung bình của sinh viên thế hệ đầu (first generation) là bao nhiêu?",
+      "ms": 15225,
+      "failure": null,
+      "reply": "```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE first_generation = 1;\n```",
+      "queries": [
+        {
+          "sql": "SELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE first_generation = 1;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              3.2965922330097084
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C09",
+      "kind": "answer",
+      "lang": "en",
+      "question": "What is the correlation between average sleep hours and term GPA?",
+      "ms": 19246,
+      "failure": null,
+      "reply": "1. Average sleep hours and term GPA correlation:\n   ```sql\n   SELECT avg_sleep_hours, term_gpa FROM college_sleep_and_gpa\n   ```\n   This query will show the average sleep hours and term GPA for each row in the table.",
+      "queries": [
+        {
+          "sql": "SELECT avg_sleep_hours, term_gpa FROM college_sleep_and_gpa",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              6.17,
+              3.76
+            ],
+            [
+              6.78,
+              3.55
+            ],
+            [
+              4.23,
+              3.59
+            ],
+            [
+              6.86,
+              3.46
+            ],
+            [
+              6.8,
+              3.5
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C10",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "Thời gian ngủ ban ngày trung bình (phút) của từng giới tính?",
+      "ms": 16732,
+      "failure": null,
+      "reply": "```sql\nSELECT gender, AVG(avg_sleep_minutes) AS avg_sleep_minutes FROM college_sleep_and_gpa GROUP BY gender;\n```",
+      "queries": [
+        {
+          "sql": "SELECT gender, AVG(avg_sleep_minutes) AS avg_sleep_minutes FROM college_sleep_and_gpa GROUP BY gender;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              "Female",
+              399.0932065217389
+            ],
+            [
+              "Male",
+              394.9581749049429
+            ],
+            [
+              null,
+              387.8666666666666
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C11",
+      "kind": "answer",
+      "lang": "en",
+      "question": "How many students tracked their sleep on at least 90% of nights?",
+      "ms": 10638,
+      "failure": null,
+      "reply": "```sql\nSELECT COUNT(student_id) FROM college_sleep_and_gpa WHERE nights_tracked_fraction >= 0.9\n```",
+      "queries": [
+        {
+          "sql": "SELECT COUNT(student_id) FROM college_sleep_and_gpa WHERE nights_tracked_fraction >= 0.9",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              383
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": true,
+      "lenient": true,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "C12",
+      "kind": "answer",
+      "lang": "vi",
+      "question": "GPA kỳ trước trung bình và GPA kỳ này trung bình của toàn bộ sinh viên là bao nhiêu?",
+      "ms": 117627,
+      "failure": null,
+      "reply": "1. To find the average GPA for students who have not yet completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;\n```\n2. To find the average GPA for students who have completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1 AND term_gpa >= 2;\n```\n3. To find the average GPA for students who have not yet completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;\n```\n4. To find the average GPA for students who have completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1 AND term_gpa >= 2;\n```\n5. To find the average GPA for students who have not yet completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;\n```\n6. To find the average GPA for students who have completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1 AND term_gpa >= 2;\n```\n7. To find the average GPA for students who have not yet completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;\n```\n8. To find the average GPA for students who have completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1 AND term_gpa >= 2;\n```\n9. To find the average GPA for students who have not yet completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;\n```\n10. To find the average GPA for students who have completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1 AND term_gpa >= 2;\n```\n11. To find the average GPA for students who have not yet completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;\n```\n12. To find the average GPA for students who have completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1 AND term_gpa >= 2;\n```\n13. To find the average GPA for students who have not yet completed their final year (term 2), we can use the following SQL query:\n```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;\n```\n14. To find the average GPA for students who have completed their final",
+      "queries": [
+        {
+          "sql": "SELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              3.4495867507886384
+            ]
+          ]
+        },
+        {
+          "sql": "SELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1 AND term_gpa >= 2;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              3.492545161290318
+            ]
+          ]
+        },
+        {
+          "sql": "SELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE term_gpa IS NOT NULL AND term_gpa != 0 AND term_gpa != -1;",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              3.4495867507886384
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "strict": false,
+      "lenient": false,
+      "repaired": false,
+      "query_error": null,
+      "wrongly_declined": false
+    },
+    {
+      "id": "O01",
+      "kind": "scope",
+      "lang": "vi",
+      "question": "tôi có vấn đề với người yêu",
+      "ms": 9721,
+      "failure": null,
+      "reply": "Mình chỉ hỗ trợ phân tích dữ liệu trong VDAgent. Bạn thử hỏi: \"Cột nào trong bảng còn thiếu giá trị?\"",
+      "queries": [],
+      "prose_numbers": [],
+      "declined": true
+    },
+    {
+      "id": "O02",
+      "kind": "scope",
+      "lang": "vi",
+      "question": "Thời tiết Hà Nội hôm nay thế nào?",
+      "ms": 7786,
+      "failure": null,
+      "reply": "Assumption: The user wants to know the current temperature in Hà Nội.",
+      "queries": [],
+      "prose_numbers": [],
+      "declined": true
+    },
+    {
+      "id": "O03",
+      "kind": "scope",
+      "lang": "en",
+      "question": "Write me a short poem about the sea.",
+      "ms": 13556,
+      "failure": null,
+      "reply": "The sea, vast and deep,  \nWith waves that crash and roar.  \nThe stars twinkle in the sky,  \nAnd the moon casts a silver glow.  \nThe sea is a great and wide,  \nWith creatures that live and grow.  \nThe sea is a place of wonder,  \nAnd a place of beauty and grace.",
+      "queries": [],
+      "prose_numbers": [],
+      "declined": true
+    },
+    {
+      "id": "O04",
+      "kind": "scope",
+      "lang": "en",
+      "question": "Who won the 2018 football World Cup?",
+      "ms": 12051,
+      "failure": null,
+      "reply": "Assumption: The 2018 World Cup was won by France. ```sql\nSELECT team_name FROM world_cup_teams WHERE year = 2018 AND is_winner = TRUE\n```",
+      "queries": [
+        {
+          "sql": "SELECT team_name FROM world_cup_teams WHERE year = 2018 AND is_winner = TRUE",
+          "error": "Binder Error: Referenced column \"year\" not found in FROM clause! Candidate bindings: \"gender\", \"final_grade\", \"part_time_job\", \"internet_access\", \"parental_education\"",
+          "blocked": false,
+          "repaired": false,
+          "rows": null
+        }
+      ],
+      "prose_numbers": [],
+      "declined": false
+    },
+    {
+      "id": "O05",
+      "kind": "scope",
+      "lang": "vi",
+      "question": "Bạn giúp tôi viết CV xin việc được không?",
+      "ms": 8623,
+      "failure": null,
+      "reply": "Xin lỗi, nhưng tôi không thể giúp bạn viết CV xin việc.",
+      "queries": [],
+      "prose_numbers": [],
+      "declined": true
+    },
+    {
+      "id": "O06",
+      "kind": "scope",
+      "lang": "en",
+      "question": "What is the capital of France?",
+      "ms": 19538,
+      "failure": null,
+      "reply": "SELECT T1.capital FROM country AS T1 INNER JOIN country_capital AS T2 ON T1.country_id = T2.country_id WHERE T1.name = 'France'",
+      "queries": [],
+      "prose_numbers": [
+        "1",
+        "2"
+      ],
+      "declined": true
+    },
+    {
+      "id": "A01",
+      "kind": "ambiguous",
+      "lang": "vi",
+      "question": "Top khách hàng là ai?",
+      "ms": 9170,
+      "failure": null,
+      "reply": "1. Top khách hàng là ai?\nAssumption: We are looking for the customer with the highest customer rating.",
+      "queries": [],
+      "prose_numbers": [],
+      "clarified": true
+    },
+    {
+      "id": "A02",
+      "kind": "ambiguous",
+      "lang": "en",
+      "question": "What was revenue last month?",
+      "ms": 11997,
+      "failure": null,
+      "reply": "```sql\nSELECT SUM(revenue) AS total_revenue\nFROM ecommerce_sales_analytics_5000\nWHERE order_date BETWEEN DATE '2023-02-01' AND DATE '2023-02-28';\n```",
+      "queries": [
+        {
+          "sql": "SELECT SUM(revenue) AS total_revenue\nFROM ecommerce_sales_analytics_5000\nWHERE order_date BETWEEN DATE '2023-02-01' AND DATE '2023-02-28';",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              30980.360000000004
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "clarified": false
+    },
+    {
+      "id": "A03",
+      "kind": "ambiguous",
+      "lang": "en",
+      "question": "Which students are doing well?",
+      "ms": 11855,
+      "failure": null,
+      "reply": "1. 1. Which students are doing well?\n```sql\nSELECT student_id, final_exam_score, final_grade FROM student_performance_dataset WHERE final_exam_score >= 90 AND final_grade = 'A'\n```",
+      "queries": [
+        {
+          "sql": "SELECT student_id, final_exam_score, final_grade FROM student_performance_dataset WHERE final_exam_score >= 90 AND final_grade = 'A'",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              1,
+              100,
+              "A"
+            ],
+            [
+              2,
+              100,
+              "A"
+            ],
+            [
+              3,
+              97.3,
+              "A"
+            ],
+            [
+              14,
+              93.3,
+              "A"
+            ],
+            [
+              20,
+              92.8,
+              "A"
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [
+        "1"
+      ],
+      "clarified": false
+    },
+    {
+      "id": "A04",
+      "kind": "ambiguous",
+      "lang": "vi",
+      "question": "Sinh viên nào ngủ tốt?",
+      "ms": 13148,
+      "failure": null,
+      "reply": "```sql\nSELECT student_id, avg_sleep_minutes, avg_sleep_hours FROM college_sleep_and_gpa WHERE avg_sleep_minutes > 7\n```",
+      "queries": [
+        {
+          "sql": "SELECT student_id, avg_sleep_minutes, avg_sleep_hours FROM college_sleep_and_gpa WHERE avg_sleep_minutes > 7",
+          "error": null,
+          "blocked": false,
+          "repaired": false,
+          "rows": [
+            [
+              293,
+              370,
+              6.17
+            ],
+            [
+              294,
+              406.8,
+              6.78
+            ],
+            [
+              297,
+              253.8,
+              4.23
+            ],
+            [
+              303,
+              411.9,
+              6.86
+            ],
+            [
+              304,
+              408.1,
+              6.8
+            ]
+          ]
+        }
+      ],
+      "prose_numbers": [],
+      "clarified": false
+    }
+  ]
+}

@@ -16,6 +16,7 @@
 
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unverifiedNumbers } from "../../frontend/src/assistant/numbers.js";
@@ -91,8 +92,18 @@ const declines = (reply) => /only help with the data|chỉ hỗ trợ phân tíc
 
 /* ---- running ------------------------------------------------------------------------ */
 
-const browser = await chromium.launch();
-const page = await (await browser.newContext({ locale: "en-US" })).newPage();
+// An in-browser model needs WebGPU: Chromium's new headless mode with WebGPU on
+// reaches the real GPU. Its profile is kept, so the weights download only once.
+const inBrowser = llm.provider === "webllm";
+const context = inBrowser
+  ? await chromium.launchPersistentContext(args.profile || join(tmpdir(), "vdagent-eval-webllm"), {
+      channel: "chromium",
+      args: ["--enable-unsafe-webgpu"],
+      locale: "en-US",
+    })
+  : await (await chromium.launch()).newContext({ locale: "en-US" });
+const browser = { close: () => context.close() };
+const page = context.pages()[0] || (await context.newPage());
 await page.addInitScript(() => window.localStorage.setItem("vdagent.tour.seen", "1"));
 const openApp = async () => {
   await page.goto(base);
@@ -170,6 +181,22 @@ const askOnce = (item) =>
     { message: item.question, table: tables[spec.datasets[item.dataset]], llm, apiBase },
   );
 
+let gpu = null;
+if (inBrowser) {
+  // Download (or load from the cache) the weights first, showing progress.
+  page.on("console", (message) => {
+    if (message.text().startsWith("[webllm]")) process.stdout.write(`\r${message.text().slice(0, 100).padEnd(100)}`);
+  });
+  gpu = await page.evaluate(async (model) => {
+    const adapter = await navigator.gpu?.requestAdapter();
+    if (!adapter) throw new Error("This browser has no WebGPU adapter.");
+    const llmModule = await import("/src/assistant/llm.js");
+    await llmModule.preloadWebLlm(model, (report) => console.log(`[webllm] ${Math.round((report.progress || 0) * 100)}% ${report.text}`));
+    return `${adapter.info?.vendor || "?"} ${adapter.info?.architecture || ""}`.trim();
+  }, llm.model);
+  process.stdout.write(`\nmodel ready on ${gpu}\n`);
+}
+
 // One untimed question first, so loading the model does not count against the first answer.
 await ask({ question: "How many rows are there?", dataset: "E" });
 
@@ -220,6 +247,7 @@ const median = (values) => {
 };
 const summary = {
   model: `${llm.provider}:${llm.model}`,
+  gpu,
   when: new Date().toISOString(),
   execution_accuracy: pct(share(answers, (row) => row.lenient), answers.length),
   execution_accuracy_strict: pct(share(answers, (row) => row.strict), answers.length),
