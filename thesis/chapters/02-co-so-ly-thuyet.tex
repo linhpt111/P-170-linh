@@ -2,7 +2,7 @@
 
 Chương này trình bày bài toán mà VDAgent phục vụ (phân tích dữ liệu khám phá và chất lượng dữ liệu), động cơ tính toán
 (DuckDB và DuckDB-WASM), nền tảng của trợ lý (bài toán Text-to-SQL bằng mô hình ngôn ngữ lớn), các công nghệ chạy trong
-trình duyệt, các vấn đề an toàn, và khảo sát các công cụ tương tự.
+trình duyệt, các vấn đề an toàn, các nghiên cứu về trợ lý phân tích dữ liệu, và khảo sát các công cụ tương tự.
 
 \section{Phân tích dữ liệu khám phá và lập hồ sơ dữ liệu}
 
@@ -128,7 +128,7 @@ lần. Hình~\ref{fig:t2sql} mô tả quy trình tổng quát này, là tiền �
   \node[box, right=of ctx] (llm) {LLM\\sinh SQL};
   \node[box, below=1.1cm of llm] (exec) {Thực thi\\chỉ đọc};
   \node[box, left=of exec] (fix) {Gửi lỗi về LLM\\sửa một lần};
-  \node[box, right=1.2cm of exec] (sum) {Đặt kết quả thật\\dưới câu lệnh};
+  \node[box, right=1.7cm of exec] (sum) {Đặt kết quả thật\\dưới câu lệnh};
   \node[soft, above=1.1cm of sum] (ans) {Câu trả lời\\+ SQL + bảng};
   \draw[flow] (q) -- (ctx);
   \draw[flow] (ctx) -- (llm);
@@ -173,6 +173,24 @@ có quyền \code{SELECT}. PostgreSQL cho hỏi quyền qua các hàm \code{has\
 \item \textbf{Lộ thông tin bí mật}: mật khẩu cơ sở dữ liệu nguồn được mã hoá bằng Fernet, chuẩn mã hoá đối xứng có xác
 thực (AES-128-CBC kèm HMAC-SHA256)~\cite{fernet}; khoá API của mô hình dịch vụ không bao giờ được trả về trình duyệt.
 \end{itemize}
+
+\section{Các nghiên cứu về trợ lý phân tích dữ liệu}
+\label{sec:related}
+
+Bên cạnh bài toán Text-to-SQL, một số công trình gần đây dùng mô hình ngôn ngữ lớn cho cả quy trình phân tích dữ liệu.
+Cheng và cộng sự đặt GPT-4 vào vai một nhà phân tích: mô hình viết mã trích dữ liệu và vẽ biểu đồ, mã được chạy, rồi dữ
+liệu trích ra được đưa lại cho mô hình để viết nhận định~\cite{cheng2023}. So với nhà phân tích thật, GPT-4 vượt mức thực
+tập sinh và mới vào nghề, ngang mức có kinh nghiệm, dù các tác giả lưu ý kết luận này còn sơ bộ. LIDA tóm tắt dữ liệu
+thành một bản mô tả ngắn bằng ngôn ngữ tự nhiên làm ngữ cảnh cho mô hình, từ đó đề xuất mục tiêu trực quan hoá, rồi sinh,
+chạy và lọc mã vẽ biểu đồ; công trình chủ yếu dùng mô hình gpt-3.5-turbo của OpenAI~\cite{dibia2023}. InsightPilot ghép
+mô hình ngôn ngữ với một bộ máy khám phá ``insight'' gồm QuickInsight, MetaInsight và XInsight: mô hình chọn chuỗi thao
+tác phân tích, còn các insight do bộ máy tính ra giúp câu trả lời bám vào dữ liệu và ít ảo giác hơn~\cite{ma2023}.
+
+Ba công trình có chung một ý với VDAgent: con số trong câu trả lời phải đến từ việc thực thi trên dữ liệu thật, không từ
+trí nhớ của mô hình. VDAgent khác ở hai ràng buộc mà các công trình trên không đặt ra: mô hình chỉ nhận lược đồ, không
+nhận giá trị hay kết quả nào của bảng; và hệ thống phải dùng được với mô hình mở cỡ nhỏ chạy ngay trên máy người dùng.
+Đổi lại, trợ lý của VDAgent không viết nhận định dựa trên kết quả như ba hệ trên; việc diễn giải kết quả thuộc về người
+dùng, và Mục~\ref{sec:assistant-eval} đo độ chính xác thực thi trong điều kiện đó.
 
 \section{Khảo sát các công cụ tương tự}
 

@@ -42,8 +42,8 @@ như không cần vận hành; cái giá là mất tính song song trên nhiều
 \section{Hạn chế}
 
 \begin{itemize}
-\item \textbf{Đánh giá trợ lý còn hẹp}: 46 câu trên ba bộ dữ liệu mẫu, đo qua Ollama trên CPU; độ chính xác của WebLLM
-trong trình duyệt và của mô hình dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
+\item \textbf{Đánh giá trợ lý còn hẹp}: 46 câu trên ba bộ dữ liệu mẫu; WebLLM mới đo với bản 1.5B trên một GPU tích hợp,
+mô hình dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
 \item \textbf{Mô hình nhỏ có giới hạn}: bản 1.5B (khoảng 1,6 GB bộ nhớ GPU, tải về khoảng 1 GB ở lần đầu) chọn nhầm cột
 hay đoán sai giá trị của cột phân loại, kém hơn rõ rệt với câu hỏi tiếng Việt, và chỉ từ chối được một nửa câu ngoài
 phạm vi, vì giới hạn phạm vi chỉ nằm trong lời nhắc.
@@ -58,7 +58,7 @@ nhập bằng mật khẩu; nhập từ MotherDuck chưa được kiểm thử v
 \begin{enumerate}
 \item \textbf{Trợ lý chính xác hơn}: đưa danh sách giá trị của các cột phân loại ít giá trị vào lời nhắc (tự động với mô
 hình chạy trên máy, hỏi trước với mô hình dịch vụ) để mô hình viết đúng \code{'Female'} thay vì \code{'F'}; chỉ đưa vào
-lời nhắc những bảng, cột liên quan khi có nhiều bảng; mở rộng bộ đánh giá sang WebLLM trên GPU và mô hình dịch vụ.
+lời nhắc những bảng, cột liên quan khi có nhiều bảng; mở rộng bộ đánh giá sang mô hình dịch vụ và các GPU khác.
 \item \textbf{DuckDB-WASM đa luồng}: trang đã được cách ly nguồn gốc chéo, là điều kiện để dùng bản có luồng và tăng tốc
 tìm kiếm, Inspector trên bảng lớn.
 \item \textbf{Kiểm thử với dịch vụ thật}: đưa bộ kiểm thử tích hợp cơ sở dữ liệu (đang chạy bằng Docker) vào quy trình

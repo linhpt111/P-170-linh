@@ -26,50 +26,56 @@ liệu, truy vấn và lập trình, trợ lý, và tổ chức -- cấu hình.
 \begin{figure}[htbp]{Biểu đồ ca sử dụng tổng quát của VDAgent}
 \centering
 \begin{tikzpicture}[
-  uc/.style={draw, ellipse, minimum width=3.9cm, minimum height=0.72cm, font=\footnotesize, inner sep=1pt, fill=white},
+  uc/.style={draw, ellipse, minimum width=5.8cm, minimum height=0.74cm, font=\footnotesize, inner sep=1pt, fill=white},
+  ext/.style={box, font=\footnotesize, minimum height=0.8cm, inner sep=3pt},
   actorlbl/.style={font=\footnotesize, align=center},
 ]
-  \begin{scope}[shift={(-0.6,-4.2)}]
+  % The analyst, left of the system boundary.
+  \begin{scope}[shift={(-0.2,-5.3)}]
     \draw[thick] (0,0.55) circle (0.22);
     \draw[thick] (0,0.33) -- (0,-0.35);
     \draw[thick] (-0.35,0.12) -- (0.35,0.12);
     \draw[thick] (0,-0.35) -- (-0.28,-0.8);
     \draw[thick] (0,-0.35) -- (0.28,-0.8);
-    \node[actorlbl] at (0,-1.15) {Người\\phân tích};
+    \node[actorlbl] at (0,-1.2) {Người\\phân tích};
   \end{scope}
-  \coordinate (A) at (-0.25,-4.0);
+  \coordinate (A) at (0.2,-5.18);
 
-  \node[draw, rounded corners=6pt, minimum width=9.6cm, minimum height=10.6cm, anchor=north west] (sys) at (1.2,1.0) {};
-  \node[font=\small\bfseries, anchor=north] at (sys.north) {VDAgent};
-
+  % The system: twelve use cases one centimetre apart, all the same width.
+  \draw[rounded corners=6pt] (0.8,1.0) rectangle (11.45,-11.6);
+  \node[font=\small\bfseries] at (6.1,0.65) {VDAgent};
   \foreach \name/\y/\txt in {
       u1/0/{UC01 Nhập tệp, thư mục},
-      u2/-0.8/{UC02 Nhập từ web, đám mây},
-      u3/-1.6/{UC03 Nhập, truy vấn CSDL},
-      u4/-2.4/{UC04 Xem trước dữ liệu},
-      u5/-3.2/{UC05 Kiểm tra chất lượng},
-      u6/-4.0/{UC06 Chạy truy vấn SQL},
-      u7/-4.8/{UC07 Lưu kết quả thành bảng},
-      u8/-5.6/{UC08 Phân tích bằng sổ tay},
-      u9/-6.4/{UC09 Hỏi trợ lý dữ liệu},
-      u10/-7.2/{UC10 Quản lí thư mục, mục},
-      u11/-8.0/{UC11 Quản lí kết nối},
-      u12/-8.8/{UC12 Cấu hình} } {
-    \node[uc] (\name) at (4.0,\y) {\txt};
+      u2/-1/{UC02 Nhập từ web, đám mây},
+      u3/-2/{UC03 Nhập, truy vấn CSDL},
+      u4/-3/{UC04 Xem trước dữ liệu},
+      u5/-4/{UC05 Kiểm tra chất lượng},
+      u6/-5/{UC06 Chạy truy vấn SQL},
+      u7/-6/{UC07 Lưu kết quả thành bảng},
+      u8/-7/{UC08 Phân tích bằng sổ tay},
+      u9/-8/{UC09 Hỏi trợ lý dữ liệu},
+      u10/-9/{UC10 Quản lí thư mục, mục},
+      u11/-10/{UC11 Quản lí kết nối},
+      u12/-11/{UC12 Cấu hình} } {
+    \node[uc] (\name) at (3.9,\y) {\txt};
     \draw (A) -- (\name.west);
   }
-  \node[uc, minimum width=3.2cm] (sch) at (8.6,-4.4) {Xem gợi ý tối ưu};
-  \draw[dashed, -{Stealth}] (sch.west) -- node[above, font=\scriptsize, sloped] {«extend»} (u6.east);
-  \draw[dashed, -{Stealth}] (u9.east) -- node[below, font=\scriptsize, sloped] {«include» chạy SQL} (u6.south east);
 
-  \node[box, font=\footnotesize] (llm) at (12.4,-6.4) {Mô hình\\ngôn ngữ};
-  \node[box, font=\footnotesize] (web) at (12.4,-0.8) {Nguồn web,\\MotherDuck};
-  \node[box, font=\footnotesize] (db) at (12.4,-2.2) {PostgreSQL,\\MySQL, MariaDB};
-  \node[box, font=\footnotesize] (cdn) at (12.4,-8.0) {CDN Pyodide,\\mô hình mở};
+  % Optimisation tips extend running SQL; the assistant includes running SQL.
+  \node[uc, minimum width=3.6cm] (sch) at (9.3,-3.7) {Xem gợi ý tối ưu};
+  \draw[dashed, -{Stealth}] (sch.south west) -- node[sloped, above, font=\scriptsize] {«extend»} (u6.north east);
+  \draw[dashed, -{Stealth}] (u9.east) -- (7.35,-8) -- (7.35,-5) -- (u6.east);
+  \node[font=\scriptsize, rotate=90] at (7.62,-6.2) {«include»};
+
+  % Outside systems, right of the boundary.
+  \node[ext] (web) at (13.2,-1.0) {Nguồn web,\\MotherDuck};
+  \node[ext] (db) at (13.2,-2.3) {PostgreSQL,\\MySQL, MariaDB};
+  \node[ext] (cdn) at (13.2,-6.9) {CDN Pyodide,\\mô hình mở};
+  \node[ext] (llm) at (13.2,-8.5) {Mô hình\\ngôn ngữ};
   \draw (u2.east) -- (web.west);
   \draw (u3.east) -- (db.west);
-  \draw (u9.east) -- (llm.west);
   \draw (u8.east) -- (cdn.west);
+  \draw (u9.south east) -- (llm.west);
 \end{tikzpicture}
 \label{fig:usecase}
 \end{figure}
@@ -80,7 +86,7 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 \begin{table}[htbp]{Đặc tả ca sử dụng UC01 -- Nhập tệp và thư mục}
 \centering
 \small
-\begin{tabular}{|L{3.0cm}|L{12.1cm}|}
+\begin{tabular}{|L{3.0cm}|L{11.9cm}|}
 \hline
 \textbf{Tác nhân} & Người phân tích \\ \hline
 \textbf{Tiền điều kiện} & Tệp CSV, TSV, JSON, NDJSON, Parquet, XLSX hoặc dạng nén \code{.gz}; dữ liệu vừa với bộ nhớ trình duyệt. \\ \hline
@@ -101,7 +107,7 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 \begin{table}[htbp]{Đặc tả ca sử dụng UC06 -- Chạy truy vấn SQL}
 \centering
 \small
-\begin{tabular}{|L{3.0cm}|L{12.1cm}|}
+\begin{tabular}{|L{3.0cm}|L{11.9cm}|}
 \hline
 \textbf{Tác nhân} & Người phân tích, cơ sở dữ liệu nguồn (khi truy vấn trực tiếp) \\ \hline
 \textbf{Tiền điều kiện} & Ứng dụng đã mở. \\ \hline
@@ -123,7 +129,7 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 \begin{table}[htbp]{Đặc tả ca sử dụng UC09 -- Hỏi trợ lý dữ liệu}
 \centering
 \small
-\begin{tabular}{|L{3.0cm}|L{12.1cm}|}
+\begin{tabular}{|L{3.0cm}|L{11.9cm}|}
 \hline
 \textbf{Tác nhân} & Người phân tích, mô hình ngôn ngữ \\ \hline
 \textbf{Tiền điều kiện} & Có ít nhất một bảng; mô hình trong trình duyệt cần WebGPU, Ollama cần đang chạy, mô hình dịch vụ cần khoá API. \\ \hline

@@ -15,41 +15,45 @@ và không nhận bảng nào của người dùng.
 
 \begin{figure}[htbp]{Kiến trúc tổng thể của VDAgent}
 \centering
-\begin{tikzpicture}[node distance=0.45cm and 0.4cm, every node/.append style={font=\footnotesize}]
-  \node[box, minimum width=2.0cm] (tree) {Cây thư mục};
-  \node[box, right=of tree, minimum width=2.0cm] (preview) {Preview\\+ Inspector};
-  \node[box, right=of preview, minimum width=2.0cm] (sqlv) {SQL Editor};
-  \node[box, right=of sqlv, minimum width=2.0cm] (nb) {Notebook};
-  \node[box, right=of nb, minimum width=2.0cm] (asst) {Trợ lý};
-  \node[box, below=0.6cm of preview, minimum width=4.4cm, xshift=1.2cm] (engine) {Lớp dữ liệu \code{engine/}\\nhập, truy vấn, thống kê, danh mục};
-  \node[soft, below=0.6cm of engine, minimum width=4.4cm] (duck) {Web Worker DuckDB-WASM\\tệp \code{vdagent.duckdb} trong OPFS};
-  \node[soft, below=0.6cm of nb, minimum width=2.0cm] (pyw) {Web Worker\\Pyodide};
-  \node[soft, below=0.6cm of asst, minimum width=2.0cm] (llmw) {Web Worker\\WebLLM};
+\begin{tikzpicture}[every node/.append style={font=\footnotesize}]
+  % Browser: the five parts of the interface, the data layer and its workers.
+  \node[box, minimum width=2.4cm] (tree) at (1.2,0) {Cây thư mục};
+  \node[box, minimum width=2.4cm] (preview) at (4.2,0) {Preview\\+ Inspector};
+  \node[box, minimum width=2.4cm] (sqlv) at (7.2,0) {SQL Editor};
+  \node[box, minimum width=2.4cm] (nb) at (10.2,0) {Notebook};
+  \node[box, minimum width=2.4cm] (asst) at (13.2,0) {Trợ lý};
+  \node[box, minimum width=5.4cm] (engine) at (5.2,-1.8) {Lớp dữ liệu \code{engine/}\\nhập, truy vấn, thống kê, danh mục};
+  \node[soft, minimum width=5.4cm] (duck) at (5.2,-3.5) {Web Worker DuckDB-WASM\\tệp \code{vdagent.duckdb} trong OPFS};
+  \node[soft, minimum width=2.4cm] (pyw) at (10.2,-1.8) {Web Worker\\Pyodide};
+  \node[soft, minimum width=2.4cm] (llmw) at (13.2,-1.8) {Web Worker\\WebLLM};
   \node[group, fit=(tree)(asst)(duck)(llmw), label={[font=\small\bfseries]above:Trình duyệt -- React SPA}] (browser) {};
+  \node[soft, minimum width=2.4cm] (cdn) at (13.2,-5.25) {CDN, Ollama,\\MotherDuck};
 
-  \node[box, below=2.3cm of duck, minimum width=2.5cm, xshift=-2.6cm] (remote) {\code{/remote}\\tải từ xa, chống SSRF};
-  \node[box, right=of remote, minimum width=2.5cm] (conn) {\code{/connections}\\CSDL nguồn chỉ đọc};
-  \node[box, right=of conn, minimum width=2.5cm] (ai) {\code{/ai}\\proxy mô hình};
-  \node[soft, below=0.6cm of conn, minimum width=2.5cm] (state) {SQLite / PostgreSQL\\kết nối đã lưu};
-  \node[group, fit=(remote)(ai)(state), label={[font=\small\bfseries]below:Máy chủ cầu nối FastAPI}] (server) {};
-
-  \node[soft, left=0.8cm of remote, minimum width=1.6cm] (web) {Web, S3,\\GCS, HF};
-  \node[soft, right=0.8cm of ai, minimum width=1.6cm] (prov) {OpenAI, An-\\thropic, Groq\dots};
-  \node[soft, right=0.8cm of llmw, minimum width=1.6cm] (cdn) {CDN, Ollama,\\MotherDuck};
-  \node[soft, below=0.6cm of remote, minimum width=1.6cm, xshift=-1.6cm] (pg) {PostgreSQL,\\MySQL, MariaDB};
-
-  \draw[flow] (preview.south) -- (engine.north -| preview.south);
-  \draw[flow] (sqlv.south) -- (engine.north -| sqlv.south);
+  \draw[flow] (preview.south) -- (preview.south |- engine.north);
+  \draw[flow] (sqlv.south) -- (sqlv.south |- engine.north);
   \draw[flow] (engine) -- (duck);
   \draw[flow] (nb) -- (pyw);
   \draw[flow] (asst) -- (llmw);
-  \draw[flow, <->] (pyw.west) -- node[above, lbl] {\scriptsize RPC} (engine.east |- pyw.west);
-  \draw[flow, <->] (browser.south -| conn.north) -- node[right, lbl] {\scriptsize HTTP, SSE} (conn.north);
-  \draw[flow] (remote) -- (web);
+  \draw[flow, <->] (engine.east) -- node[above, font=\scriptsize] {RPC} (pyw.west);
+  \draw[flow, dashed] (llmw.south) -- (cdn.north);
+
+  % Bridge server: three endpoint groups and the saved connections.
+  \node[box, minimum width=3.0cm] (remote) at (2.9,-7.0) {\code{/remote}\\tải từ xa, chống SSRF};
+  \node[box, minimum width=3.4cm] (conn) at (7.4,-7.0) {\code{/connections}\\CSDL nguồn chỉ đọc};
+  \node[box, minimum width=3.0cm] (ai) at (11.9,-7.0) {\code{/ai}\\proxy mô hình};
+  \node[soft, minimum width=3.4cm] (state) at (7.4,-8.6) {SQLite / PostgreSQL\\kết nối đã lưu};
+  \node[group, fit=(remote)(ai)(state), label={[font=\small\bfseries, anchor=south west]north west:Máy chủ cầu nối FastAPI}] (server) {};
+
+  % Outside systems, below the server.
+  \node[soft, minimum width=2.6cm] (web) at (2.9,-10.6) {Web, S3, GCS,\\HuggingFace};
+  \node[soft, minimum width=2.8cm] (pg) at (10.3,-10.6) {PostgreSQL,\\MySQL, MariaDB};
+  \node[soft, minimum width=2.8cm] (prov) at (13.6,-10.6) {OpenAI, Anthropic,\\Groq, DeepSeek};
+
+  \draw[flow, <->] (browser.south -| conn.north) -- node[right, font=\scriptsize] {HTTP, SSE} (conn.north);
   \draw[flow] (conn) -- (state);
-  \draw[flow] (conn.south west) -- (pg.east);
-  \draw[flow] (ai) -- (prov);
-  \draw[flow, dashed] (llmw) -- (cdn);
+  \draw[flow] (remote.south) -- (web.north);
+  \draw[flow] (conn.south east) -- (pg.north);
+  \draw[flow] (ai.south) -- (prov.north);
 \end{tikzpicture}
 \label{fig:architecture}
 \end{figure}
@@ -120,7 +124,7 @@ cũ hơn.
   \node[ent] (ds) at (0,-3.4) {\textbf{dataset}\nodepart{two}\underline{id}\\folder\_id, name, table\_name\\source\_type, source\_label\\source\_meta, columns\\row\_count, column\_count, size\_bytes};
   \node[ent] (sq) at (5,-3.4) {\textbf{query}\nodepart{two}\underline{id}\\folder\_id, name, sql};
   \node[ent] (nb) at (10,-3.4) {\textbf{notebook}\nodepart{two}\underline{id}\\folder\_id, name, cells};
-  \node[ent] (conn) at (5,-7.0) {\textbf{saved\_connections} (máy chủ)\nodepart{two}\underline{id}\\name, type, host, port\\database\_name, username, auth\_type\\secret\_cipher (đã mã hoá)\\last\_test\_status};
+  \node[ent, text width=4.6cm] (conn) at (5,-7.0) {\textbf{saved\_connections} (máy chủ)\nodepart{two}\underline{id}\\name, type, host, port\\database\_name, username, auth\_type\\secret\_cipher (đã mã hoá)\\last\_test\_status};
   \draw[rel, dashed] (ds.north east) -- node[above, font=\scriptsize, sloped] {folder\_id} (fld.south west);
   \draw[rel, dashed] (sq.north) -- node[right, font=\scriptsize] {folder\_id} (fld.south);
   \draw[rel, dashed] (nb.north west) -- node[above, font=\scriptsize, sloped] {folder\_id} (fld.south east);
@@ -165,21 +169,22 @@ tính một bảng. Nhập từ xa và từ cơ sở dữ liệu chỉ khác ở
 ]
   \foreach \xx/\nn/\who in {0/b/Giao diện, 3.3/r/workspace.js, 6.6/s/ingest.js, 9.9/e/DuckDB-WASM, 13.2/p/catalog.js} {
     \node[life] (\nn) at (\xx,0) {\who};
-    \draw[dotted] (\xx,-0.35) -- (\xx,-8.6);
+    \draw[dotted] (\xx,-0.35) -- (\xx,-8.9);
   }
+  % Labels longer than the 3.3 cm between two lifelines take two lines.
   \draw[msg] (0,-0.9) -- node[above] {importFiles(tệp)} (3.3,-0.9);
   \node[font=\scriptsize, align=left, anchor=west] at (3.4,-1.3) {vào hàng đợi tuần tự};
-  \draw[msg] (3.3,-1.85) -- node[above] {ingestFile(tệp)} (6.6,-1.85);
-  \draw[msg] (6.6,-2.4) -- node[above] {registerFileHandle} (9.9,-2.4);
-  \node[font=\scriptsize, align=left, anchor=west] at (6.7,-3.0) {đặt tên bảng an toàn};
-  \draw[msg] (6.6,-3.6) -- node[above] {CREATE TABLE AS read\_csv(\dots)} (9.9,-3.6);
-  \draw[ret] (9.9,-4.2) -- node[above] {lỗi? thử cách đọc dự phòng} (6.6,-4.2);
-  \draw[msg] (6.6,-4.9) -- node[above] {dropFile} (9.9,-4.9);
-  \draw[ret] (6.6,-5.5) -- node[above] {tên bảng} (3.3,-5.5);
-  \draw[msg] (3.3,-6.2) -- node[above] {đọc cột, đếm dòng} (9.9,-6.2);
-  \draw[msg] (3.3,-6.9) -- node[above] {putDoc(dataset)} (13.2,-6.9);
-  \node[font=\scriptsize, align=left, anchor=west] at (3.4,-7.5) {CHECKPOINT};
-  \draw[ret] (3.3,-8.2) -- node[above] {danh sách dataset} (0,-8.2);
+  \draw[msg] (3.3,-1.9) -- node[above] {ingestFile(tệp)} (6.6,-1.9);
+  \draw[msg] (6.6,-2.5) -- node[above] {registerFileHandle} (9.9,-2.5);
+  \node[font=\scriptsize, align=left, anchor=west] at (6.7,-3.05) {đặt tên bảng an toàn};
+  \draw[msg] (6.6,-3.95) -- node[above, align=center] {CREATE TABLE AS\\read\_csv(\dots)} (9.9,-3.95);
+  \draw[ret] (9.9,-4.75) -- node[above, align=center] {lỗi? thử cách\\đọc dự phòng} (6.6,-4.75);
+  \draw[msg] (6.6,-5.35) -- node[above] {dropFile} (9.9,-5.35);
+  \draw[ret] (6.6,-5.95) -- node[above] {tên bảng} (3.3,-5.95);
+  \draw[msg] (3.3,-6.6) -- node[above] {đọc cột, đếm dòng} (9.9,-6.6);
+  \draw[msg] (3.3,-7.25) -- node[above] {putDoc(dataset)} (13.2,-7.25);
+  \node[font=\scriptsize, align=left, anchor=west] at (3.4,-7.8) {CHECKPOINT};
+  \draw[ret] (3.3,-8.5) -- node[above] {danh sách dataset} (0,-8.5);
 \end{tikzpicture}
 \label{fig:seq-import}
 \end{figure}

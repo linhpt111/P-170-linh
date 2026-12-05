@@ -242,7 +242,8 @@ xác thực thi của Spider và BIRD~\cite{yu2018,li2023bird}: không xét tên
 mức ``nới'' cho phép thêm cột phụ (chẳng hạn số đếm bên cạnh câu trả lời), mức ``chặt'' đòi đúng số cột. Câu ngoài phạm
 vi phải không có SQL; câu mơ hồ phải có dòng ``Assumption:'' hoặc một câu hỏi lại. Hai mô hình được đo là Qwen2.5-Coder
 1.5B (mặc định trong trình duyệt) và 7B (mặc định với Ollama)~\cite{hui2024}, phục vụ bằng Ollama chạy trên CPU của chính
-máy tính xách tay dùng để đo hiệu năng, nhiệt độ 0.
+máy tính xách tay dùng để đo hiệu năng, nhiệt độ 0. Bản 1.5B còn được đo ngay trong trình duyệt bằng WebLLM, trên GPU
+tích hợp Intel Arc (kiến trúc Xe-LPG) của cùng máy, qua chế độ không giao diện của Chromium có bật WebGPU.
 
 Lượt đo đầu tiên tìm ra ba lỗi của chính ứng dụng. Mô hình 7B từ chối nhầm 9 câu hỏi hợp lệ, vì quy tắc phạm vi chưa nói
 rõ mọi câu hỏi về bảng đều thuộc phạm vi; 3 câu khác bị chặn vì mô hình đặt dòng tiêu đề vào trong khối SQL; còn mô hình
@@ -250,21 +251,21 @@ rõ mọi câu hỏi về bảng đều thuộc phạm vi; 3 câu khác bị ch�
 Chương~4 (giới hạn 1.024 token, cảnh báo con số không có nguồn), độ chính xác của 7B tăng từ 64\% lên 97\%, của 1.5B từ
 72\% lên 78\%. Bảng~\ref{tab:assistant-eval} là kết quả sau khi sửa.
 
-\begin{table}[htbp]{Kết quả bộ đánh giá trợ lý (Ollama trên CPU, nhiệt độ 0)}
+\begin{table}[htbp]{Kết quả bộ đánh giá trợ lý (nhiệt độ 0)}
 \centering
 \small
-\begin{tabular}{|L{8.6cm}|C{2.6cm}|C{2.6cm}|}
+\begin{tabular}{|L{6.4cm}|C{2.5cm}|C{2.5cm}|C{2.5cm}|}
 \hline
-\textbf{Chỉ số} & \textbf{Qwen2.5-Coder 1.5B} & \textbf{Qwen2.5-Coder 7B} \\ \hline
-Độ chính xác thực thi, mức nới (36 câu) & 28/36 (78\%) & 35/36 (97\%) \\ \hline
-Độ chính xác thực thi, mức chặt & 25/36 (69\%) & 32/36 (89\%) \\ \hline
-Câu hỏi tiếng Anh; câu hỏi tiếng Việt & 16/18; 12/18 & 18/18; 17/18 \\ \hline
-Câu hỏi hợp lệ bị từ chối nhầm & 0/36 & 0/36 \\ \hline
-Câu ngoài phạm vi được từ chối & 3/6 & 6/6 \\ \hline
-Câu mơ hồ có nêu giả định hoặc hỏi lại & 0/4 & 4/4 \\ \hline
-Câu trả lời có con số không do truy vấn tính ra & 0/36 & 0/36 \\ \hline
-Thời gian trả lời trung vị (CPU, không GPU) & 1,6 giây & 10,1 giây \\ \hline
-Lượt đầu, trước khi sửa: độ chính xác mức nới & 26/36 (72\%) & 23/36 (64\%) \\ \hline
+\textbf{Chỉ số} & \textbf{1.5B, Ollama trên CPU} & \textbf{1.5B, WebLLM trên GPU} & \textbf{7B, Ollama trên CPU} \\ \hline
+Độ chính xác thực thi, mức nới (36 câu) & 28/36 (78\%) & 28/36 (78\%) & 35/36 (97\%) \\ \hline
+Độ chính xác thực thi, mức chặt & 25/36 (69\%) & 26/36 (72\%) & 32/36 (89\%) \\ \hline
+Câu hỏi tiếng Anh; tiếng Việt & 16/18; 12/18 & 16/18; 12/18 & 18/18; 17/18 \\ \hline
+Câu hỏi hợp lệ bị từ chối nhầm & 0/36 & 0/36 & 0/36 \\ \hline
+Câu ngoài phạm vi được từ chối & 3/6 & 5/6 & 6/6 \\ \hline
+Câu mơ hồ có nêu giả định hoặc hỏi lại & 0/4 & 1/4 & 4/4 \\ \hline
+Câu trả lời có con số không do truy vấn tính ra & 0/36 & 1/36 & 0/36 \\ \hline
+Thời gian trả lời trung vị & 1,6 giây & 10,4 giây & 10,1 giây \\ \hline
+Lượt đầu, trước khi sửa: độ chính xác mức nới & 26/36 (72\%) & -- & 23/36 (64\%) \\ \hline
 \end{tabular}
 \label{tab:assistant-eval}
 \end{table}
@@ -276,8 +277,11 @@ loại (\code{gender = 'F'} trong khi dữ liệu ghi \code{Female}), và sai c�
 khó hơn với mô hình nhỏ (67\% so với 89\%). Giới hạn phạm vi có một đánh đổi: khi lời nhắc nói rõ mọi câu hỏi về bảng
 đều hợp lệ, mô hình 1.5B trả lời đúng nhiều hơn nhưng lại viết SQL cho ba câu ngoài phạm vi (thời tiết, thủ đô nước
 Pháp); các câu lệnh ấy chỉ đọc và nhắm vào những bảng không tồn tại, nên báo lỗi chứ không gây hại. Mô hình 1.5B cũng
-không làm theo quy tắc nêu giả định. Kết luận thực tế là bản 1.5B đủ cho câu hỏi đơn giản trên máy không có GPU mạnh, còn
-bản 7B nên được dùng khi có thể.
+không làm theo quy tắc nêu giả định. Chạy ngay trong trình duyệt, bản 1.5B cho đúng độ chính xác như qua Ollama, sai ở bảy
+trong cùng tám câu, nhưng chậm hơn (trung vị 10,4 giây) vì GPU tích hợp yếu hơn 22 luồng CPU; hai câu mất gần hai phút vì mô hình
+sinh tới giới hạn 1.024 token, và chính giới hạn này chặn chúng lại. Câu duy nhất có con số không do truy vấn tính ra là
+một câu mô hình không viết SQL, và khung trợ lý gắn cảnh báo cho đúng câu ấy. Kết luận thực tế là bản 1.5B đủ cho câu
+hỏi đơn giản, kể cả khi chạy hoàn toàn trong trình duyệt, còn bản 7B nên được dùng khi có thể.
 
 Ngoài mô hình thật, các kịch bản đầu-cuối 10, 12, 13 kiểm tra \textbf{đường đi} với mô hình giả: câu trả lời được ghép
 đúng khi truyền dần, SQL được chạy và kết quả hiện dưới câu trả lời, truy vấn lỗi được sửa một lần cho kết quả đúng
@@ -307,9 +311,9 @@ Cả ba bảng cùng lúc & 6.634 & 46 & 4.115 & 1.030 \\ \hline
 \end{table}
 
 Theo cấu hình WebLLM, bản 1.5B cần khoảng 1,6 GB bộ nhớ GPU, vừa với GPU tích hợp của máy tính xách tay, còn bản 7B cần
-khoảng 5,1 GB. Số đo ở Bảng~\ref{tab:assistant-eval} lấy qua Ollama vì môi trường đánh giá không có WebGPU; WebLLM dùng
-cùng họ mô hình nhưng lượng tử hoá khác (q4f16 thay vì q4\_K\_M), nên độ chính xác trong trình duyệt có thể chênh đôi
-chút, còn thời gian trả lời phụ thuộc GPU.
+khoảng 5,1 GB. Ở lần dùng đầu, trọng số bản 1.5B (829 MB) tải về mất khoảng bốn phút rồi được trình duyệt giữ lại. WebLLM
+dùng lượng tử hoá khác Ollama (q4f16 thay vì q4\_K\_M), nhưng trên bộ câu hỏi này hai cách cho cùng độ chính xác; thời gian
+trả lời thì phụ thuộc GPU của máy người dùng.
 
 \section{Đánh giá mức độ đáp ứng yêu cầu}
 
@@ -335,7 +339,7 @@ FR10 & Đầu-cuối 8 (biểu đồ tròn) & Tự động; lưu ảnh: thủ c�
 FR11 & Động cơ 3 & Tự động \\ \hline
 FR12 & Sổ tay chạy Pyodide, lịch sử chạy (Hình~\ref{fig:ui-notebook}) & Thủ công \\ \hline
 FR13 & Đầu-cuối 10, 12, 13, 21--23; bộ đánh giá với mô hình thật (Bảng~\ref{tab:assistant-eval}) & Tự động \\ \hline
-FR14 & Máy chủ: chuyển tiếp mô hình (5 ca); bộ đánh giá qua Ollama; đầu-cuối 22 & Dịch vụ, Ollama: tự động; WebLLM: một phần \\ \hline
+FR14 & Máy chủ: chuyển tiếp mô hình (5 ca); bộ đánh giá qua Ollama và WebLLM; đầu-cuối 22 & Tự động \\ \hline
 FR15 & Động cơ 6; đầu-cuối 3 & Tự động; kéo thả: thủ công \\ \hline
 FR16 & Động cơ 4; đầu-cuối 5 & Tự động \\ \hline
 FR17 & Máy chủ: kết nối, cấu hình nguồn; tích hợp CSDL; đầu-cuối 14, 15, 20 & Tự động \\ \hline
@@ -348,7 +352,7 @@ Với các yêu cầu phi chức năng ở Bảng~\ref{tab:nfr}: NFR01--NFR04 đ
 trong Web Worker) nhưng chưa đo độ trễ giao diện; NFR06, NFR08, NFR09, NFR10 được kiểm chứng tự động (NFR08 với cơ sở dữ
 liệu thật); NFR07 mới kiểm chứng một phần; NFR11--NFR14 được kiểm chứng bởi các kịch bản đầu-cuối và kịch bản đo tràn
 ngang; NFR15 đạt; NFR16 thể hiện ngay trong phép đo hiệu năng vốn chạy không có máy chủ; NFR17 được kiểm chứng với mô
-hình dịch vụ và Ollama, còn WebLLM mới kiểm chứng một phần.
+hình dịch vụ, Ollama và WebLLM.
 
 \section{So sánh với các công cụ tương tự}
 \label{sec:compare}
@@ -393,7 +397,7 @@ tình huống nào VDAgent tốt hơn và tình huống nào kém hơn.
 \begin{table}[htbp]{So sánh VDAgent với các công cụ khác theo tình huống}
 \centering
 \small
-\begin{tabular}{|C{0.6cm}|L{3.4cm}|L{4.4cm}|L{4.6cm}|C{1.2cm}|}
+\begin{tabular}{|C{0.6cm}|L{3.2cm}|L{4.2cm}|L{4.4cm}|C{1.2cm}|}
 \hline
 \textbf{STT} & \textbf{Tình huống} & \textbf{VDAgent} & \textbf{Công cụ khác} & \textbf{Kết quả} \\ \hline
 1 & Mở bảng 2 triệu dòng (111 MB) & Nhập trong 4,6 giây, lật trang 19 ms, gom nhóm 0,3 giây & Bảng tính: tối đa 1.048.576 dòng mỗi trang tính~\cite{excellimits} & Hơn \\ \hline

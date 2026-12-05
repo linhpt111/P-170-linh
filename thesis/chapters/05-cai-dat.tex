@@ -131,7 +131,8 @@ def _open(url: str):
         try:
             return opener.open(request, timeout=DOWNLOAD_TIMEOUT_SECONDS)
         except HTTPError as error:
-            if error.code in {301, 302, 303, 307, 308} and error.headers.get("Location"):
+            if (error.code in {301, 302, 303, 307, 308}
+                    and error.headers.get("Location")):
                 current = urljoin(current, error.headers["Location"])
                 continue
             raise
@@ -143,8 +144,9 @@ def _check_public(url: str) -> None:
         raise RemoteImportError("Only http(s) addresses can be imported.")
     for info in socket.getaddrinfo(parsed.hostname, parsed.port or 443):
         if not ipaddress.ip_address(info[4][0]).is_global:
-            raise RemoteImportError(f"{parsed.hostname} points at a private "
-                                    "or local address, which cannot be imported from.")
+            raise RemoteImportError(
+                f"{parsed.hostname} points at a private or local address, "
+                "which cannot be imported from.")
 \end{lstlisting}
 \label{lst:ssrf}
 \end{codelisting}
@@ -173,7 +175,8 @@ upstream = await client.send(client.build_request("POST", url, headers=headers,
 if upstream.status_code >= 400:
     body = await upstream.aread()
     status = 401 if upstream.status_code == 401 else 400
-    raise HTTPException(status_code=status, detail=_upstream_error(upstream.status_code, body))
+    raise HTTPException(status_code=status,
+                        detail=_upstream_error(upstream.status_code, body))
 
 async def relay():
     try:
@@ -184,8 +187,9 @@ async def relay():
             if data == "[DONE]":
                 break
             chunk = json.loads(data)
-            if chunk.get("error"):                    # the model failed mid-answer
-                yield _event({"error": str(chunk["error"].get("message", chunk["error"]))})
+            if chunk.get("error"):            # the model failed mid-answer
+                yield _event({"error": str(
+                    chunk["error"].get("message", chunk["error"]))})
                 return
             for choice in chunk.get("choices") or []:
                 piece = (choice.get("delta") or {}).get("content")
@@ -214,26 +218,36 @@ và lỗi, và bản sửa chỉ được nhận nếu chạy thành công.
 \begin{lstlisting}[language=JavaScript]
 const messages = [{ role: "system", content: systemPrompt(tables) },
                   ...history, { role: "user", content: message }];
-const reply = await streamChat({ llm, apiBase, messages, signal, onDelta, onProgress });
+const reply = await streamChat({ llm, apiBase, messages, signal,
+                                 onDelta, onProgress });
 
 const queries = [];
-for (const [position, block] of sqlBlocks(reply).slice(0, MAX_QUERIES).entries()) {
-  const query = { sql: block.sql, title: titleBefore(reply, block.index),
-                  primary: position === 0, result: null, error: null, blocked: false };
+const blocks = sqlBlocks(reply).slice(0, MAX_QUERIES);
+for (const [position, block] of blocks.entries()) {
+  const query = { sql: block.sql, primary: position === 0,
+                  title: block.heading || titleBefore(reply, block.index),
+                  result: null, error: null, blocked: false };
   if (!readOnly(block.sql)) {
     query.blocked = true;
     query.error = "Only read-only queries run automatically. "
                 + "Open it in the SQL editor to run it yourself.";
   } else {
     try {
-      query.result = await runAssistantQuery(block.sql);
+      query.result = await runAssistantQuery(block.sql, signal);
     } catch (problem) {
+      if (problem.name === "AbortError") throw problem;
+      if (problem.name === "QueryStopped") {      // too heavy, not wrong
+        query.error = problem.message;
+        queries.push(query);
+        continue;
+      }
       const repaired = await repair({ apiBase, llm, sql: block.sql,
                                       error: problem.message, signal });
       if (repaired && readOnly(repaired)) {
         try {
-          query.result = await runAssistantQuery(repaired);
+          query.result = await runAssistantQuery(repaired, signal);
           query.sql = repaired;
+          query.repaired = true;
         } catch (again) { query.error = again.message; }
       } else { query.error = problem.message; }
     }
@@ -268,10 +282,12 @@ RPC vẫn được nhận trong khi một ô đang chờ \code{await sql(...)}.
 async def sql(query, limit=100000):
     """Run SQL against the workspace and return the result as a DataFrame."""
     data = json.loads(await js.wbQuery(query, limit))
-    frame = pd.DataFrame(data["rows"], columns=[c["name"] for c in data["columns"]])
+    frame = pd.DataFrame(data["rows"],
+                         columns=[c["name"] for c in data["columns"]])
     for column in data["columns"]:
         if column["kind"] == "date":
-            frame[column["name"]] = pd.to_datetime(frame[column["name"]], errors="coerce")
+            frame[column["name"]] = pd.to_datetime(frame[column["name"]],
+                                                   errors="coerce")
     return frame
 
 async def load_table(name):

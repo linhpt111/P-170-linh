@@ -1,41 +1,52 @@
-\begin{preamble}{Lời cam đoan}
-Em xin cam đoan đồ án tốt nghiệp với đề tài \textit{``Xây dựng nền tảng phân tích dữ liệu tương tác tích hợp
-trợ lý sinh truy vấn SQL''} là kết quả tìm hiểu, thiết kế và cài đặt của bản thân em dưới sự hướng dẫn của cán bộ
-hướng dẫn. Các số liệu đo đạc, kết quả kiểm thử và hình ảnh minh hoạ trong đồ án được thu từ chính hệ thống em xây
-dựng, trên môi trường được mô tả rõ trong Chương~6, và chưa từng được công bố trong bất kì công trình nào khác.
+\begin{preamble}{Lời cảm ơn}
+Lời đầu tiên, em xin gửi lời cảm ơn tới Ban Giám hiệu Trường Đại học Công nghệ -- Đại học Quốc gia Hà Nội cùng Ban
+Lãnh đạo Khoa Công nghệ Thông tin. Sự hỗ trợ tận tình và những điều kiện thuận lợi mà quý thầy cô đã tạo ra trong suốt
+thời gian học tập đã giúp em hoàn thành tốt chặng đường đại học một cách trọn vẹn và ý nghĩa.
 
-Những ý tưởng, kĩ thuật và kết quả tham khảo từ các công trình, tài liệu và phần mềm mã nguồn mở của tác giả khác
-đều được trích dẫn đầy đủ trong danh mục tài liệu tham khảo. Mã nguồn của hệ thống do em tự viết; các thư viện bên
-thứ ba được sử dụng đúng theo giấy phép của chúng.
+Em xin gửi lời cảm ơn sâu sắc đến PGS.TS. Phạm Mạnh Linh đã tận tình chỉ bảo, định hướng cho em trong suốt quá trình
+thực hiện và hoàn thiện đồ án. Em cũng xin cảm ơn ThS. Nguyễn Xuân Trường đã dành nhiều tâm huyết, thời gian và sự chỉ
+dẫn quý báu trong suốt quá trình nghiên cứu. Những lời chỉ dạy tận tình từ hai thầy là nguồn động lực lớn, giúp em vượt
+qua các khó khăn, thử thách trong suốt thời gian qua.
 
-Nếu có bất kì sai phạm nào so với lời cam đoan trên, em xin hoàn toàn chịu trách nhiệm trước Hội đồng và Nhà trường.
+Sau cùng, em xin gửi lời biết ơn chân thành tới gia đình, chỗ dựa vững chắc nhất của em. Sự hy sinh thầm lặng, tình
+yêu thương và động viên không ngừng nghỉ từ người thân chính là nguồn sức mạnh to lớn giúp em vượt qua mọi thử thách để
+hoàn thành tốt đồ án tốt nghiệp này.
 
-\vspace{1.5cm}
+Trong quá trình thực hiện báo cáo, dù đã cố gắng nhưng chắc chắn không tránh khỏi những thiếu sót. Em kính mong quý
+thầy cô thông cảm và góp ý để em có thể hoàn thiện hơn trong chặng đường sắp tới.
+
+Một lần nữa, em xin chân thành cảm ơn!
+
+\vspace{1cm}
 \hfill
 \begin{tabular}{c}
-\textit{Hà Nội, ngày \dots\ tháng \dots\ năm 2026}\\
+\textit{Hà Nội, ngày 06 tháng 12 năm 2026}\\
 Sinh viên\\[2cm]
-[Họ và tên sinh viên]
+Phạm Thị Thùy Linh
 \end{tabular}
 \end{preamble}
 
-\begin{preamble}{Lời cảm ơn}
-Trước hết, em xin gửi lời cảm ơn chân thành tới cán bộ hướng dẫn đã định hướng đề tài, góp ý cho từng bản thiết kế và
-kiên nhẫn đọc các bản nháp của đồ án. Những câu hỏi thẳng thắn của thầy/cô về phạm vi và về cách đo hiệu quả của hệ
-thống đã giúp em mạnh dạn cắt bỏ những phần chưa thật sự cần thiết để tập trung làm tốt phần cốt lõi.
+\begin{preamble}{Lời cam đoan}
+Tôi là Phạm Thị Thùy Linh, sinh viên lớp [mã lớp] khóa [khóa], chuyên ngành Mạng máy tính và Truyền thông dữ liệu tại
+Trường Đại học Công nghệ -- Đại học Quốc gia Hà Nội. Tôi cam đoan rằng đồ án tốt nghiệp này là quá trình nghiên cứu độc
+lập của riêng bản thân tôi dưới sự hướng dẫn và chỉ bảo tận tâm của PGS.TS. Phạm Mạnh Linh và ThS. Nguyễn Xuân Trường.
+Đồ án này thực hiện với mục đích duy nhất là tốt nghiệp bậc đại học và chưa từng được nộp cho bất kỳ văn bằng hay chứng
+chỉ chuyên môn nào khác.
 
-Em xin cảm ơn các thầy cô Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội đã truyền đạt cho em nền tảng về cơ sở
-dữ liệu, công nghệ phần mềm và trí tuệ nhân tạo trong suốt những năm học vừa qua. Em cũng cảm ơn chương trình đào tạo
-thực hành mà em tham gia, nơi em có cơ hội làm việc với một dự án phần mềm hoàn chỉnh, từ khởi tạo, kiểm thử đến triển
-khai, và nhận được nhiều góp ý quý giá từ người hướng dẫn và các bạn trong nhóm.
+Toàn bộ nội dung, thông tin, số liệu và kết quả nghiên cứu được trình bày trong đồ án là hoàn toàn trung thực, không sao
+chép từ bất kỳ công trình nghiên cứu nào khác. Các nguồn tài liệu tham khảo được trích dẫn và liệt kê rõ ràng, đầy đủ
+và chính xác trong danh mục tài liệu tham khảo.
 
-Em cảm ơn cộng đồng phát triển các dự án mã nguồn mở DuckDB, Apache Arrow, WebLLM, Pyodide, React, CodeMirror, FastAPI
-và nhiều thư viện khác. Hệ thống trong đồ án này đứng trên vai những công cụ ấy.
+Tôi xin hoàn toàn chịu trách nhiệm trước hội đồng và nhà trường theo đúng quy định của Trường Đại học Công nghệ -- Đại
+học Quốc gia Hà Nội nếu có bất kỳ vi phạm nào.
 
-Cuối cùng, em xin cảm ơn gia đình và bạn bè đã luôn động viên, ủng hộ em trong quá trình học tập và thực hiện đồ án.
-
-Do thời gian và kinh nghiệm còn hạn chế, đồ án chắc chắn không tránh khỏi thiếu sót. Em rất mong nhận được những
-góp ý của thầy cô và các bạn để hoàn thiện hơn.
+\vspace{1cm}
+\hfill
+\begin{tabular}{c}
+\textit{Hà Nội, ngày 06 tháng 12 năm 2026}\\
+Sinh viên\\[2cm]
+Phạm Thị Thùy Linh
+\end{tabular}
 \end{preamble}
 
 \begin{preamble}{Tóm tắt}
@@ -55,7 +66,8 @@ nhỏ cho ba việc trình duyệt không tự làm được, mỗi việc đề
 
 Hệ thống được kiểm thử bằng 26 ca kiểm thử máy chủ, 36 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 9 ca kiểm thử
 động cơ dữ liệu và 23 kịch bản đầu-cuối trên giao diện máy tính và điện thoại. Trên bộ đánh giá 36 câu hỏi có đáp án,
-trợ lý trả lời đúng 97\% với mô hình mở Qwen2.5-Coder 7B và 78\% với bản 1.5B. Với bảng một triệu dòng xử lí hoàn toàn
+trợ lý trả lời đúng 97\% với mô hình mở Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy ngay trong trình
+duyệt trên GPU. Với bảng một triệu dòng xử lí hoàn toàn
 trong trình duyệt, tệp 55 MB được nhập trong khoảng 1,1 giây, mỗi trang 1.000 dòng trả về trong khoảng 10 ms và truy
 vấn gom nhóm trong 70 ms. Trên cùng máy, VDAgent sắp xếp, tìm kiếm và gom nhóm nhanh hơn pandas chạy trong trình duyệt
 3,4--13,6 lần và nhanh hơn pandas bản gốc 2,5--5 lần, nhưng chậm hơn DuckDB bản gốc 2,5--6 lần; hệ thống tốt hơn các
@@ -81,7 +93,8 @@ for the three things a browser cannot do on its own, each with its own safeguard
 
 The system is covered by 26 server tests, 36 integration tests on real PostgreSQL, MySQL and MariaDB servers, 9
 data-engine tests and 23 end-to-end scenarios on desktop and mobile layouts. On an evaluation set of 36 questions with
-gold answers, the assistant answers 97\% correctly with the open Qwen2.5-Coder 7B model and 78\% with its 1.5B version. On a one-million-row table processed
+gold answers, the assistant answers 97\% correctly with the open Qwen2.5-Coder 7B model and 78\% with its 1.5B version, also when
+the 1.5B model runs inside the browser on the GPU. On a one-million-row table processed
 entirely in the browser, a 55 MB file imports in about 1.1 seconds, a page of 1,000 rows returns in about 10 ms and a
 grouped aggregation in 70 ms. On the same machine, VDAgent sorts, searches and aggregates 3.4--13.6 times faster than
 pandas running in the browser and 2.5--5 times faster than native pandas, while native DuckDB is 2.5--6 times faster
