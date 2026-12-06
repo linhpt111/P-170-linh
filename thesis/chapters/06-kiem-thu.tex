@@ -28,15 +28,15 @@ phần thật để bảo đảm hệ thống cũng hoạt động đúng trong 
 \textbf{Tầng kiểm thử} & \textbf{Kiểm tra điều gì} & \textbf{Số ca} & \textbf{Đạt} & \textbf{Thời gian} \\ \hline
 Máy chủ cầu nối & Các điểm cuối của máy chủ trả lời đúng và từ chối yêu cầu không hợp lệ & 26 ca & 26 & 2,7 giây \\ \hline
 Tích hợp & Máy chủ đọc đúng PostgreSQL, MySQL, MariaDB thật và không ghi được vào chúng & 36 ca & 36 & 4,7 giây \\ \hline
-Động cơ dữ liệu & Lớp dữ liệu trong trình duyệt nhập, truy vấn và kiểm tra chất lượng đúng & 9 ca & 9 & 29 giây \\ \hline
+Động cơ dữ liệu & Lớp dữ liệu trong trình duyệt nhập, truy vấn và kiểm tra chất lượng đúng & 13 ca & 13 & 72 giây \\ \hline
 Đầu-cuối & Người dùng thao tác trên giao diện thật nhận được kết quả đúng, trên máy tính và điện thoại & 45 lượt (23 kịch bản) & 45 & 3,5 phút \\ \hline
 Trực tiếp & Giao diện, máy chủ cầu nối và cơ sở dữ liệu thật chạy cùng nhau & 4 kịch bản & 4 & 44 giây \\ \hline
 \end{tabular}
 \label{tab:test-summary}
 \end{table}
 
-Hình~\ref{fig:test-run} trích kết quả in ra màn hình ở lần chạy cuối của các bộ kiểm thử. Tất cả các ca đều đạt. Mười lượt
-được bỏ qua theo thiết kế: chín ca kiểm thử động cơ không phụ thuộc kích thước màn hình nên chỉ chạy trên cấu hình máy tính,
+Hình~\ref{fig:test-run} trích kết quả in ra màn hình ở lần chạy cuối của các bộ kiểm thử. Tất cả các ca đều đạt. Mười bốn lượt
+được bỏ qua theo thiết kế: mười ba ca kiểm thử động cơ không phụ thuộc kích thước màn hình nên chỉ chạy trên cấu hình máy tính,
 và kịch bản phím tắt không áp dụng cho điện thoại. Ngoài ra, chương trình \code{visual-audit.mjs} mở mọi khung nhìn ở độ rộng
 1.440 và 390 điểm ảnh và không phát hiện khung nhìn nào bị tràn ngang.
 
@@ -54,8 +54,8 @@ collected 36 items
 ============================= 36 passed in 4.67s =============
 
 $ npx playwright test e2e/app.spec.js e2e/engine.spec.js
-  10 skipped
-  54 passed (4.1m)
+  14 skipped
+  58 passed (4.8m)
 
 $ PLAYWRIGHT_LIVE=1 npx playwright test e2e/live.spec.js
   4 passed (44.2s)
@@ -116,30 +116,37 @@ sánh kết quả thực tế với kết quả mong đợi (Bảng~\ref{tab:eng
 \hline
 \textbf{STT} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả thực tế} \\ \hline
 1 & Tách đoạn SQL có dấu chấm phẩy trong chuỗi, chú thích, khối \code{\$\$}, và phân loại 5 câu lệnh & Tách đúng 4 câu lệnh, chỉ \code{SUMMARIZE} và \code{(SELECT 1)} là câu lệnh đọc & Đúng như mong đợi (1,7 s) \\ \hline
-2 & Nhập tệp CSV 3 dòng, 4 cột, sắp xếp, tìm ``south'' và đọc một giá trị \code{DECIMAL(10,2)} & Kiểu cột đúng, tìm thấy 1 dòng, giá trị thập phân giữ nguyên & Kiểu \code{BIGINT}, \code{VARCHAR}, \code{DOUBLE}, \code{DATE}, 1 dòng, giá trị 1,5 (2,5 s) \\ \hline
-3 & Chạy 3 câu lệnh có \code{INSERT}, một câu lệnh sai tên cột, rồi lưu kết quả thành bảng & Chạy lần lượt, lỗi nêu đúng tên cột sai, chỉ kết quả \code{SELECT} được lưu & Đúng như mong đợi, lịch sử ghi cả lần lỗi (2,4 s) \\ \hline
-4 & Xuất bảng có chữ tiếng Việt ra CSV, Parquet, JSON, Excel rồi nhập lại & Dữ liệu đọc lại giống hệt bảng ban đầu & Giống hệt ở cả 4 định dạng (5,9 s) \\ \hline
-5 & Chạy Inspector trên bảng chèn sẵn 1 dòng trùng, 2 giá trị thiếu, 1 khoảng trắng thừa & Phát hiện đủ 3 lỗi, mọi câu lệnh gợi ý là \code{SELECT} & Phát hiện đúng cả 3 lỗi (2,5 s) \\ \hline
-6 & Đổi tên một bảng trong thư mục rồi xoá thư mục & Bảng được chuyển về thư mục mặc định & Bảng về thư mục ``General'' (2,7 s) \\ \hline
-7 & Phân tích 6 câu lệnh trên bảng giả định 1 triệu dòng, 20 cột & Gợi ý cho \code{SELECT *} và nối chéo, không gợi ý thừa cho truy vấn tốt & Đúng, nút áp dụng thêm \code{LIMIT 1000} (2,8 s) \\ \hline
-8 & Giả lập worker của DuckDB bị lỗi khi đang chạy truy vấn & Báo lỗi thay vì treo, lần gọi sau khởi động lại động cơ & Báo lỗi rõ ràng, bảng đã lưu vẫn còn (5,0 s) \\ \hline
-9 & Chạy truy vấn rất nặng với giới hạn 1 giây, rồi chạy \code{SELECT 42} & Truy vấn nặng bị dừng, kết nối vẫn dùng được & Dừng sau 1 giây, truy vấn sau trả về 42 (3,3 s) \\ \hline
+2 & Nhập tệp CSV 3 dòng, 4 cột, sắp xếp, tìm ``south'' và đọc một giá trị \code{DECIMAL(10,2)} & Kiểu cột đúng, tìm thấy 1 dòng, giá trị thập phân giữ nguyên & Kiểu \code{BIGINT}, \code{VARCHAR}, \code{DOUBLE}, \code{DATE}, 1 dòng, giá trị 1,5 (3,5 s) \\ \hline
+3 & Chạy 3 câu lệnh có \code{INSERT}, một câu lệnh sai tên cột, rồi lưu kết quả thành bảng & Chạy lần lượt, lỗi nêu đúng tên cột sai, chỉ kết quả \code{SELECT} được lưu & Đúng như mong đợi, lịch sử ghi cả lần lỗi (4,9 s) \\ \hline
+4 & Xuất bảng có chữ tiếng Việt ra CSV, Parquet, JSON, Excel rồi nhập lại & Dữ liệu đọc lại giống hệt bảng ban đầu & Giống hệt ở cả 4 định dạng (7,0 s) \\ \hline
+5 & Chạy Inspector trên bảng chèn sẵn 1 dòng trùng, 2 giá trị thiếu, 1 khoảng trắng thừa & Phát hiện đủ 3 lỗi, mọi câu lệnh gợi ý là \code{SELECT} & Phát hiện đúng cả 3 lỗi (5,2 s) \\ \hline
+6 & Đổi tên một bảng trong thư mục rồi xoá thư mục & Bảng được chuyển về thư mục mặc định & Bảng về thư mục ``General'' (4,3 s) \\ \hline
+7 & Phân tích 6 câu lệnh trên bảng giả định 1 triệu dòng, 20 cột & Gợi ý cho \code{SELECT *} và nối chéo, không gợi ý thừa cho truy vấn tốt & Đúng, nút áp dụng thêm \code{LIMIT 1000} (2,4 s) \\ \hline
+8 & Giả lập worker của DuckDB bị lỗi khi đang chạy truy vấn & Báo lỗi thay vì treo, lần gọi sau khởi động lại động cơ & Báo lỗi rõ ràng, bảng đã lưu vẫn còn (8,5 s) \\ \hline
+9 & Chạy truy vấn rất nặng với giới hạn 1 giây, rồi chạy \code{SELECT 42} & Truy vấn nặng bị dừng, kết nối vẫn dùng được & Dừng sau 1 giây, truy vấn sau trả về 42 (4,7 s) \\ \hline
+10 & Tìm 29 từ khoá trên bảng có đủ các kiểu cột và các giá trị đặc biệt như \code{inf}, \code{nan}, \code{infinity}, ngày trước Công nguyên & Số dòng tìm được bằng đúng cách cũ quét mọi cột, giá trị \code{infinity} hiển thị được & Trùng khớp ở cả 29 từ khoá (5,8 s) \\ \hline
+11 & Tính thống kê đầu cột và chạy Inspector trên bảng 6.000 dòng có giá trị lặp, khoảng trắng, ô trống, số và ngày lưu dạng chữ & Kết quả giống hệt cách tính cũ theo từng cột và từng dòng & Giống hệt, Inspector báo đúng các lỗi đã biết trước (6,0 s) \\ \hline
+12 & Chạy 20 lần một truy vấn có giới hạn thời gian, mỗi lần chen một lệnh \code{CHECKPOINT} vào giữa & Mọi truy vấn trả kết quả đúng, động cơ không bị treo & Cả 20 lần trả về đúng 15 (5,7 s) \\ \hline
+13 & Chạy phép nối hai bảng 200 nghìn dòng với giới hạn 1 giây, trong đó một bước tính kéo dài nhiều phút & Truy vấn bị dừng sau vài giây, động cơ khởi động lại, bảng đã lưu còn nguyên & Dừng sau khoảng 4 giây, bảng vẫn còn (11,8 s) \\ \hline
 \end{tabular}
 \label{tab:engine-tests}
 \end{table}
 
 \subsection{Kết quả}
 
-Cả 9 ca đều đạt, với tổng thời gian khoảng 29 giây. Ca chậm nhất là ca xuất và đọc lại (5,9 giây), vì phải ghi và đọc lại bốn
-định dạng tệp. Ca chậm thứ hai là ca giả lập lỗi (5,0 giây), vì động cơ phải được khởi động lại từ đầu.
+Cả 13 ca đều đạt, với tổng thời gian khoảng 72 giây. Ca chậm nhất là ca 13 (11,8 giây), vì phải chờ hết giới hạn thời gian,
+thời gian chờ thêm 3 giây và việc khởi động lại động cơ. Ca chậm thứ hai là ca giả lập lỗi (8,5 giây), cũng vì động cơ phải
+được khởi động lại từ đầu, rồi đến ca xuất và đọc lại (7,0 giây), vì phải ghi và đọc lại bốn định dạng tệp.
 
 \subsection{Đánh giá}
 
 Các ca 2, 5 và 7 kiểm tra những chỗ dễ sai nhất trong xử lí dữ liệu: giá trị thập phân phải được giữ đúng, Inspector phải
 phát hiện đủ và đúng lỗi, và gợi ý tối ưu không được báo nhầm. Hai ca 8 và 9 kiểm tra khả năng phục hồi. Ca 8 bảo đảm lỗi
 ``nhập mãi không xong'' khi worker của DuckDB gặp sự cố, được mô tả ở Chương~5, không xuất hiện trở lại. Ca 9 bảo đảm một
-truy vấn quá nặng có thể bị dừng mà không làm hỏng kết nối. Như vậy, lớp dữ liệu vừa thực hiện đúng chức năng, vừa hoạt động
-ổn định khi gặp lỗi.
+truy vấn quá nặng có thể bị dừng mà không làm hỏng kết nối. Bốn ca cuối được thêm trong đợt đánh giá của chương này. Ca 10 và
+11 bảo đảm hai cải tiến tốc độ ở Mục~\ref{sec:perf} cho kết quả giống hệt cách tính cũ. Ca 12 và 13 bảo đảm lỗi treo động cơ
+được phát hiện khi chạy bộ đánh giá Spider (Mục~\ref{sec:assistant-impl}) không xuất hiện trở lại. Như vậy, lớp dữ liệu vừa
+thực hiện đúng chức năng, vừa hoạt động ổn định khi gặp lỗi.
 
 \section{Kiểm thử đầu-cuối trên giao diện}
 
@@ -280,6 +287,7 @@ ngôn ngữ không nhận được giá trị nào của bảng. Thứ ba, mã S
 chưa có kiểm thử tự động là việc kiểm tra từng bước chuyển hướng và các giới hạn kích thước, thời gian của chức năng tải từ xa.
 
 \section{Đánh giá hiệu năng}
+\label{sec:perf}
 
 \subsection{Mô tả phép đo}
 
@@ -288,8 +296,24 @@ một bảng đơn hàng tổng hợp gồm 9 cột, ở ba kích thước 10 ng
 giống cố định và được chèn cố ý ba loại lỗi: 5\% giá trị chiết khấu bị trống, 30\% ghi chú bị trống và 20\% giá trị khu vực có
 khoảng trắng ở đầu. Chương trình đo gọi các hàm của lớp dữ liệu giống như giao diện, trên DuckDB-WASM 1.32.0 mở cơ sở dữ liệu
 trong OPFS như khi dùng thật và không có máy chủ cầu nối. Mỗi thao tác được đo 5 lần và lấy giá trị trung vị (riêng nhập tệp,
-thống kê và Inspector được đo 3 lần), để loại bỏ ảnh hưởng của các lần đo bất thường. Thời gian đo phụ thuộc vào trạng thái của
-máy, vì vậy mọi số liệu dùng để so sánh trong chương được đo trong cùng một phiên, ngày 04/12/2026.
+thống kê và Inspector được đo 3 lần), để loại bỏ ảnh hưởng của các lần đo bất thường.
+
+Những lần đo đầu tiên cho kết quả dao động lớn. Chẳng hạn, khi đo xen kẽ cùng một phiên bản, Inspector trên bảng một triệu dòng
+mất từ 4,2 đến 10,2 giây. Nguyên nhân thứ nhất là bộ xử lí Core Ultra 7 155H có ba loại nhân với tốc độ rất khác nhau. Khi chạy
+cùng một vòng lặp tính toán lần lượt trên từng nhân, nhân hiệu năng (P) mất 0,71 đến 0,81 giây, nhân tiết kiệm (E) mất 2,86 đến
+3,07 giây và nhân năng lượng thấp (LP-E) mất khoảng 3,8 giây. DuckDB-WASM chỉ chạy một luồng, nên thời gian đo phụ thuộc vào việc
+Windows xếp luồng đó lên nhân nào, và trình duyệt chạy tự động không có cửa sổ ở tiền cảnh nên hay bị xếp lên nhân E. Nguyên nhân
+thứ hai là sau thời gian dài chạy liên tục, máy nóng lên và hạ xung nhịp, khiến cùng vòng lặp trên nhân P chậm tới 1,0 đến 1,8
+giây. Nguyên nhân thứ ba là sau mỗi lần ghi dữ liệu, ứng dụng hẹn chạy lệnh \code{CHECKPOINT} sau 400 ms, và lệnh này có thể rơi
+vào giữa một thao tác đang được đo.
+
+Vì vậy, mọi phép đo trong chương được chạy theo cùng một quy trình. Tiến trình đo và các tiến trình con của nó, gồm cả trình
+duyệt, được ghim vào 6 nhân P bằng lệnh \code{start /affinity}, tương ứng với trường hợp người dùng làm việc ở cửa sổ đang mở
+trên màn hình. Chế độ năng lượng của Windows được đặt ở mức hiệu năng cao nhất, và chương trình đo chờ lệnh \code{CHECKPOINT}
+chạy xong trước khi đo thao tác tiếp theo. Phép đo được lặp lại trong ba phiên, và kết quả được báo cáo bằng trung vị của ba
+phiên kèm khoảng từ giá trị nhỏ nhất đến lớn nhất. Các phiên đo VDAgent chạy trên đúng phiên bản mã được nộp, vào tối ngày
+06/12/2026, khi máy chưa nguội hẳn (vòng lặp chuẩn trên nhân P mất 1,35 đến 1,57 giây), nên số liệu nghiêng về phía chậm. Các công cụ ở
+Mục~\ref{sec:compare} và phiên bản thứ hai được đo theo cùng quy trình trong ba phiên từ 19 giờ 44 đến 19 giờ 56 cùng ngày.
 
 \subsection{Kết quả}
 
@@ -297,27 +321,28 @@ Bảng~\ref{tab:perf} trình bày thời gian của từng thao tác theo kích 
 Trong đó, ``trang 1.000 dòng ở giữa bảng'' là thời gian lật tới một trang bất kì khi xem dữ liệu, còn ``thống kê đầu cột'' là thời
 gian hiện thống kê ở đầu tất cả các cột khi người dùng bật chức năng này.
 
-\begin{table}[htbp]{Thời gian xử lí trong trình duyệt theo kích thước bảng (trung vị, mili giây)}
+\begin{table}[htbp]{Thời gian xử lí trong trình duyệt theo kích thước bảng (trung vị và khoảng của ba phiên, mili giây)}
 \centering
 \small
 \begin{tabular}{|L{4.8cm}|R{1.9cm}|R{2.0cm}|R{1.9cm}|L{2.8cm}|}
 \hline
 \textbf{Thao tác} & \textbf{10 nghìn dòng} & \textbf{100 nghìn dòng} & \textbf{1 triệu dòng} & \textbf{Mục tiêu với 1 triệu dòng} \\ \hline
 Kích thước tệp CSV & 0,6 MB & 5,5 MB & 55,4 MB & -- \\ \hline
-Nhập tệp CSV & 156 & 302 & 1.140 & Dưới 5 giây (NFR01) \\ \hline
-Trang 1.000 dòng ở giữa bảng & 17,8 & 9,4 & 9,9 & Dưới 200 ms (NFR02) \\ \hline
-Trang đầu, sắp xếp theo đơn giá & 19,8 & 12,7 & 40,3 & Dưới 200 ms (NFR02) \\ \hline
-Tìm kiếm ``promo'' trên mọi cột & 46,4 & 80,9 & 651,1 & Dưới 1 giây (NFR02) \\ \hline
-Thống kê đầu cột & 72 & 208 & 621 & Dưới 1 giây (NFR04) \\ \hline
-Inspector đầy đủ & 149 & 464 & 4.032 & Dưới 10 giây (NFR04) \\ \hline
-Truy vấn gom nhóm & 6,6 & 10,0 & 69,7 & Dưới 1 giây (NFR03) \\ \hline
+Nhập tệp CSV & 202 \newline {\footnotesize 129--314} & 318 \newline {\footnotesize 237--324} & 1.706 \newline {\footnotesize 1.411--2.000} & Dưới 5 giây (NFR01) \\ \hline
+Trang 1.000 dòng ở giữa bảng & 22,8 \newline {\footnotesize 13,7--26,4} & 16,4 \newline {\footnotesize 8,6--18,1} & 17,0 \newline {\footnotesize 12,4--23,8} & Dưới 200 ms (NFR02) \\ \hline
+Trang đầu, sắp xếp theo đơn giá & 19,2 \newline {\footnotesize 12,4--23,4} & 21,1 \newline {\footnotesize 15,2--22,4} & 64,0 \newline {\footnotesize 50,3--67,5} & Dưới 200 ms (NFR02) \\ \hline
+Tìm kiếm ``promo'' trên mọi cột & 17,1 \newline {\footnotesize 12,1--25,6} & 24,5 \newline {\footnotesize 15,6--26,1} & 102 \newline {\footnotesize 71,0--113} & Dưới 1 giây (NFR02) \\ \hline
+Thống kê đầu cột & 71,5 \newline {\footnotesize 48,2--104} & 155 \newline {\footnotesize 104--185} & 1.120 \newline {\footnotesize 907--1.352} & Dưới 1 giây (NFR04) \\ \hline
+Inspector đầy đủ & 193 \newline {\footnotesize 128--220} & 324 \newline {\footnotesize 238--391} & 2.398 \newline {\footnotesize 1.920--2.733} & Dưới 10 giây (NFR04) \\ \hline
+Truy vấn gom nhóm & 7,3 \newline {\footnotesize 7,0--14,1} & 19,4 \newline {\footnotesize 10,2--22,3} & 107 \newline {\footnotesize 69,3--128} & Dưới 1 giây (NFR03) \\ \hline
 \end{tabular}
 \label{tab:perf}
 \end{table}
 
-Với bảng một triệu dòng, mọi thao tác đều đạt mục tiêu. Tệp 55,4 MB được nhập trong 1,14 giây, nhanh hơn mục tiêu hơn bốn lần.
-Lật trang mất khoảng 10 ms, tức là người dùng không cảm nhận được độ trễ. Hai thao tác chậm nhất là tìm kiếm (651 ms) và
-Inspector (4,0 giây), vì đều phải đọc toàn bộ bảng, nhưng vẫn nằm trong mục tiêu.
+Với bảng một triệu dòng, sáu trong bảy thao tác đạt mục tiêu ở cả ba phiên. Tệp 55,4 MB được nhập trong 1,4 đến 2,0 giây,
+lật trang mất khoảng 17 ms, tức là người dùng không cảm nhận được độ trễ, tìm kiếm mất khoảng 0,1 giây và Inspector khoảng 2,4
+giây. Riêng thống kê đầu cột mất 1,12 giây theo trung vị (0,91 đến 1,35 giây), vượt mục tiêu 1 giây ở hai trong ba phiên. Cần lưu
+ý rằng các phiên này chạy khi máy đang nóng, lúc vòng lặp chuẩn trên nhân P chậm hơn khoảng hai lần so với khi máy nguội.
 
 Phép đo cũng dùng để kiểm tra độ đúng của Inspector. Trên cả ba kích thước, Inspector cho cùng điểm sức khoẻ 98 (đầy đủ 96, duy
 nhất 100, nhất quán 98) và phát hiện đúng ba loại lỗi đã chèn. Kết quả này khớp với tính toán bằng tay theo các công thức ở
@@ -327,17 +352,29 @@ $H = 0{,}4 \cdot 96 + 0{,}3 \cdot 100 + 0{,}3 \cdot 98 \approx 98$.
 
 \subsection{Đánh giá}
 
-Các yêu cầu hiệu năng NFR01 đến NFR04 đều đạt. Một điểm đáng chú ý là thời gian lật trang gần như không đổi khi bảng lớn lên
-gấp một trăm lần, vì DuckDB chỉ đọc đúng những dòng cần hiển thị. Đây là lợi thế của việc dùng một động cơ phân tích thay vì nạp
-toàn bộ bảng vào giao diện. Ngược lại, tìm kiếm và Inspector tăng gần tuyến tính theo số dòng, nên với bảng lớn hơn nhiều so với
-một triệu dòng, hai thao tác này sẽ là giới hạn đầu tiên của hệ thống.
+Các yêu cầu NFR01 đến NFR03 đạt. NFR04 mới đạt một phần: Inspector cần khoảng 2,4 giây so với mục tiêu 10 giây, nhưng thống kê
+đầu cột cần khoảng 1,1 giây, hơi vượt mục tiêu 1 giây khi máy nóng. Thao tác này chạy hai đến ba truy vấn cho mỗi cột, phần lớn
+thời gian dành cho việc đếm chính xác số giá trị khác nhau và tính biểu đồ phân bố, nên rút ngắn nó là một hướng phát triển.
 
-\section{Cải tiến so với phiên bản xử lí ở máy chủ}
+Trong quá trình đo, hai thao tác chậm nhất đã được cải tiến mà không làm thay đổi kết quả. Tìm kiếm trước đây chuyển mọi cột sang
+dạng chữ, kể cả cột số và cột ngày, trong khi một cột số không thể chứa chữ ``promo''. Phiên bản cuối bỏ qua những cột mà dạng chữ
+của giá trị không thể chứa từ khoá. Inspector trước đây thử đọc từng ô chữ như một số và như một ngày, nay chỉ thử một lần cho mỗi
+giá trị khác nhau rồi nhân với số lần giá trị đó xuất hiện. So với ba phiên đo phiên bản trước đó lúc 19 giờ 44 cùng ngày, tìm
+kiếm trên bảng một triệu dòng giảm từ 1.024 ms xuống 102 ms và Inspector giảm từ 6,9 giây xuống 2,4 giây. Ca kiểm thử động cơ 10
+và 11 bảo đảm kết quả trước và sau cải tiến giống hệt nhau.
 
-Phiên bản thứ hai của đồ án (Mục~\ref{sec:history}) xử lí dữ liệu bằng DuckDB trên máy chủ và đã được đo trên cùng máy, cùng dữ
-liệu. Bảng~\ref{tab:improvements} so sánh hai phiên bản với bảng một triệu dòng.
+Một điểm đáng chú ý khác là thời gian lật trang gần như không đổi khi bảng lớn lên gấp một trăm lần, vì DuckDB chỉ đọc đúng những
+dòng cần hiển thị. Đây là lợi thế của việc dùng một động cơ phân tích thay vì nạp toàn bộ bảng vào giao diện. Ngược lại, thống kê
+đầu cột và Inspector tăng gần tuyến tính theo số dòng, nên với bảng lớn hơn nhiều so với một triệu dòng, hai thao tác này sẽ là
+giới hạn đầu tiên của hệ thống.
 
-\begin{table}[htbp]{Cải tiến của phiên bản cuối so với phiên bản xử lí ở máy chủ}
+\section{So sánh với phiên bản xử lí ở máy chủ}
+
+Phiên bản thứ hai của đồ án (Mục~\ref{sec:history}) xử lí dữ liệu bằng DuckDB trên máy chủ. Phiên bản này được đo trên cùng máy,
+cùng dữ liệu và theo cùng quy trình, với máy chủ chạy ngay trên máy đo. Bảng~\ref{tab:improvements} so sánh hai phiên bản với
+bảng một triệu dòng.
+
+\begin{table}[htbp]{So sánh phiên bản cuối với phiên bản xử lí ở máy chủ (bảng một triệu dòng, trung vị ba phiên)}
 \centering
 \small
 \begin{tabular}{|L{4.2cm}|L{4.9cm}|L{5.4cm}|}
@@ -346,20 +383,21 @@ liệu. Bảng~\ref{tab:improvements} so sánh hai phiên bản với bảng m�
 Dữ liệu gửi lên máy chủ & Toàn bộ tệp & Không có \\ \hline
 Dữ liệu mô hình nhận & Lược đồ và giá trị mẫu & Chỉ lược đồ \\ \hline
 Cơ sở dữ liệu nguồn & PostgreSQL & PostgreSQL, MySQL, MariaDB, có truy vấn trực tiếp \\ \hline
-Nhập tệp 55 MB & 1,93 giây & 1,14 giây \\ \hline
-Trang 1.000 dòng / có sắp xếp & 51 ms / 180 ms & 10 ms / 40 ms \\ \hline
-Gom nhóm / Inspector & 87 ms / 3,98 giây & 70 ms / 4,03 giây \\ \hline
-Tìm kiếm trên mọi cột & 498 ms & 651 ms (chậm hơn) \\ \hline
+Nhập tệp 55 MB & 0,70 giây, chưa tính truyền tệp qua mạng & 1,71 giây \\ \hline
+Trang 1.000 dòng / có sắp xếp & 19 ms / 24 ms & 17 ms / 64 ms \\ \hline
+Tìm kiếm trên mọi cột & 156 ms & 102 ms \\ \hline
+Gom nhóm / Inspector & 33 ms / 0,88 giây & 107 ms / 2,4 giây \\ \hline
 Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 2.100 dòng Python \\ \hline
 \end{tabular}
 \label{tab:improvements}
 \end{table}
 
 Phiên bản cuối tốt hơn rõ rệt về riêng tư, vì dữ liệu không còn phải tải lên máy chủ và mô hình không còn nhận giá trị mẫu. Về
-tốc độ, trả trang nhanh hơn khoảng năm lần vì không còn bước chuyển kết quả sang JSON và gửi qua mạng. Tìm kiếm chậm hơn vì
-DuckDB trên máy chủ quét song song trên 22 luồng, còn bản WebAssembly chỉ dùng một luồng. Cần lưu ý rằng trong phép đo, máy chủ
-cũ chạy ngay trên cùng máy. Khi triển khai thật, phiên bản cũ còn phải cộng thêm thời gian tải tệp lên và độ trễ mạng cho mỗi
-thao tác.
+tốc độ, khi chạy trên cùng máy, phiên bản máy chủ nhanh hơn ở các thao tác phải đọc nhiều dữ liệu như nhập tệp, gom nhóm và
+Inspector, vì DuckDB bản gốc chạy song song trên nhiều luồng còn bản WebAssembly chỉ dùng một luồng. Lật trang gần như ngang nhau,
+và tìm kiếm của phiên bản cuối nhanh hơn nhờ cải tiến ở Mục~\ref{sec:perf}. Cần lưu ý rằng trong phép đo, máy chủ cũ chạy ngay trên
+máy đo và được gọi trong cùng tiến trình, nên số liệu của nó chưa tính thời gian truyền tệp và độ trễ mạng của mỗi thao tác. Chẳng
+hạn, với đường truyền tải lên 20 Mbit/s, riêng việc gửi tệp 55 MB lên máy chủ đã mất khoảng 22 giây.
 
 \section{Đánh giá trợ lý}
 \label{sec:assistant-eval}
@@ -458,10 +496,81 @@ ba bảng, tức là khoảng 25\% cửa sổ ngữ cảnh 4.096 token mà WebLL
 của bảng 5.000 dòng đã dài khoảng 84 nghìn token. Như vậy, nguyên tắc chỉ gửi lược đồ vừa bảo vệ riêng tư, vừa là điều kiện để
 mô hình mở chạy được trong trình duyệt.
 
+\subsection{Đánh giá trên bộ dữ liệu công khai Spider}
+\label{sec:spider-eval}
+
+Bộ 46 câu hỏi ở trên do chính đồ án xây dựng, nên kết quả có thể bị xem là ``tự ra đề, tự chấm''. Để kiểm tra trợ lý trên những
+câu hỏi không do đồ án viết, trợ lý được chạy thêm trên một phần tập phát triển (dev) của Spider~\cite{yu2018}. Đây là bộ dữ
+liệu text-to-SQL được dùng nhiều nhất, gồm 1.034 câu hỏi tiếng Anh trên 20 cơ sở dữ liệu SQLite, mỗi câu kèm một câu lệnh SQL
+đáp án do con người viết. Khác với bộ câu hỏi của đồ án, nơi mỗi câu chỉ hỏi về một bảng, phần lớn cơ sở dữ liệu của Spider có
+nhiều bảng và nhiều câu hỏi cần phép nối.
+
+Một câu hỏi được chọn khi câu lệnh đáp án chạy được trên cả SQLite gốc lẫn DuckDB với cùng kết quả, và kết quả có từ 1 đến 200
+dòng, vì khung trợ lý hiển thị tối đa 200 dòng. Điều kiện này loại 147 câu có đáp án không chạy được trên DuckDB, phần lớn vì
+dùng cách gom nhóm lỏng mà chỉ SQLite chấp nhận, 64 câu có kết quả rỗng hoặc quá 200 dòng, và 23 câu cho kết quả khác nhau trên
+hai hệ. Từ 800 câu còn lại, 100 câu được rút ngẫu nhiên với hạt giống cố định 2026, thuộc 17 cơ sở dữ liệu. Với mỗi cơ sở dữ
+liệu, chương trình đánh giá mở ứng dụng trong một hồ sơ trình duyệt mới, nhập mọi bảng từ tệp Parquet, rồi hỏi từng câu với
+toàn bộ các bảng trong ngữ cảnh, qua đúng hàm mà khung trợ lý sử dụng. Cách chấm giống mục trước. Mã chuẩn bị dữ liệu và chạy
+đánh giá nằm trong thư mục \code{eval/spider} (Bảng~\ref{tab:spider}).
+
+\begin{table}[htbp]{Kết quả trên 100 câu hỏi của tập dev Spider (nhiệt độ 0)}
+\centering
+\small
+\begin{tabular}{|L{7.6cm}|C{3.2cm}|C{3.2cm}|}
+\hline
+\textbf{Chỉ số} & \textbf{1.5B, Ollama trên CPU} & \textbf{7B, Ollama trên CPU} \\ \hline
+Độ chính xác thực thi, mức nới & 53/100 (53\%) & 68/100 (68\%) \\ \hline
+Độ chính xác thực thi, mức chặt & 53/100 (53\%) & 64/100 (64\%) \\ \hline
+Câu lệnh vẫn báo lỗi sau vòng sửa lỗi & 25 & 7 \\ \hline
+Không viết câu lệnh nào & 0 & 9 \\ \hline
+Câu trả lời đúng nhờ vòng sửa lỗi & 2 & 0 \\ \hline
+Thời gian trả lời trung vị & 2,5 giây & 12,4 giây \\ \hline
+\end{tabular}
+\label{tab:spider}
+\end{table}
+
+Bản 7B trả lời đúng 68 câu theo mức nới và 64 câu theo mức chặt, bản 1.5B đúng 53 câu ở cả hai mức. Kết quả của bản 7B ngang
+với các con số đã công bố trên toàn bộ tập dev: Codex đạt độ chính xác thực thi 67,0\% khi lời nhắc có kèm ba dòng dữ liệu của
+mỗi bảng~\cite{rajkumar2022}, còn GPT-4 đạt 64,9\% khi không có ví dụ mẫu và 67,4\% khi có vài ví dụ mẫu~\cite{pourreza2023}.
+Các con số này chỉ là điểm tham chiếu chứ không phải bảng xếp hạng, vì ba lí do. Thứ nhất, đồ án chỉ đo trên 100 câu, nên với tỉ
+lệ đúng khoảng 65\%, khoảng tin cậy 95\% rộng khoảng $\pm 9$ điểm phần trăm. Thứ hai, 234 câu không chạy được hoặc cho kết quả khác
+trên DuckDB đã bị loại. Thứ ba, Spider được công bố từ năm 2018, nên có thể đã nằm trong dữ liệu huấn luyện của các mô hình mới
+như Qwen2.5-Coder.
+
+Tỉ lệ đúng trên Spider thấp hơn rõ rệt so với trên bộ câu hỏi của đồ án (68\% so với 97\% với bản 7B), và các câu sai tập trung
+vào hai loại (Bảng~\ref{tab:spider-examples}). Loại thứ nhất là lấy cột từ nhầm bảng khi cơ sở dữ liệu có nhiều bảng: 22 trong
+25 câu lệnh lỗi của bản 1.5B và 6 trong 7 câu lệnh lỗi của bản 7B thuộc loại này. Cơ sở dữ liệu \code{car\_1}, nơi nhiều bảng có
+cột cùng tên như \code{Model} và \code{Make}, là khó nhất, bản 7B chỉ đúng 1 trong 10 câu. Loại thứ hai là đoán sai giá trị. Vì
+mô hình chỉ thấy lược đồ, nó phải tự đoán dữ liệu được ghi như thế nào, chẳng hạn mã nước của Aruba hay cách viết hoa tên một
+hãng bay. Đây là cái giá của nguyên tắc chỉ gửi lược đồ, và lời nhắc có kèm dữ liệu mẫu như của Codex ở trên tránh được một phần
+lỗi loại này. Ngoài ra, bản 7B không viết câu lệnh nào ở 9 câu, và 1 câu lệnh bị chặn vì mô hình đặt hai câu lệnh cùng một dòng
+tiêu đề vào chung một khối SQL.
+
+\begin{table}[htbp]{Một số câu trả lời tiêu biểu trên Spider}
+\centering
+\small
+\begin{tabular}{|L{3.6cm}|C{1.2cm}|L{5.6cm}|L{3.5cm}|}
+\hline
+\textbf{Câu hỏi} & \textbf{Mô hình} & \textbf{Câu lệnh (rút gọn)} & \textbf{Đánh giá} \\ \hline
+\multirow{2}{3.6cm}{How many languages are spoken in Aruba?} & 1.5B & \code{\dots{} WHERE CountryCode = 'AW'} & Sai, mã của Aruba là \code{'ABW'} \\ \cline{2-4}
+ & 7B & \code{\dots{} JOIN country \dots{} WHERE country.Name = 'Aruba'} & Đúng \\ \hline
+Which abbreviation corresponds to Jetblue Airways? & 7B & \code{\dots{} WHERE "Airline" = 'Jetblue Airways'} & Sai, dữ liệu ghi \code{'JetBlue Airways'} \\ \hline
+Give the mean GNP and total population of nations which are considered US territory. & 7B & \code{\dots{} WHERE Continent = 'North America'} & Sai, dữ liệu ghi \code{GovernmentForm = 'US Territory'} \\ \hline
+Which model saves the most gasoline? & Cả hai & \code{SELECT Model \dots{} FROM car\_names ORDER BY MPG DESC} & Lỗi, cột \code{MPG} nằm ở bảng \code{cars\_data} \\ \hline
+\end{tabular}
+\label{tab:spider-examples}
+\end{table}
+
+Lượt chạy đầu tiên trên Spider còn phát hiện lỗi treo động cơ đã mô tả ở Mục~\ref{sec:assistant-impl}: ở câu hỏi thứ 63, một
+truy vấn chỉ đếm 15 dòng làm động cơ dùng hết một nhân xử lí suốt hơn 10 phút. Lỗi này chỉ xảy ra khi truy vấn của câu hỏi kế
+tiếp bắt đầu đúng lúc lệnh \code{CHECKPOINT} được hẹn chạy, và đã không xuất hiện trong các lượt chạy bộ 46 câu hỏi. Kết quả
+trong Bảng~\ref{tab:spider} là của lượt chạy lại sau khi đã sửa lỗi.
+
 Từ các kết quả trên có thể rút ra kết luận thực tế. Bản 7B (cần khoảng 5,1 GB bộ nhớ GPU) trả lời gần như hoàn toàn chính xác
-và nên được dùng khi máy đủ mạnh. Bản 1.5B (khoảng 1,6 GB) chạy được ngay trong trình duyệt và đủ cho các câu hỏi đơn giản,
-nhưng người dùng cần xem lại câu lệnh với câu hỏi phức tạp. Trong cả hai trường hợp, vì mọi con số đều đi kèm câu lệnh và kết
-quả thật, người dùng luôn kiểm tra được câu trả lời của trợ lý.
+các câu hỏi trên một bảng như ở bộ câu hỏi của đồ án, và nên được dùng khi máy đủ mạnh. Bản 1.5B (khoảng 1,6 GB) chạy được ngay
+trong trình duyệt và đủ cho các câu hỏi đơn giản. Với cơ sở dữ liệu nhiều bảng hay câu hỏi cần biết giá trị cụ thể trong dữ
+liệu, người dùng cần xem lại câu lệnh. Trong mọi trường hợp, vì mọi con số đều đi kèm câu lệnh và kết quả thật, người dùng luôn
+kiểm tra được câu trả lời của trợ lý.
 
 \section{Đánh giá mức độ đáp ứng yêu cầu}
 
@@ -490,8 +599,8 @@ FR17--19 & Ca kết nối, ca tích hợp, kịch bản 2, 14, 15, 18, 20 & Tự
 \label{tab:fr-coverage}
 \end{table}
 
-Với các yêu cầu phi chức năng (Bảng~\ref{tab:nfr-coverage}), 14 yêu cầu đạt và 3 yêu cầu mới đạt một phần. NFR05 chưa đo độ trễ
-của giao diện khi tính toán, NFR07 chưa có kiểm thử tự động cho từng bước chuyển hướng, và NFR11 chưa có kiểm thử tự động cho
+Với các yêu cầu phi chức năng (Bảng~\ref{tab:nfr-coverage}), 13 yêu cầu đạt và 4 yêu cầu mới đạt một phần. NFR04 có thống kê đầu
+cột hơi vượt mục tiêu 1 giây khi máy nóng, NFR05 chưa đo độ trễ của giao diện khi tính toán, NFR07 chưa có kiểm thử tự động cho từng bước chuyển hướng, và NFR11 chưa có kiểm thử tự động cho
 việc giữ nội dung khi chuyển khung nhìn.
 
 \begin{table}[htbp]{Đánh giá các yêu cầu phi chức năng}
@@ -500,13 +609,14 @@ việc giữ nội dung khi chuyển khung nhìn.
 \begin{tabular}{|C{2.0cm}|C{2.0cm}|L{10.4cm}|}
 \hline
 \textbf{Mã} & \textbf{Kết quả} & \textbf{Bằng chứng} \\ \hline
-NFR01--04 & Đạt & Mọi số đo ở Bảng~\ref{tab:perf} đều dưới mục tiêu \\ \hline
+NFR01--03 & Đạt & Nhập 1,7 giây, lật trang 17 ms, tìm kiếm 0,1 giây, gom nhóm 0,11 giây (Bảng~\ref{tab:perf}) \\ \hline
+NFR04 & Một phần & Inspector 2,4 giây, thống kê đầu cột 1,1 giây khi máy nóng, hơi vượt mục tiêu 1 giây \\ \hline
 NFR05 & Một phần & DuckDB, Pyodide, WebLLM chạy trong Web Worker, chưa đo độ trễ giao diện \\ \hline
 NFR06, 08--10 & Đạt & Kịch bản 4, 10, 12, 13, 21, 36 ca tích hợp, các ca máy chủ về khoá API \\ \hline
 NFR07 & Một phần & Chặn \code{127.0.0.1} được kiểm thử tự động, kiểm tra chuyển hướng và giới hạn chưa có kiểm thử \\ \hline
 NFR11 & Một phần & Kịch bản 7 mở mọi khung nhìn, việc giữ nội dung chưa có kiểm thử tự động \\ \hline
 NFR12--14 & Đạt & Kịch bản chạy trên Pixel 7, \code{visual-audit.mjs}, kịch bản 11, 14, 18 \\ \hline
-NFR15--17 & Đạt & 71 ca kiểm thử và Ruff chạy trên GitHub Actions, đo hiệu năng không cần máy chủ, ảnh Docker, đánh giá với Ollama và WebLLM \\ \hline
+NFR15--17 & Đạt & 73 ca kiểm thử tự động, trong đó Ruff và 26 ca máy chủ chạy trên GitHub Actions, đo hiệu năng không cần máy chủ, ảnh Docker, đánh giá với Ollama và WebLLM \\ \hline
 \end{tabular}
 \label{tab:nfr-coverage}
 \end{table}
@@ -521,30 +631,32 @@ tình huống sử dụng.
 
 \subsection{Hiệu năng trên cùng các thao tác}
 
-Phép đo dùng cùng máy, cùng dữ liệu và cùng cách lấy trung vị như Bảng~\ref{tab:perf}, với pandas 2.3.3, DuckDB 2.0.1 và
-Pyodide 0.29.5. Mỗi thao tác được viết theo cách thông dụng của từng công cụ, và số dòng tìm được giống nhau ở cả bốn công cụ, tức
+Phép đo dùng cùng máy, cùng dữ liệu và cùng quy trình như Bảng~\ref{tab:perf}, với pandas 2.3.3, DuckDB 2.0.1 và Pyodide
+0.29.5. Mỗi thao tác được viết theo cách thông dụng của từng công cụ, và số dòng tìm được giống nhau ở cả bốn công cụ, tức
 là các cách viết cho cùng một kết quả (Bảng~\ref{tab:compare-perf}).
 
-\begin{table}[htbp]{Thời gian xử lí bảng một triệu dòng trên các công cụ (mili giây)}
+\begin{table}[htbp]{Thời gian xử lí bảng một triệu dòng trên các công cụ (trung vị và khoảng của ba phiên, mili giây)}
 \centering
 \small
 \begin{tabular}{|L{3.6cm}|R{2.4cm}|R{2.6cm}|R{2.4cm}|R{2.6cm}|}
 \hline
 \textbf{Thao tác} & \textbf{VDAgent (trình duyệt)} & \textbf{pandas trong trình duyệt} & \textbf{pandas (Python)} & \textbf{DuckDB bản gốc (Python)} \\ \hline
-Nhập tệp CSV 55 MB & 1.140 & 1.259 & 759 & 189 \\ \hline
-Trang đầu, sắp xếp & 40 & 548 & 203 & 16 \\ \hline
-Tìm kiếm trên mọi cột & 651 & 4.090 & 2.570 & 119 \\ \hline
-Gom nhóm, tính doanh thu & 70 & 234 & 173 & 26 \\ \hline
+Nhập tệp CSV 55 MB & 1.706 \newline {\footnotesize 1.411--2.000} & 1.139 \newline {\footnotesize 823--1.146} & 979 \newline {\footnotesize 871--1.015} & 220 \newline {\footnotesize 190--241} \\ \hline
+Trang đầu, sắp xếp & 64,0 \newline {\footnotesize 50,3--67,5} & 520 \newline {\footnotesize 382--563} & 266 \newline {\footnotesize 251--317} & 16,8 \newline {\footnotesize 13,4--18,8} \\ \hline
+Tìm kiếm trên mọi cột & 102 \newline {\footnotesize 71,0--113} & 5.353 \newline {\footnotesize 5.215--6.312} & 3.411 \newline {\footnotesize 3.165--3.623} & 134 \newline {\footnotesize 106--141} \\ \hline
+Gom nhóm, tính doanh thu & 107 \newline {\footnotesize 69,3--128} & 306 \newline {\footnotesize 298--378} & 212 \newline {\footnotesize 200--226} & 26,1 \newline {\footnotesize 18,5--28,9} \\ \hline
 \end{tabular}
 \label{tab:compare-perf}
 \end{table}
 
 Bảng cho thấy ba điều. Thứ nhất, so với cách phân tích dữ liệu trong trình duyệt hiện có là pandas trên Pyodide, VDAgent nhanh
-hơn ở mọi thao tác: sắp xếp nhanh hơn 13,6 lần, tìm kiếm 6,3 lần và gom nhóm 3,4 lần. Pyodide còn cần 6 đến 13 giây để tải trình
-thông dịch, trong khi động cơ của VDAgent sẵn sàng sau trung vị 1,3 giây. Thứ hai, dù chạy trong trình duyệt với một luồng,
-VDAgent vẫn nhanh hơn pandas bản gốc từ 2,5 đến 5 lần ở các thao tác tương tác, nhờ lưu trữ theo cột và chỉ lấy đúng một trang
-kết quả. pandas chỉ nhanh hơn ở bước đọc tệp. Thứ ba, VDAgent chậm hơn DuckDB bản gốc từ 2,5 đến 6 lần, vì WebAssembly chỉ chạy
-một luồng. Đây là cái giá phải trả để dữ liệu ở lại trên máy người dùng mà không cần cài đặt gì.
+hơn ở các thao tác tương tác: sắp xếp nhanh hơn khoảng 8 lần, gom nhóm gần 3 lần và tìm kiếm hơn 50 lần. Pyodide chỉ nhanh hơn ở
+bước đọc tệp, và còn cần 6,6 đến 8,9 giây để tải trình thông dịch, trong khi động cơ của VDAgent sẵn sàng sau trung vị 1,3 giây.
+Thứ hai, dù chạy trong trình duyệt với một luồng, VDAgent vẫn nhanh hơn pandas bản gốc khoảng 4 lần ở sắp xếp và 2 lần ở gom
+nhóm, nhờ lưu trữ theo cột và chỉ lấy đúng một trang kết quả. pandas nhanh hơn ở bước đọc tệp. Thứ ba, DuckDB bản gốc nhanh hơn
+VDAgent khoảng 4 lần ở sắp xếp và gom nhóm, và gần 8 lần ở bước nhập, vì chạy song song nhiều luồng. Tìm kiếm của VDAgent nhanh
+hơn chỉ vì nó bỏ qua những cột không thể chứa từ khoá, còn phép đo DuckDB bản gốc dùng cách viết thông dụng là quét mọi cột.
+Khoảng cách với DuckDB bản gốc là cái giá phải trả để dữ liệu ở lại trên máy người dùng mà không cần cài đặt gì.
 
 \subsection{So sánh theo tình huống sử dụng}
 
@@ -557,11 +669,11 @@ tình huống nào VDAgent tốt hơn và tình huống nào kém hơn.
 \begin{tabular}{|C{0.6cm}|L{3.2cm}|L{4.2cm}|L{4.4cm}|C{1.2cm}|}
 \hline
 \textbf{STT} & \textbf{Tình huống} & \textbf{VDAgent} & \textbf{Công cụ khác} & \textbf{Kết quả} \\ \hline
-1 & Mở bảng 2 triệu dòng (111 MB) & Nhập trong 4,6 giây, lật trang 19 ms & Bảng tính tối đa 1.048.576 dòng~\cite{excellimits} & Hơn \\ \hline
+1 & Mở bảng 2 triệu dòng (111 MB) & Nhập trong 3,7 đến 7,0 giây, lật trang khoảng 17 ms & Bảng tính tối đa 1.048.576 dòng~\cite{excellimits} & Hơn \\ \hline
 2 & Tìm 3 lỗi chất lượng cố ý & Inspector báo đúng 3/3 lỗi sau một cú nhấn & \code{describe()} của pandas không chỉ ra lỗi nào & Hơn \\ \hline
 3 & Hỏi trợ lý AI về dữ liệu nhạy cảm & Chỉ gửi khoảng 3.200 kí tự lược đồ, hoặc không gửi gì nếu dùng mô hình trong trình duyệt & Trợ lý kiểu tải tệp lên gửi cả tệp (336 KB với 5.000 dòng) & Hơn \\ \hline
-4 & Bắt đầu trên máy mới & Mở trang web, sẵn sàng sau khoảng 1,3 giây & Jupyter, Metabase cần cài đặt, Pyodide chờ 6--13 giây & Hơn \\ \hline
-5 & Tốc độ tối đa trên dữ liệu lớn & DuckDB-WASM một luồng & DuckDB bản gốc nhanh hơn 2,5--6 lần & Kém \\ \hline
+4 & Bắt đầu trên máy mới & Mở trang web, sẵn sàng sau khoảng 1,3 giây & Jupyter, Metabase cần cài đặt, Pyodide chờ 6,6--8,9 giây & Hơn \\ \hline
+5 & Tốc độ tối đa trên dữ liệu lớn & DuckDB-WASM một luồng & DuckDB bản gốc nhanh hơn khoảng 4--8 lần ở nhập, sắp xếp, gom nhóm & Kém \\ \hline
 6 & Sửa từng ô, công thức & Chỉ làm sạch theo cột hoặc SQL & Bảng tính sửa trực tiếp & Kém \\ \hline
 7 & Làm việc nhóm & Một người, một trình duyệt & Metabase có bảng điều khiển, phân quyền~\cite{metabase} & Kém \\ \hline
 8 & Học máy chuyên sâu & Chỉ các gói Pyodide hỗ trợ & Jupyter dùng mọi thư viện, kể cả GPU & Kém \\ \hline
@@ -572,8 +684,8 @@ tình huống nào VDAgent tốt hơn và tình huống nào kém hơn.
 Tình huống 2 cho thấy rõ giá trị của Inspector. Để tìm ba lỗi trên bằng pandas, người phân tích phải tự viết mã kiểm tra, và
 cách kiểm tra khoảng trắng thường gặp là \code{(s.str.strip() != s).sum()} còn cho kết quả sai. Vì giá trị thiếu không bằng chính
 nó, cách viết này báo nhầm 300.232 ô trống của cột ghi chú là có khoảng trắng thừa, trong khi Inspector xử lí riêng giá trị thiếu
-nên chỉ báo đúng cột khu vực. Ở tình huống 1, Inspector trên bảng hai triệu dòng mất 10,3 giây, đã chạm giới hạn của bản một
-luồng. Tóm lại, VDAgent không phải là công cụ tốt nhất ở mọi mặt, nhưng tốt hơn ở bốn tình huống đầu, vốn chiếm phần lớn thời gian
+nên chỉ báo đúng cột khu vực. Ở tình huống 1, Inspector trên bảng hai triệu dòng mất 3,5 đến 6,9 giây, vẫn dưới mục tiêu 10
+giây dù bảng lớn gấp đôi kích thước dùng để đặt mục tiêu. Tóm lại, VDAgent không phải là công cụ tốt nhất ở mọi mặt, nhưng tốt hơn ở bốn tình huống đầu, vốn chiếm phần lớn thời gian
 của bước khám phá dữ liệu. Các điểm kém ở tình huống 5 đến 7 được đưa vào hướng phát triển ở Chương~7.
 
 \section{Kết chương}
@@ -588,16 +700,18 @@ và đều có số liệu đo được làm bằng chứng.
 \hline
 \textbf{Mục tiêu} & \textbf{Kết quả đạt được} & \textbf{Bằng chứng} \\ \hline
 Nhập một lần, dùng ở mọi chức năng & Nhập được tệp, dữ liệu web, kho đám mây và ba hệ cơ sở dữ liệu thành bảng trong DuckDB của trình duyệt & Ca động cơ 2, 4, kịch bản 4, 6, 19, 36 ca tích hợp \\ \hline
-Xem và kiểm tra chất lượng nhanh & Với bảng một triệu dòng, lật trang 10 ms, Inspector 4 giây và phát hiện đúng mọi lỗi được chèn & Bảng~\ref{tab:perf}, ca động cơ 5 \\ \hline
+Xem và kiểm tra chất lượng nhanh & Với bảng một triệu dòng, lật trang khoảng 17 ms, Inspector khoảng 2,4 giây và phát hiện đúng mọi lỗi được chèn & Bảng~\ref{tab:perf}, ca động cơ 5 \\ \hline
 Truy vấn và lập trình trên cùng dữ liệu & SQL, biểu đồ, gợi ý tối ưu và sổ tay Python dùng chung một bản dữ liệu & Kịch bản 7--9, ca động cơ 1, 3, 7 \\ \hline
-Trợ lý trung thực và riêng tư & Đúng 97\% với bản 7B và 78\% với bản 1.5B chạy trong trình duyệt. Mô hình không nhận giá trị nào, câu lệnh ghi bị chặn, con số không có nguồn bị cảnh báo & Bảng~\ref{tab:assistant-eval}, kịch bản 10, 12, 13, 23 \\ \hline
+Trợ lý trung thực và riêng tư & Đúng 97\% với bản 7B và 78\% với bản 1.5B chạy trong trình duyệt, 68\% trên 100 câu của Spider với bản 7B. Mô hình không nhận giá trị nào, câu lệnh ghi bị chặn, con số không có nguồn bị cảnh báo & Bảng~\ref{tab:assistant-eval}, \ref{tab:spider}, kịch bản 10, 12, 13, 23 \\ \hline
 Máy chủ tối thiểu và an toàn & Máy chủ không nhận dữ liệu, SSRF bị chặn, tài khoản có quyền ghi bị từ chối và phiên chỉ đọc chặn 15/15 câu lệnh ghi & Bảng~\ref{tab:security-tests}, \ref{tab:db-integration} \\ \hline
 \end{tabular}
 \label{tab:goals}
 \end{table}
 
-Tóm lại, VDAgent đạt toàn bộ 71 ca kiểm thử tự động ở máy chủ, tích hợp và lớp dữ liệu, cùng 45 lượt kiểm thử đầu-cuối và 4 kịch
+Tóm lại, VDAgent đạt toàn bộ 73 ca kiểm thử tự động ở máy chủ, tích hợp và lớp dữ liệu, cùng 45 lượt kiểm thử đầu-cuối và 4 kịch
 bản trực tiếp. Hệ thống nhanh hơn pandas cả trong trình duyệt lẫn bản gốc ở các thao tác tương tác, trong khi dữ liệu không rời
 khỏi máy người dùng. Trợ lý trả lời đúng phần lớn câu hỏi mà không cần nhìn thấy dữ liệu, và chính bộ đánh giá đã giúp phát hiện
-ba lỗi mà kiểm thử với mô hình giả không lộ ra. Những hạn chế còn lại, như tốc độ tối đa thấp hơn DuckDB bản gốc và độ chính xác
-của mô hình nhỏ, được tổng hợp trong chương tiếp theo.
+ba lỗi mà kiểm thử với mô hình giả không lộ ra, còn bộ đánh giá trên Spider phát hiện thêm lỗi treo động cơ. Trên 100 câu hỏi
+công khai của Spider, bản 7B đúng 68\%, ngang các kết quả đã công bố của GPT-4. Những hạn chế còn lại, như tốc độ tối đa thấp hơn
+DuckDB bản gốc, thống kê đầu cột hơi chậm so với mục tiêu và độ chính xác trên cơ sở dữ liệu nhiều bảng, được tổng hợp trong
+chương tiếp theo.

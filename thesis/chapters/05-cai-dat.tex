@@ -176,6 +176,7 @@ từng dòng \code{data:} của nhà cung cấp, lấy phần \code{delta.conten
 hơn.
 
 \section{Cài đặt trợ lý và sổ tay}
+\label{sec:assistant-impl}
 
 Hàm \code{streamChat} trong tệp \code{assistant/llm.js} gọi được cả ba loại nhà cung cấp. Mô hình dịch vụ được gọi qua
 \code{/ai/chat} của máy chủ cầu nối, Ollama qua \code{/api/chat} trên máy người dùng, còn WebLLM qua một đối tượng
@@ -232,6 +233,20 @@ chờ (\code{conn.send(sql, true)}), nên trang hỏi tiến độ sau từng b�
 giữa các bước, dù DuckDB-WASM chỉ có một luồng. Lệnh huỷ được gọi khi hết 30 giây hoặc khi người dùng bấm dừng. Trong năm lần
 thử với truy vấn đếm trên dãy năm mươi tỉ số, truy vấn dừng sau 12 đến 102 ms kể từ khi bấm dừng, và với giới hạn 2 giây,
 truy vấn dừng ở 2,0 đến 2,1 giây. Kết nối vẫn dùng tiếp được ngay sau đó.
+
+Vì một truy vấn chờ kéo dài qua nhiều lượt gọi tới worker, có hai việc không được chen vào giữa các lượt đó. Việc thứ nhất là
+một câu lệnh khác trên cùng kết nối, vì câu lệnh này huỷ truy vấn đang chạy. Việc thứ hai là lệnh \code{CHECKPOINT}, lệnh
+mà lớp dữ liệu chạy sau các lần ghi để chép nhật kí ghi vào tệp cơ sở dữ liệu. Lệnh này đứng chờ truy vấn đang chạy kết thúc
+ngay bên trong worker, trong khi truy vấn chỉ chạy tiếp được ở lượt gọi sau, nên worker bị kẹt mãi ở mức dùng hết một nhân xử
+lí. Lỗi này được phát hiện khi chạy bộ đánh giá trên Spider (Mục~\ref{sec:spider-eval}). Sau mỗi câu trả lời, lịch sử truy
+vấn được ghi lại và một lệnh \code{CHECKPOINT} được hẹn chạy sau 400 ms. Khi mô hình 1.5B trả lời câu hỏi kế tiếp chỉ trong
+385 ms, hai việc trùng nhau và trang bị treo, kể cả giới hạn 30 giây cũng không còn tác dụng. Cách sửa là cho mọi câu lệnh
+trên kết nối của người phân tích và mọi lệnh \code{CHECKPOINT} lần lượt chờ đến lượt mình.
+
+Ngoài ra, một bước tính của một số truy vấn có thể kéo dài nhiều phút, chẳng hạn phép nối hai bảng 200 nghìn dòng, và lệnh huỷ
+chỉ tới được worker sau khi bước đó xong. Vì vậy, nếu truy vấn chưa kết thúc sau 3 giây kể từ khi bị dừng, lớp dữ liệu dừng hẳn
+worker và khởi động một worker mới từ tệp trong OPFS. Các bảng đã lưu vẫn còn, và người dùng nhận được thông báo rằng truy
+vấn đã bị dừng bằng cách khởi động lại động cơ.
 
 Hai chi tiết của vòng xử lí được bổ sung sau khi chạy bộ đánh giá ở Mục~\ref{sec:assistant-eval}. Thứ nhất, nếu mô hình đặt
 dòng tiêu đề như ``1. Doanh thu theo vùng'' vào trong khối SQL, hàm tách khối đưa dòng đó ra ngoài để câu lệnh qua được bước

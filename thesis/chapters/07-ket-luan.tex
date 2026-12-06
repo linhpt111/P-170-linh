@@ -11,26 +11,34 @@ và WebLLM chạy mô hình ngôn ngữ. Máy chủ chỉ còn là cầu nối n
 đọc và chuyển tiếp tới mô hình dịch vụ. Người dùng nhập được dữ liệu từ tệp, web, kho đám mây và ba hệ cơ sở dữ liệu, xem và
 làm sạch bảng, chấm điểm chất lượng bằng Inspector, chạy SQL có biểu đồ và gợi ý tối ưu, lập trình bằng sổ tay Python, và hỏi
 trợ lý trả lời bằng SQL đã chạy, trong đó mô hình chỉ thấy lược đồ. So với phiên bản xử lí ở máy chủ, dữ liệu không còn phải
-tải lên, trả trang nhanh hơn 4 đến 5 lần, và mã máy chủ giảm từ khoảng 4.900 xuống khoảng 2.100 dòng.
+tải lên, mô hình chỉ nhận lược đồ, và mã máy chủ giảm từ khoảng 4.900 xuống khoảng 2.100 dòng.
 
-Về chất lượng, hệ thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với cơ sở dữ liệu thật, 9 ca kiểm thử động cơ và 23
-kịch bản đầu-cuối, và mọi hành vi tấn công được thử đều bị chặn. Với bảng một triệu dòng, tệp 55 MB được nhập trong 1,14
-giây, mỗi trang trả về trong khoảng 10 ms và Inspector mất khoảng 4 giây, đều đạt yêu cầu. Trợ lý trả lời đúng 97\% câu hỏi
-với Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy ngay trong trình duyệt.
+Về chất lượng, hệ thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với cơ sở dữ liệu thật, 11 ca kiểm thử động cơ và 23
+kịch bản đầu-cuối, và mọi hành vi tấn công được thử đều bị chặn. Với bảng một triệu dòng, theo trung vị của ba phiên đo, tệp
+55 MB được nhập trong khoảng 1,7 giây, mỗi trang trả về trong khoảng 17 ms, tìm kiếm mất khoảng 0,1 giây và Inspector khoảng 2,4
+giây. Riêng thống kê đầu cột mất khoảng 1,1 giây, hơi vượt mục tiêu 1 giây khi máy nóng. Trợ lý trả lời đúng 97\% câu hỏi của
+bộ đánh giá với Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy ngay trong trình duyệt. Trên 100 câu hỏi của
+bộ dữ liệu công khai Spider, bản 7B đúng 68\%, ngang các kết quả đã công bố của GPT-4.
 
-Về so sánh, VDAgent nhanh hơn pandas chạy trong trình duyệt từ 3,4 đến 13,6 lần và nhanh hơn pandas bản gốc từ 2,5 đến 5 lần ở
-các thao tác tương tác, nhưng chậm hơn DuckDB bản gốc từ 2,5 đến 6 lần. VDAgent tốt hơn các công cụ khác ở bốn tình huống
+Về so sánh, VDAgent sắp xếp và gom nhóm nhanh hơn pandas chạy trong trình duyệt khoảng 3 đến 8 lần và nhanh hơn pandas bản
+gốc khoảng 2 đến 4 lần, nhưng chậm hơn DuckDB bản gốc khoảng 4 lần. VDAgent tốt hơn các công cụ khác ở bốn tình huống
 chiếm phần lớn thời gian khám phá dữ liệu, và kém hơn về tốc độ tối đa, sửa từng ô, làm việc nhóm và học máy.
 
 Bài học quan trọng nhất là cần chọn đúng nơi thực hiện tính toán. Chuyển tính toán vào trình duyệt giúp dữ liệu riêng tư hơn,
-hệ thống nhanh hơn ở hầu hết thao tác và máy chủ nhỏ đến mức gần như không cần vận hành. Đổi lại, hệ thống mất khả năng xử lí
-song song và phụ thuộc vào bộ nhớ của trình duyệt.
+bỏ được bước tải tệp lên và làm máy chủ nhỏ đến mức gần như không cần vận hành. Đổi lại, hệ thống mất khả năng xử lí song song,
+nên chậm hơn phiên bản máy chủ ở các thao tác đọc nhiều dữ liệu, và phụ thuộc vào bộ nhớ của trình duyệt. Bài học thứ hai là phép
+đo hiệu năng trên máy có nhân không đồng nhất phải được kiểm soát: chỉ riêng việc luồng tính toán rơi vào nhân P hay nhân E đã làm
+cùng một thao tác chênh nhau hơn hai lần.
 
 \section{Hạn chế}
 
 \begin{itemize}
-\item \textbf{Đánh giá trợ lý còn hẹp}: chỉ 46 câu trên ba bộ dữ liệu mẫu, WebLLM mới được đo trên một GPU tích hợp, mô hình
-dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
+\item \textbf{Đánh giá trợ lý còn hẹp}: bộ câu hỏi riêng có 46 câu trên ba bộ dữ liệu mẫu, Spider mới được đo trên 100 câu,
+WebLLM mới được đo trên một GPU tích hợp, mô hình dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
+\item \textbf{Trợ lý yếu với cơ sở dữ liệu nhiều bảng}: trên Spider, mô hình hay lấy cột từ nhầm bảng và phải đoán giá trị vì
+chỉ thấy lược đồ. Cho phép người dùng chọn gửi kèm một vài giá trị mẫu hay khoá ngoại có thể giảm các lỗi này.
+\item \textbf{Thống kê đầu cột còn chậm}: với bảng một triệu dòng, thao tác này mất khoảng 1,1 giây khi máy nóng, hơi vượt mục
+tiêu 1 giây.
 \item \textbf{Mô hình nhỏ còn nhiều lỗi}: bản 1.5B vẫn chọn nhầm cột, đoán sai giá trị cột phân loại, trả lời kém hơn với câu
 hỏi tiếng Việt, và chỉ từ chối đúng 1 trong 6 câu ngoài phạm vi.
 \item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ, dữ liệu chưa đồng bộ
