@@ -1,14 +1,12 @@
 \chapter{Cài đặt hệ thống}
 
-Chương này trình bày cách thiết kế ở Chương~4 được hiện thực; mỗi mục chỉ trích những đoạn mã thể hiện một quyết định
-thiết kế quan trọng.
+Chương này trình bày việc hiện thực thiết kế ở Chương~4. Với mỗi thành phần, chương mô tả cách cài đặt và chỉ trích những
+đoạn mã thể hiện một quyết định thiết kế quan trọng. Phần cuối chương giới thiệu giao diện của hệ thống sau khi hoàn thành.
 
 \section{Công nghệ sử dụng và cấu trúc mã nguồn}
 
-Bảng~\ref{tab:stack} liệt kê các công nghệ chính cùng phiên bản dùng khi kiểm thử; tất cả đều là mã nguồn mở. Mã nguồn
-gồm ứng dụng React trong \code{frontend/} (khoảng 11.000 dòng JavaScript/JSX, trong đó 2.100 dòng là lớp dữ liệu
-\code{engine/}, và 5.900 dòng CSS) và máy chủ cầu nối Python trong \code{src/} (khoảng 2.100 dòng). Mã kiểm thử gồm khoảng
-500 dòng Python và 970 dòng Playwright.
+Bảng~\ref{tab:stack} liệt kê các công nghệ chính được sử dụng, cùng phiên bản tại thời điểm kiểm thử. Tất cả các công nghệ
+này đều là mã nguồn mở.
 
 \begin{table}[htbp]{Các công nghệ và thư viện chính}
 \centering
@@ -20,40 +18,55 @@ gồm ứng dụng React trong \code{frontend/} (khoảng 11.000 dòng JavaScrip
  & DuckDB-WASM (DuckDB 1.4.3) & 1.32.0 & Động cơ phân tích \\ \cline{2-4}
  & Pyodide & 0.29.5 & Python trong trình duyệt \\ \cline{2-4}
  & WebLLM & 0.2.88 & Mô hình mở chạy bằng WebGPU \\ \cline{2-4}
- & CodeMirror 6, Recharts & 4.25, 2.15 & Trình soạn mã; biểu đồ \\ \cline{2-4}
+ & CodeMirror 6, Recharts & 4.25, 2.15 & Trình soạn mã và biểu đồ \\ \cline{2-4}
  & Vite & 6.4 & Phát triển và đóng gói \\ \hline
-\multirow{4}{*}{Máy chủ} & Python, FastAPI, Pydantic & 3.13, 0.165, 2.14 & Khung API, kiểm tra dữ liệu \\ \cline{2-4}
- & httpx & 0.29 & Gọi mô hình dịch vụ có streaming \\ \cline{2-4}
+\multirow{4}{*}{Máy chủ} & Python, FastAPI, Pydantic & 3.13, 0.165, 2.14 & Khung API và kiểm tra dữ liệu \\ \cline{2-4}
+ & httpx & 0.29 & Gọi mô hình dịch vụ theo luồng \\ \cline{2-4}
  & SQLAlchemy, psycopg2, PyMySQL & 2.1, 2.9, 1.2 & Đọc PostgreSQL, MySQL, MariaDB \\ \cline{2-4}
  & cryptography & 50.0 & Mã hoá mật khẩu bằng Fernet \\ \hline
-Kiểm thử & pytest, Playwright, Ruff & 9.2, 1.62, 0.17 & Kiểm thử máy chủ, đầu-cuối; kiểm tra tĩnh \\ \hline
+Kiểm thử & pytest, Playwright, Ruff & 9.2, 1.62, 0.17 & Kiểm thử máy chủ, kiểm thử đầu-cuối và kiểm tra tĩnh \\ \hline
 \end{tabular}
 \label{tab:stack}
 \end{table}
 
+Mã nguồn của hệ thống gồm hai phần. Phần thứ nhất là ứng dụng React trong thư mục \code{frontend/}, gồm khoảng 11.000 dòng
+JavaScript và JSX, trong đó lớp dữ liệu \code{engine/} chiếm khoảng 2.100 dòng, cùng khoảng 5.900 dòng CSS. Phần thứ hai là
+máy chủ cầu nối viết bằng Python trong thư mục \code{src/}, gồm khoảng 2.100 dòng. Ngoài ra, mã kiểm thử gồm khoảng 500
+dòng Python và 970 dòng kịch bản Playwright. Để triển khai, hệ thống được đóng gói thành hai ảnh Docker. Giao diện là các
+tệp tĩnh được phục vụ bằng nginx, kèm hai tiêu đề cách ly nguồn gốc chéo. Máy chủ cầu nối chạy dưới một người dùng không
+có quyền root và không cần ổ lưu trữ bền vững.
+
 \section{Cài đặt lớp dữ liệu trong trình duyệt}
 
-Hàm mở cơ sở dữ liệu chọn bản dựng DuckDB-WASM phù hợp với trình duyệt (bản hỗ trợ xử lí ngoại lệ WebAssembly nếu có)
-và mở tệp \code{opfs://vdagent.duckdb}. Nếu không mở được, chẳng hạn vì một thẻ khác đang giữ tệp, hàm huỷ phiên bản đang
-dở, mở cơ sở dữ liệu trong bộ nhớ và giao diện hiện cảnh báo rằng thay đổi trong thẻ này sẽ không được lưu. Hai kết nối
-được tạo: một cho ứng dụng, một cho SQL người dùng gõ. Việc tải mô-đun DuckDB (khoảng 34 MB) được bắt đầu ngay khi trang
-mở, song song với việc tải giao diện, và giao diện hiện phần trăm đã tải thay vì một vòng quay không lời giải thích.
-DuckDB-WASM có một điểm yếu: khi worker báo lỗi, nó xoá các yêu cầu đang chờ mà không từ chối chúng, nên mọi lời gọi đang
-chờ sẽ treo mãi và giữ luôn hàng đợi tuần tự. Mỗi lời gọi tới cơ sở dữ liệu vì vậy đồng thời chờ tín hiệu lỗi của worker;
-khi có lỗi, các lời gọi nhận thông báo rõ ràng, worker bị dừng để nhả tệp OPFS, và lời gọi tiếp theo khởi động một worker
-mới từ chính tệp đó. Kết quả Arrow được chuyển sang JSON theo ba quy tắc: số nguyên 64
-bit thành số nếu không vượt $2^{53}-1$, ngược lại thành chuỗi; \code{DECIMAL} được đặt lại dấu thập phân theo
-\code{scale} (nếu bỏ qua \code{scale}, giá trị 1,5 sẽ hiển thị thành 15; ca kiểm thử động cơ 2 kiểm tra điều này); ngày,
-giờ thành chuỗi ISO.
+Lớp dữ liệu được cài đặt trong thư mục \code{frontend/src/engine/}. Khi khởi động, hàm mở cơ sở dữ liệu chọn bản dựng
+DuckDB-WASM phù hợp với trình duyệt, ưu tiên bản hỗ trợ xử lí ngoại lệ của WebAssembly nếu trình duyệt có hỗ trợ, rồi mở
+tệp \code{opfs://vdagent.duckdb}. Trong trường hợp không mở được tệp, chẳng hạn vì một thẻ khác đang giữ tệp, hàm huỷ phiên
+bản đang khởi tạo dở và mở cơ sở dữ liệu trong bộ nhớ. Khi đó, giao diện hiển thị cảnh báo rằng các thay đổi trong thẻ này
+sẽ không được lưu. Sau khi mở cơ sở dữ liệu, ứng dụng tạo hai kết nối, một kết nối cho các thao tác của ứng dụng và một kết
+nối cho các câu lệnh SQL do người dùng gõ. Mô-đun DuckDB có dung lượng khoảng 34 MB, nên việc tải mô-đun được bắt đầu ngay
+khi trang mở, song song với việc tải giao diện. Trong lúc tải, giao diện hiển thị phần trăm đã tải để người dùng biết hệ
+thống đang làm gì.
 
-Bộ nhận diện của DuckDB đọc đúng phần lớn tệp, nhưng dữ liệu thực tế có ngoại lệ: kiểu chỉ thay đổi ở những dòng cuối,
-cột vừa số vừa chữ, mã hoá Latin-1. Hàm \code{createTableFrom} (Mã nguồn~\ref{lst:create-table}) vì vậy thử lần lượt các
-cách đọc từ chặt đến lỏng và, nếu tất cả đều thất bại, báo lỗi của \textit{lần đọc đầu tiên}, vì đó là lỗi mô tả đúng vấn
-đề của tệp. Tệp được đăng kí bằng \code{registerFileHandle} nên DuckDB đọc dần từng khối thay vì nạp cả tệp vào bộ nhớ.
-Tệp Excel được đọc và ghi bằng một mô-đun nhỏ dùng \code{DecompressionStream}, \code{CompressionStream} và
-\code{DOMParser} có sẵn của trình duyệt, tránh phụ thuộc vào gói \code{xlsx} trên npm vốn có lỗ hổng đã công bố.
+Trong quá trình phát triển, đồ án phát hiện một điểm yếu của DuckDB-WASM. Khi Web Worker của DuckDB gặp lỗi, thư viện xoá
+các yêu cầu đang chờ nhưng không báo lỗi cho chúng. Hệ quả là mọi lời gọi đang chờ bị treo vô thời hạn và chặn luôn hàng
+đợi tuần tự. Để khắc phục, mỗi lời gọi tới cơ sở dữ liệu đồng thời theo dõi tín hiệu lỗi của worker. Khi worker gặp lỗi,
+các lời gọi đang chờ nhận được thông báo lỗi rõ ràng, worker bị dừng để giải phóng tệp trên OPFS, và lời gọi tiếp theo sẽ
+khởi động một worker mới từ chính tệp đó.
 
-\begin{codelisting}[htbp]{Tạo bảng từ tệp với các cách đọc dự phòng (\code{frontend/src/engine/ingest.js})}
+Kết quả truy vấn ở định dạng Arrow được chuyển sang JSON để giao diện hiển thị, theo ba quy tắc. Số nguyên 64 bit được
+chuyển thành số nếu không vượt quá $2^{53}-1$, ngược lại được chuyển thành chuỗi để không mất độ chính xác. Giá trị kiểu
+\code{DECIMAL} được đặt lại dấu thập phân theo thuộc tính \code{scale} của cột, vì nếu bỏ qua bước này, giá trị 1,5 sẽ hiển
+thị thành 15. Giá trị ngày và giờ được chuyển thành chuỗi theo chuẩn ISO.
+
+Bộ nhận diện định dạng của DuckDB đọc đúng phần lớn các tệp, nhưng dữ liệu thực tế có nhiều ngoại lệ. Ví dụ, kiểu dữ liệu
+của một cột chỉ thay đổi ở những dòng cuối tệp, một cột chứa cả số lẫn chữ, hoặc tệp được mã hoá bằng Latin-1 thay vì
+UTF-8. Vì vậy, hàm \code{createTableFrom} trong tệp \code{ingest.js} (Mã nguồn~\ref{lst:create-table}) thử lần lượt các cách
+đọc từ chặt đến lỏng. Cách thứ nhất để DuckDB tự nhận diện định dạng dựa trên một phần dữ liệu. Cách thứ hai nhận diện dựa
+trên toàn bộ tệp. Cách thứ ba đọc mọi cột dưới dạng văn bản. Cách cuối cùng đọc tệp với bảng mã Latin-1. Nếu tất cả các
+cách đều thất bại, hàm báo lỗi của \textit{lần đọc đầu tiên}, vì đó thường là lỗi mô tả đúng nhất vấn đề của tệp. Tệp được
+đăng kí với DuckDB bằng hàm \code{registerFileHandle}, nhờ đó DuckDB đọc dần từng khối thay vì nạp toàn bộ tệp vào bộ nhớ.
+
+\begin{codelisting}[htbp]{Hàm tạo bảng từ tệp với các cách đọc dự phòng}
 \begin{lstlisting}[language=JavaScript]
 export async function createTableFrom(table, path, fileName) {
   const source = literal(path);
@@ -87,12 +100,16 @@ export async function createTableFrom(table, path, fileName) {
 \label{lst:create-table}
 \end{codelisting}
 
-Tài liệu siêu dữ liệu được ghi bằng câu lệnh chuẩn bị sẵn (prepared statement), nên nội dung JSON không bao giờ được ghép
-thẳng vào chuỗi SQL. Hàng đợi tuần tự hoá các thao tác thay đổi tập bảng (Mục~\ref{sec:architecture}) chỉ cần vài dòng
-(Mã nguồn~\ref{lst:exclusive}): mỗi thao tác được nối vào sau thao tác trước, và lỗi của một thao tác không làm hỏng
-hàng đợi.
+Tệp Excel được đọc và ghi bằng một mô-đun nhỏ do đồ án tự viết. Mô-đun này dùng các thành phần có sẵn của trình duyệt là
+\code{DecompressionStream}, \code{CompressionStream} và \code{DOMParser}, nhờ đó tránh phải dùng gói \code{xlsx} trên npm,
+vốn có lỗ hổng bảo mật đã được công bố.
 
-\begin{codelisting}[htbp]{Hàng đợi tuần tự cho các thao tác thay đổi bảng (\code{frontend/src/engine/workspace.js})}
+Các tài liệu siêu dữ liệu được ghi bằng câu lệnh chuẩn bị sẵn (prepared statement), nên nội dung JSON không bao giờ bị ghép
+trực tiếp vào chuỗi SQL. Hàng đợi tuần tự hoá các thao tác thay đổi tập bảng (Mục~\ref{sec:modules}) được cài đặt bằng hàm
+\code{exclusive} trong tệp \code{workspace.js} và chỉ gồm vài dòng (Mã nguồn~\ref{lst:exclusive}). Mỗi thao tác mới được nối
+vào sau thao tác trước đó, và nếu một thao tác bị lỗi thì lỗi đó không làm hỏng hàng đợi.
+
+\begin{codelisting}[htbp]{Hàng đợi tuần tự cho các thao tác thay đổi bảng}
 \begin{lstlisting}[language=JavaScript]
 let lock = Promise.resolve();
 function exclusive(task) {
@@ -107,20 +124,22 @@ export function importSource(options) {
 \label{lst:exclusive}
 \end{codelisting}
 
-Inspector được cài đặt bằng chính SQL chạy trên DuckDB-WASM. Với mỗi cột, một truy vấn tổng hợp duy nhất dùng các mệnh
-đề \code{FILTER} để lấy nhiều chỉ số trong một lần quét: số chuỗi rỗng, số giá trị có khoảng trắng thừa, số giá trị
-chuyển được sang số và sang ngày; với cột số, truy vấn lấy thêm trung bình, độ lệch chuẩn, tứ phân vị bằng
-\code{quantile\_cont} và số ngoại lai theo IQR.
+Inspector được cài đặt bằng chính các câu lệnh SQL chạy trên DuckDB-WASM. Với mỗi cột, hệ thống chỉ chạy một truy vấn tổng
+hợp duy nhất, dùng các mệnh đề \code{FILTER} để tính nhiều chỉ số trong một lần quét dữ liệu. Các chỉ số này gồm số chuỗi
+rỗng, số giá trị có khoảng trắng thừa, số giá trị chuyển được sang số và số giá trị chuyển được sang ngày. Với cột số, truy
+vấn tính thêm giá trị trung bình, độ lệch chuẩn, các tứ phân vị bằng hàm \code{quantile\_cont} và số giá trị ngoại lai theo
+quy tắc IQR.
 
 \section{Cài đặt máy chủ cầu nối}
 
-Mã nguồn~\ref{lst:ssrf} là phần cốt lõi của chức năng tải từ xa. Hàm \code{\_open} tắt cơ chế tự chuyển hướng của
-\code{urllib}; khi nhận mã 3xx, nó tự tính địa chỉ mới và quay lại vòng lặp, nơi \code{\_check\_public} phân giải tên miền
-thành \textit{mọi} địa chỉ IP và từ chối nếu bất kì địa chỉ nào không phải địa chỉ công cộng (thuộc tính
-\code{is\_global}). Trước khi tải, \code{s3://} và \code{gs://} được đổi sang địa chỉ HTTPS công khai, Google Sheets sang
-địa chỉ xuất CSV, HuggingFace sang tệp Parquet qua API datasets-server.
+Chức năng tải tệp từ xa được cài đặt trong tệp \code{src/sources/remote.py}, với phần cốt lõi được trình bày ở Mã
+nguồn~\ref{lst:ssrf}. Hàm \code{\_open} tắt cơ chế tự động đi theo chuyển hướng của thư viện \code{urllib}. Khi nhận được
+mã trạng thái 3xx, hàm tự tính địa chỉ mới rồi quay lại đầu vòng lặp. Ở đầu mỗi vòng lặp, hàm \code{\_check\_public} phân
+giải tên miền thành \textit{tất cả} các địa chỉ IP tương ứng và từ chối nếu có bất kì địa chỉ nào không phải địa chỉ công
+cộng, dựa trên thuộc tính \code{is\_global} của thư viện \code{ipaddress}. Nhờ vậy, kẻ tấn công không thể vượt qua bước
+kiểm tra bằng cách cho một địa chỉ công cộng chuyển hướng tới một địa chỉ nội bộ.
 
-\begin{codelisting}[htbp]{Kiểm tra địa chỉ ở mọi bước chuyển hướng (\code{src/sources/remote.py})}
+\begin{codelisting}[htbp]{Kiểm tra địa chỉ ở mọi bước chuyển hướng}
 \begin{lstlisting}[language=Python]
 def _open(url: str):
     opener = build_opener(_NoRedirect)          # never follow redirects blindly
@@ -151,24 +170,34 @@ def _check_public(url: str) -> None:
 \label{lst:ssrf}
 \end{codelisting}
 
-Các dialect nằm trong \code{src/sources/dialects.py} và chạy ở sự kiện \code{connect} của SQLAlchemy, tức là ở mỗi kết
-nối mới. Dialect PostgreSQL hỏi quyền tạo đối tượng và quyền \code{INSERT}, \code{UPDATE}, \code{DELETE},
-\code{TRUNCATE} qua \code{has\_table\_privilege} và các hàm tương tự, rồi đặt \code{default\_transaction\_read\_only = on}
-và \code{statement\_timeout = 60000}. MySQL và MariaDB (trình điều khiển PyMySQL) không có các hàm ấy, nên dialect đọc
-\code{SHOW GRANTS}, kể cả quyền nhận qua role, và coi mọi quyền ngoài danh sách chỉ đọc (\code{SELECT}, \code{SHOW VIEW},
-\code{USAGE}\dots) là quyền ghi; rồi đặt \code{SET SESSION TRANSACTION READ ONLY} cùng giới hạn thời gian
-(\code{max\_execution\_time} với MySQL, \code{max\_statement\_time} với MariaDB). Bảng được trích ra CSV theo từng khối
-dòng nên không phải nằm trọn trong bộ nhớ máy chủ. Trước khi trích, \code{count\_rows} đếm số dòng để chọn giữa gửi trọn
-bảng và lấy mẫu ngẫu nhiên; nếu việc đếm thất bại (chẳng hạn chạm giới hạn 60 giây), máy chủ gửi các dòng đầu và ghi rõ
-như vậy trong tiêu đề \code{X-Source-Meta}.
+Trước khi tải, một số loại địa chỉ đặc biệt được chuyển sang địa chỉ HTTPS tương ứng. Địa chỉ \code{s3://} và \code{gs://}
+được đổi sang địa chỉ HTTPS công khai của dịch vụ lưu trữ. Địa chỉ Google Sheets được đổi sang địa chỉ xuất tệp CSV. Địa chỉ
+HuggingFace được đổi sang tệp Parquet thông qua API datasets-server.
 
-Mọi nhà cung cấp mô hình dịch vụ đều có giao diện tương thích chat-completions của OpenAI, nên một hàm chuyển tiếp duy
-nhất phục vụ tất cả (Mã nguồn~\ref{lst:relay}). Máy chủ mở kết nối tới nhà cung cấp với \code{stream: true} và kiểm tra mã
-trạng thái \textit{trước} khi trả lời, để khoá sai hay mô hình không tồn tại được báo bằng mã lỗi HTTP rõ ràng; sau đó
-mỗi dòng \code{data:} của nhà cung cấp được đọc, lấy phần \code{delta.content} và gửi lại cho trình duyệt dưới dạng một
-sự kiện gọn hơn. Khoá API được lấy từ yêu cầu của trình duyệt trước, rồi mới tới khoá trong cấu hình máy chủ.
+Các dialect được cài đặt trong tệp \code{src/sources/dialects.py} và được gắn vào sự kiện \code{connect} của SQLAlchemy,
+nghĩa là chúng chạy mỗi khi một kết nối mới được mở. Dialect của PostgreSQL kiểm tra quyền tạo đối tượng và các quyền
+\code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{TRUNCATE} bằng hàm \code{has\_table\_privilege} và các hàm tương tự. Sau
+đó, dialect đặt \code{default\_transaction\_read\_only = on} và \code{statement\_timeout = 60000} cho phiên làm việc. MySQL
+và MariaDB, được kết nối qua trình điều khiển PyMySQL, không có các hàm kiểm tra quyền như PostgreSQL. Vì vậy, dialect của
+hai hệ này đọc kết quả của câu lệnh \code{SHOW GRANTS}, bao gồm cả các quyền nhận qua role, và coi mọi quyền không nằm
+trong danh sách quyền chỉ đọc (\code{SELECT}, \code{SHOW VIEW}, \code{USAGE}\dots) là quyền ghi. Tiếp theo, dialect chạy
+\code{SET SESSION TRANSACTION READ ONLY} và đặt giới hạn thời gian cho câu lệnh, bằng biến \code{max\_execution\_time} với
+MySQL và biến \code{max\_statement\_time} với MariaDB.
 
-\begin{codelisting}[htbp]{Chuyển tiếp câu trả lời của mô hình theo từng phần (\code{src/api/ai\_routes.py})}
+Khi trích một bảng, máy chủ đọc dữ liệu và chuyển sang CSV theo từng khối dòng, nên bảng không phải nằm trọn trong bộ nhớ
+của máy chủ. Trước khi trích, hàm \code{count\_rows} đếm số dòng của bảng để quyết định gửi toàn bộ bảng hay lấy mẫu ngẫu
+nhiên. Nếu việc đếm thất bại, chẳng hạn vì vượt quá giới hạn 60 giây, máy chủ gửi các dòng đầu tiên của bảng và ghi rõ điều
+này trong tiêu đề \code{X-Source-Meta} của phản hồi.
+
+Mọi nhà cung cấp mô hình dịch vụ được hỗ trợ đều có giao diện tương thích với giao diện chat-completions của OpenAI. Vì vậy,
+một hàm chuyển tiếp duy nhất trong tệp \code{src/api/ai\_routes.py} phục vụ được tất cả các nhà cung cấp (Mã
+nguồn~\ref{lst:relay}). Máy chủ mở kết nối tới nhà cung cấp với tham số \code{stream: true} và kiểm tra mã trạng thái
+\textit{trước} khi bắt đầu trả lời trình duyệt. Nhờ vậy, các lỗi như khoá API sai hay mô hình không tồn tại được báo về
+bằng mã lỗi HTTP rõ ràng. Sau đó, máy chủ đọc từng dòng \code{data:} do nhà cung cấp gửi về, lấy phần nội dung
+\code{delta.content} và gửi lại cho trình duyệt dưới dạng một sự kiện gọn hơn. Về khoá API, máy chủ ưu tiên dùng khoá do
+người dùng gửi kèm yêu cầu, nếu không có thì mới dùng khoá trong cấu hình của máy chủ.
+
+\begin{codelisting}[htbp]{Chuyển tiếp câu trả lời của mô hình theo từng phần}
 \begin{lstlisting}[language=Python]
 upstream = await client.send(client.build_request("POST", url, headers=headers,
                                                   json=payload), stream=True)
@@ -207,14 +236,18 @@ return StreamingResponse(relay(), media_type="text/event-stream")
 
 \section{Cài đặt trợ lý và sổ tay}
 
-Hàm \code{streamChat} trong \code{assistant/llm.js} phục vụ cả ba loại nhà cung cấp với cùng một hàm \code{onDelta} nhận
-từng mẩu văn bản: mô hình dịch vụ qua \code{/ai/chat}; Ollama qua \code{/api/chat} trên máy người dùng; WebLLM qua một
-\code{WebWorkerMLCEngine} được giữ lại giữa các câu hỏi để mô hình chỉ phải nạp vào GPU một lần. Mã
-nguồn~\ref{lst:assistant} là vòng xử lí của trợ lý theo đúng Hình~\ref{fig:assistant-flow}: các khối SQL được trích từ câu
-trả lời, kiểm tra chỉ đọc rồi chạy trên DuckDB-WASM; câu lệnh lỗi được gửi đi sửa một lần với lời nhắc chỉ chứa câu lệnh
-và lỗi, và bản sửa chỉ được nhận nếu chạy thành công.
+Hàm \code{streamChat} trong tệp \code{assistant/llm.js} gọi được cả ba loại nhà cung cấp mô hình. Dù dùng nhà cung cấp nào,
+mỗi phần văn bản nhận được đều được chuyển cho cùng một hàm xử lí \code{onDelta} để hiển thị dần lên giao diện. Với mô hình
+dịch vụ, hàm gọi điểm cuối \code{/ai/chat} của máy chủ cầu nối. Với Ollama, hàm gọi điểm cuối \code{/api/chat} của Ollama
+trên máy người dùng. Với WebLLM, hàm dùng một đối tượng \code{WebWorkerMLCEngine}. Đối tượng này được giữ lại giữa các câu
+hỏi để mô hình chỉ phải nạp vào GPU một lần.
 
-\begin{codelisting}[htbp]{Vòng chạy và tự sửa câu lệnh của trợ lý (\code{frontend/src/assistant/agent.js})}
+Mã nguồn~\ref{lst:assistant} trích từ tệp \code{assistant/agent.js}, trình bày vòng xử lí của trợ lý theo luồng ở
+Hình~\ref{fig:assistant-flow}. Các khối SQL được trích từ câu trả lời, được kiểm tra là chỉ đọc rồi mới chạy trên
+DuckDB-WASM. Nếu một câu lệnh bị lỗi, câu lệnh được gửi đi sửa một lần với lời nhắc chỉ chứa câu lệnh và thông báo lỗi.
+Bản sửa chỉ được chấp nhận nếu chạy thành công.
+
+\begin{codelisting}[htbp]{Vòng chạy và tự sửa câu lệnh của trợ lý}
 \begin{lstlisting}[language=JavaScript]
 const messages = [{ role: "system", content: systemPrompt(tables) },
                   ...history, { role: "user", content: message }];
@@ -258,25 +291,29 @@ for (const [position, block] of blocks.entries()) {
 \label{lst:assistant}
 \end{codelisting}
 
-Câu lệnh của trợ lý chạy qua hàm \code{queryStoppable}. Thay vì \code{query} trả kết quả trong một lần gọi, hàm gửi câu
-lệnh dưới dạng \textit{pending query} (\code{conn.send(sql, true)}) mà trang hỏi tiến độ từng bước, nên lệnh huỷ
-\code{cancelSent()} chen được vào giữa các bước dù bản DuckDB-WASM chỉ có một luồng. Hẹn giờ 30 giây hoặc tín hiệu dừng
-của người dùng gọi lệnh huỷ. Trong năm lần thử với một truy vấn đếm trên dãy năm mươi tỉ số, truy vấn dừng sau 12--102 ms
-kể từ khi bấm dừng; với giới hạn 2 giây, truy vấn dừng ở 2,0--2,1 giây; và kết nối dùng tiếp được ngay sau đó.
+Câu lệnh của trợ lý được chạy qua hàm \code{queryStoppable} để có thể dừng giữa chừng. Hàm \code{query} thông thường của
+DuckDB-WASM gửi câu lệnh và chỉ nhận lại kết quả khi câu lệnh đã chạy xong. Ngược lại, hàm \code{queryStoppable} gửi câu
+lệnh dưới dạng truy vấn chờ (pending query) bằng lời gọi \code{conn.send(sql, true)}. Với cách này, trang web hỏi tiến độ
+của câu lệnh sau từng bước tính, nên lệnh huỷ \code{cancelSent()} có thể được thực hiện xen giữa các bước, dù bản
+DuckDB-WASM được dùng chỉ có một luồng. Lệnh huỷ được gọi khi hết thời hạn 30 giây hoặc khi người dùng bấm nút dừng. Trong
+năm lần thử với một truy vấn đếm trên dãy năm mươi tỉ số, truy vấn dừng sau 12 đến 102 ms kể từ khi bấm dừng. Với giới hạn
+thời gian 2 giây, truy vấn dừng ở thời điểm từ 2,0 đến 2,1 giây. Trong mọi lần thử, kết nối vẫn dùng tiếp được ngay sau đó.
 
-Hai chi tiết của vòng xử lí xuất phát từ bộ đánh giá ở Mục~\ref{sec:assistant-eval}. Một số mô hình đặt dòng tiêu đề
-(``1. Doanh thu theo vùng'') vào ngay trong khối SQL; dòng đó không phải SQL nên làm câu lệnh trượt bước kiểm tra chỉ
-đọc, vì vậy hàm tách khối đưa nó ra ngoài và dùng làm tiêu đề. Hàm \code{unverifiedNumbers} bỏ các khối mã và dòng
-``Assumption:'', rồi tìm những con số trong phần chữ không xuất hiện trong câu hỏi hay tên bảng, tên cột; khung trợ lý
-hiện cảnh báo bên cạnh câu trả lời có những con số ấy.
+Hai chi tiết trong vòng xử lí được bổ sung sau khi chạy bộ đánh giá ở Mục~\ref{sec:assistant-eval}. Chi tiết thứ nhất xử
+lí trường hợp mô hình đặt dòng tiêu đề, chẳng hạn ``1. Doanh thu theo vùng'', vào ngay trong khối SQL. Dòng tiêu đề này
+không phải SQL nên làm câu lệnh không qua được bước kiểm tra chỉ đọc. Vì vậy, hàm tách khối SQL đưa dòng tiêu đề ra ngoài
+và dùng nó làm tiêu đề của câu lệnh. Chi tiết thứ hai là hàm \code{unverifiedNumbers}. Hàm này bỏ qua các khối mã và dòng
+``Assumption:'', rồi tìm trong phần văn bản những con số không xuất hiện trong câu hỏi, tên bảng hay tên cột. Nếu tìm thấy,
+khung trợ lý hiển thị cảnh báo bên cạnh câu trả lời.
 
-Sổ tay nạp Pyodide từ CDN cùng pandas, numpy, matplotlib, rồi định nghĩa các hàm Python \code{sql()},
-\code{load\_table()}, \code{save\_table()}, \code{tables()}, \code{display()} (Mã nguồn~\ref{lst:worker}). Ba hàm đầu gọi
-hàm JavaScript trong Worker qua mô-đun \code{js} của Pyodide; hàm này gửi yêu cầu RPC có mã \code{rid} tới trang và trả về
-một \code{Promise} được giải quyết khi trang trả lời. Vì trình xử lí thông điệp của Worker là hàm bất đồng bộ, câu trả lời
-RPC vẫn được nhận trong khi một ô đang chờ \code{await sql(...)}.
+Sổ tay Python tải Pyodide từ CDN cùng các thư viện pandas, numpy và matplotlib, sau đó định nghĩa năm hàm Python là
+\code{sql()}, \code{load\_table()}, \code{save\_table()}, \code{tables()} và \code{display()}. Mã nguồn~\ref{lst:worker}
+trích ba hàm đầu trong tệp \code{notebook/pyodide.worker.js}. Ba hàm này gọi các hàm JavaScript của Worker thông qua mô-đun
+\code{js} của Pyodide. Mỗi hàm JavaScript gửi một yêu cầu RPC có mã \code{rid} tới trang chính và trả về một \code{Promise}.
+\code{Promise} này hoàn thành khi trang chính gửi lại kết quả. Vì trình xử lí thông điệp của Worker là hàm bất đồng bộ,
+Worker vẫn nhận được kết quả RPC trong khi một ô mã đang chờ lời gọi \code{await sql(...)}.
 
-\begin{codelisting}[htbp]{Các hàm cầu nối Python trong Web Worker (\code{frontend/src/notebook/pyodide.worker.js})}
+\begin{codelisting}[htbp]{Các hàm cầu nối Python trong Web Worker}
 \begin{lstlisting}[language=Python]
 async def sql(query, limit=100000):
     """Run SQL against the workspace and return the result as a DataFrame."""
@@ -302,16 +339,23 @@ async def save_table(frame, name):
 \label{lst:worker}
 \end{codelisting}
 
-Kết quả mỗi ô hiển thị dạng HTML nếu đối tượng có \code{\_repr\_html\_} (như DataFrame), ảnh PNG nếu là hình matplotlib,
-còn lại là văn bản. Về giao diện đa ngôn ngữ, hơn 400 chuỗi nằm rải trong khoảng 20 thành phần; thay vì sửa tay, đồ án
-viết một chương trình chuyển mã dùng bộ phân tích cú pháp Babel để tự bọc các chuỗi hiển thị bằng \code{t(\dots)}.
+Kết quả của mỗi ô mã được hiển thị theo kiểu của đối tượng trả về. Nếu đối tượng có phương thức \code{\_repr\_html\_}, như
+DataFrame của pandas, kết quả được hiển thị dưới dạng HTML. Nếu đối tượng là hình vẽ của matplotlib, kết quả được hiển thị
+dưới dạng ảnh PNG. Các trường hợp còn lại được hiển thị dưới dạng văn bản.
+
+Để hỗ trợ giao diện song ngữ, mọi chuỗi hiển thị phải được bọc bằng hàm \code{t(\dots)}. Có hơn 400 chuỗi nằm rải rác
+trong khoảng 20 thành phần giao diện. Thay vì sửa thủ công từng chuỗi, đồ án viết một chương trình chuyển đổi mã nguồn dùng
+bộ phân tích cú pháp Babel để tự động tìm và bọc các chuỗi này.
 
 \section{Giao diện hệ thống}
 
-Các ảnh trong mục này được chụp tự động bằng Playwright ở độ phân giải $1440 \times 900$, với các bộ dữ liệu mẫu đi kèm.
-Khi chưa có bảng nào, màn hình khởi đầu (Hình~\ref{fig:ui-empty}) đưa ra ba lối vào: nhập tệp (nhận cả kéo thả), nhập cả
-một thư mục, và mở hộp thoại nguồn từ xa; dòng chữ dưới tiêu đề nhắc rằng dữ liệu ở lại trong trình duyệt. Bên dưới là các
-bộ dữ liệu mẫu nhập được bằng một lần bấm, và nút ``Take a tour'' mở lại phần giới thiệu.
+Mục này giới thiệu giao diện của hệ thống sau khi hoàn thành. Các ảnh được chụp tự động bằng Playwright ở độ phân giải
+$1440 \times 900$ điểm ảnh, với các bộ dữ liệu mẫu đi kèm hệ thống.
+
+Khi chưa có bảng nào, màn hình khởi đầu (Hình~\ref{fig:ui-empty}) đưa ra ba cách để bắt đầu: nhập tệp (có hỗ trợ kéo thả),
+nhập cả một thư mục và mở hộp thoại nhập dữ liệu từ xa. Dòng chữ dưới tiêu đề nhắc người dùng rằng dữ liệu được giữ lại
+trong trình duyệt. Phía dưới là danh sách các bộ dữ liệu mẫu có thể nhập bằng một lần bấm, cùng nút ``Take a tour'' để xem
+lại phần giới thiệu.
 
 \begin{figure}[htbp]{Màn hình khởi đầu khi chưa có bảng nào}
 \centering
@@ -319,9 +363,10 @@ bộ dữ liệu mẫu nhập được bằng một lần bấm, và nút ``Take
 \label{fig:ui-empty}
 \end{figure}
 
-Sau khi nhập, bảng mở ngay trong khung Preview (Hình~\ref{fig:ui-preview-stats}). Mỗi đầu cột có biểu tượng kiểu, tên cột
-và nút sắp xếp; nút biểu đồ ở thanh trên bật thống kê đầu cột, gồm biểu đồ phân bố nhỏ, số giá trị phân biệt và trung
-bình. Thanh dưới cùng chọn cỡ trang và chuyển trang.
+Sau khi nhập, bảng được mở ngay trong khung Preview (Hình~\ref{fig:ui-preview-stats}). Đầu mỗi cột có biểu tượng kiểu dữ
+liệu, tên cột và nút sắp xếp. Khi người dùng bấm nút biểu đồ trên thanh công cụ, mỗi đầu cột hiển thị thêm thống kê gồm
+biểu đồ phân bố nhỏ, số giá trị phân biệt và giá trị trung bình. Thanh dưới cùng cho phép chọn số dòng mỗi trang và chuyển
+trang.
 
 \begin{figure}[htbp]{Khung Preview của bảng 5.000 đơn hàng, đã bật thống kê đầu cột}
 \centering
@@ -329,9 +374,9 @@ bình. Thanh dưới cùng chọn cỡ trang và chuyển trang.
 \label{fig:ui-preview-stats}
 \end{figure}
 
-Bảng Inspector (Hình~\ref{fig:ui-inspector}) hiện điểm sức khoẻ và ba điểm thành phần, phân bố kiểu cột, danh sách vấn đề
-và thống kê từng cột. Với bảng mẫu, cột doanh thu có 67 giá trị ngoại lai theo quy tắc IQR; nút ``Show rows'' mở câu lệnh
-liệt kê chúng.
+Bảng Inspector (Hình~\ref{fig:ui-inspector}) hiển thị điểm sức khoẻ cùng ba điểm thành phần, phân bố kiểu dữ liệu của các
+cột, danh sách vấn đề và thống kê của từng cột. Với bảng dữ liệu mẫu trong hình, Inspector phát hiện cột doanh thu có 67
+giá trị ngoại lai theo quy tắc IQR. Nút ``Show rows'' mở câu lệnh SQL liệt kê các dòng chứa những giá trị này.
 
 \begin{figure}[htbp]{Bảng Inspector với điểm sức khoẻ và các vấn đề dữ liệu}
 \centering
@@ -339,19 +384,19 @@ liệt kê chúng.
 \label{fig:ui-inspector}
 \end{figure}
 
-Nút chia đôi ở thanh trên (Hình~\ref{fig:ui-split}) đặt bảng đang chọn ở bên trái và một bảng khác ở bên phải, mỗi bên có
-phân trang, sắp xếp và tìm kiếm riêng, tiện cho việc đối chiếu hai bảng.
+Nút chia đôi trên thanh công cụ (Hình~\ref{fig:ui-split}) hiển thị bảng đang chọn ở bên trái và một bảng khác ở bên phải.
+Mỗi bên có phân trang, sắp xếp và tìm kiếm riêng, giúp người dùng dễ dàng đối chiếu hai bảng.
 
-\begin{figure}[htbp]{Chế độ chia đôi: hai bảng cạnh nhau}
+\begin{figure}[htbp]{Chế độ chia đôi hiển thị hai bảng cạnh nhau}
 \centering
 \includegraphics[width=0.85\linewidth]{figures/split.png}
 \label{fig:ui-split}
 \end{figure}
 
-Khung SQL (Hình~\ref{fig:ui-sql-chart}) gồm trình duyệt lược đồ bên trái, trình soạn có tô màu và tự hoàn thành, và kết
-quả bên dưới. Trong ảnh, kết quả gom doanh thu theo danh mục được hiển thị dạng biểu đồ tròn, và bảng gợi ý tối ưu đang
-mở. Khi chạy trên một kết nối MySQL hay MariaDB, trình soạn chuyển sang cú pháp tương ứng và bọc tên bằng dấu
-\code{`}.
+Khung SQL (Hình~\ref{fig:ui-sql-chart}) gồm trình duyệt lược đồ ở bên trái, trình soạn thảo có tô màu cú pháp và tự hoàn
+thành ở giữa, và vùng kết quả ở bên dưới. Trong hình, kết quả của truy vấn tính doanh thu theo danh mục được hiển thị dưới
+dạng biểu đồ tròn, và bảng gợi ý tối ưu đang được mở. Khi người dùng chạy truy vấn trên một kết nối MySQL hoặc MariaDB,
+trình soạn thảo chuyển sang cú pháp tương ứng và bọc tên bằng dấu huyền.
 
 \begin{figure}[htbp]{Khung SQL với truy vấn gom nhóm, biểu đồ tròn và bảng gợi ý}
 \centering
@@ -359,9 +404,10 @@ mở. Khi chạy trên một kết nối MySQL hay MariaDB, trình soạn chuy�
 \label{fig:ui-sql-chart}
 \end{figure}
 
-Khung trợ lý (Hình~\ref{fig:ui-assistant}) có ô chọn mô hình ở đầu, ô chọn bảng ngữ cảnh và ô nhập câu hỏi ở cuối; phần
-giữa hiển thị từng câu lệnh SQL kèm bảng kết quả. Vì môi trường chụp ảnh không có GPU, câu trả lời của mô hình trong ảnh
-được giả lập bằng một mô hình trả lời theo kịch bản; hai câu lệnh SQL và kết quả của chúng được chạy thật trong trình duyệt.
+Khung trợ lý (Hình~\ref{fig:ui-assistant}) có ô chọn mô hình ở phía trên, ô chọn bảng ngữ cảnh và ô nhập câu hỏi ở phía
+dưới. Phần giữa hiển thị câu trả lời, trong đó mỗi câu lệnh SQL đi kèm bảng kết quả của nó. Do môi trường chụp ảnh không có
+GPU, câu trả lời của mô hình trong hình được tạo bởi một mô hình giả trả lời theo kịch bản định sẵn. Tuy nhiên, hai câu lệnh
+SQL trong hình và kết quả của chúng được chạy thật trong trình duyệt.
 
 \begin{figure}[htbp]{Trợ lý trả lời câu hỏi về chất lượng dữ liệu bằng các truy vấn đã chạy}
 \centering
@@ -369,9 +415,10 @@ giữa hiển thị từng câu lệnh SQL kèm bảng kết quả. Vì môi tr�
 \label{fig:ui-assistant}
 \end{figure}
 
-Khung Notebook (Hình~\ref{fig:ui-notebook}) chạy Python 0.29.5 trong trình duyệt. Mọi công cụ nằm trên một hàng: các nút
-mở bảng phụ (danh sách sổ tay, mẫu mã, bảng, gói, biến, lịch sử chạy), tên sổ tay, và các nút chạy, lưu. Trong ảnh, ô mã
-gọi \code{await sql(...)}, DataFrame kết quả hiện ngay dưới ô, và bảng lịch sử chạy đang mở bên trái.
+Khung Notebook (Hình~\ref{fig:ui-notebook}) chạy Python trên Pyodide 0.29.5 ngay trong trình duyệt. Mọi công cụ được đặt
+trên một hàng, gồm các nút mở bảng phụ (danh sách sổ tay, mẫu mã, bảng, gói, biến và lịch sử chạy), tên sổ tay và các nút
+chạy, lưu. Trong hình, ô mã gọi \code{await sql(...)}, DataFrame kết quả hiển thị ngay dưới ô, và bảng lịch sử chạy đang
+được mở ở bên trái.
 
 \begin{figure}[htbp]{Sổ tay Python chạy trong trình duyệt, với lịch sử chạy}
 \centering
@@ -379,9 +426,10 @@ gọi \code{await sql(...)}, DataFrame kết quả hiện ngay dưới ô, và b
 \label{fig:ui-notebook}
 \end{figure}
 
-Trang cài đặt gồm bốn nhóm: trợ lý AI (nhà cung cấp, mô hình, khoá API; với WebLLM có danh sách mô hình kèm dung lượng,
-trạng thái WebGPU và nút tải trước), giao diện (ngôn ngữ, nền tối hoặc sáng, màu nhấn, cỡ trang), danh sách kết nối cơ sở
-dữ liệu, và địa chỉ máy chủ. Trên điện thoại (Hình~\ref{fig:ui-mobile}), thanh bên tự thu gọn để nhường chỗ cho dữ liệu.
+Trang cài đặt gồm bốn nhóm thiết lập. Nhóm trợ lý AI cho phép chọn nhà cung cấp, mô hình và nhập khoá API. Riêng với
+WebLLM, nhóm này hiển thị danh sách mô hình kèm dung lượng, trạng thái WebGPU và nút tải mô hình trước. Nhóm giao diện gồm
+ngôn ngữ, nền tối hoặc sáng, màu nhấn và số dòng mỗi trang. Hai nhóm còn lại là danh sách kết nối cơ sở dữ liệu và địa chỉ
+máy chủ. Trên điện thoại (Hình~\ref{fig:ui-mobile}), thanh bên tự thu gọn để dành chỗ hiển thị dữ liệu.
 
 \begin{figure}[htbp]{Giao diện trên màn hình điện thoại (rộng 390 điểm ảnh)}
 \centering
@@ -389,16 +437,10 @@ dữ liệu, và địa chỉ máy chủ. Trên điện thoại (Hình~\ref{fig:
 \label{fig:ui-mobile}
 \end{figure}
 
-\section{Triển khai}
-
-Giao diện chạy bằng \code{npm run dev} kể cả khi chưa có máy chủ; máy chủ cầu nối chạy bằng \code{uvicorn src.main:app}.
-Khi đóng gói bằng Docker, giao diện là tệp tĩnh phục vụ bằng nginx với hai tiêu đề cách ly nguồn gốc chéo, tệp
-WebAssembly được nén gzip và lưu đệm lâu dài; máy chủ cầu nối chạy dưới người dùng không phải root và không cần ổ lưu trữ
-bền vững. Các biến cấu hình ở Phụ lục~A; GitHub Actions chạy Ruff và kiểm thử máy chủ ở mỗi lần đẩy mã.
-
 \section{Kết chương}
 
-VDAgent được hiện thực bằng DuckDB-WASM, Pyodide và WebLLM trong trình duyệt cùng một máy chủ FastAPI nhỏ. Những điểm then
-chốt của thiết kế -- đọc tệp có dự phòng, hàng đợi tuần tự, chống SSRF ở mọi bước chuyển hướng, dialect chỉ đọc cho từng
-hệ cơ sở dữ liệu, chuyển tiếp có truyền dần, vòng tự sửa của trợ lý và cầu nối RPC của sổ tay -- đều được thể hiện bằng
-những đoạn mã ngắn. Chương tiếp theo kiểm chứng hệ thống bằng kiểm thử, đo đạc và so sánh với các công cụ tương tự.
+Chương này đã trình bày việc cài đặt VDAgent bằng DuckDB-WASM, Pyodide và WebLLM trong trình duyệt, cùng một máy chủ cầu
+nối nhỏ viết bằng FastAPI. Các quyết định thiết kế quan trọng đều được hiện thực bằng những đoạn mã ngắn, gồm đọc tệp với
+các cách đọc dự phòng, hàng đợi tuần tự cho các thao tác thay đổi bảng, kiểm tra địa chỉ ở mọi bước chuyển hướng, dialect
+chỉ đọc cho từng hệ cơ sở dữ liệu, chuyển tiếp câu trả lời theo từng phần, vòng tự sửa của trợ lý và cầu nối RPC của sổ
+tay. Chương tiếp theo kiểm chứng hệ thống bằng kiểm thử, đo hiệu năng, đánh giá trợ lý và so sánh với các công cụ tương tự.

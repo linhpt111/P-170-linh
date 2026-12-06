@@ -4,7 +4,7 @@ Lãnh đạo Khoa Công nghệ Thông tin. Sự hỗ trợ tận tình và nhữ
 thời gian học tập đã giúp em hoàn thành tốt chặng đường đại học một cách trọn vẹn và ý nghĩa.
 
 Em xin gửi lời cảm ơn sâu sắc đến PGS.TS. Phạm Mạnh Linh đã tận tình chỉ bảo, định hướng cho em trong suốt quá trình
-thực hiện và hoàn thiện đồ án. Em cũng xin cảm ơn ThS. Nguyễn Xuân Trường đã dành nhiều tâm huyết, thời gian và sự chỉ
+thực hiện và hoàn thiện đồ án. Em cũng xin cảm ơn TS. Nguyễn Xuân Trường đã dành nhiều tâm huyết, thời gian và sự chỉ
 dẫn quý báu trong suốt quá trình nghiên cứu. Những lời chỉ dạy tận tình từ hai thầy là nguồn động lực lớn, giúp em vượt
 qua các khó khăn, thử thách trong suốt thời gian qua.
 
@@ -29,7 +29,7 @@ Phạm Thị Thùy Linh
 \begin{preamble}{Lời cam đoan}
 Tôi là Phạm Thị Thùy Linh, sinh viên lớp QH-2022-I/CQ-I-CN khóa K67, chuyên ngành Mạng máy tính và Truyền thông dữ liệu tại
 Trường Đại học Công nghệ -- Đại học Quốc gia Hà Nội. Tôi cam đoan rằng đồ án tốt nghiệp này là quá trình nghiên cứu độc
-lập của riêng bản thân tôi dưới sự hướng dẫn và chỉ bảo tận tâm của PGS.TS. Phạm Mạnh Linh và ThS. Nguyễn Xuân Trường.
+lập của riêng bản thân tôi dưới sự hướng dẫn và chỉ bảo tận tâm của PGS.TS. Phạm Mạnh Linh và TS. Nguyễn Xuân Trường.
 Đồ án này thực hiện với mục đích duy nhất là tốt nghiệp bậc đại học và chưa từng được nộp cho bất kỳ văn bằng hay chứng
 chỉ chuyên môn nào khác.
 
@@ -50,28 +50,29 @@ Phạm Thị Thùy Linh
 \end{preamble}
 
 \begin{preamble}{Tóm tắt}
-\textbf{Tóm tắt:} Phân tích dữ liệu khám phá là bước đầu tiên của hầu hết các dự án dữ liệu, nhưng người phân tích
-thường phải chuyển qua lại giữa bảng tính, trình soạn SQL, sổ tay Python và một cửa sổ trò chuyện với mô hình ngôn ngữ
-lớn. Mỗi lần chuyển là một lần sao chép dữ liệu và mất ngữ cảnh; khi dữ liệu nhạy cảm, việc gửi nó lên một máy chủ hay
-một dịch vụ mô hình còn là một rủi ro.
+\textbf{Tóm tắt:} Phân tích dữ liệu khám phá là bước đầu tiên của hầu hết các dự án dữ liệu. Tuy nhiên, người phân tích
+thường phải chuyển qua lại giữa bảng tính, trình soạn SQL, sổ tay Python và cửa sổ trò chuyện với mô hình ngôn ngữ lớn.
+Mỗi lần chuyển công cụ, dữ liệu phải được sao chép lại và ngữ cảnh của bước trước bị mất đi. Khi dữ liệu nhạy cảm, việc
+gửi dữ liệu lên một máy chủ hay một dịch vụ mô hình còn là một rủi ro.
 
-Đồ án xây dựng \textit{VDAgent}, một bàn làm việc dữ liệu chạy hoàn toàn trong trình duyệt. Các bảng nằm trong
+Đồ án xây dựng \textit{VDAgent}, một bàn làm việc dữ liệu chạy hoàn toàn trong trình duyệt. Các bảng được lưu trong
 DuckDB-WASM và được lưu bền trong hệ thống tệp riêng của trình duyệt (OPFS), nên dữ liệu không rời khỏi máy người dùng.
-Trên một màn hình, người phân tích nhập tệp hoặc dữ liệu từ web, kho đám mây và các cơ sở dữ liệu PostgreSQL, MySQL,
-MariaDB; xem và làm sạch bảng; kiểm tra chất lượng bằng điểm ``sức khoẻ'' kèm câu lệnh SQL chỉ ra các dòng có vấn đề;
-truy vấn bằng SQL có biểu đồ và gợi ý tối ưu; và lập trình bằng sổ tay Python chạy trên Pyodide. Trợ lý dữ liệu trả lời
-bằng câu lệnh SQL đã thật sự chạy: mô hình chỉ nhận lược đồ của bảng, không bao giờ nhận giá trị, câu lệnh được kiểm
-tra chỉ đọc trước khi chạy, và mô hình có thể là mô hình mở chạy ngay trong trình duyệt. Máy chủ chỉ còn là một cầu nối
-nhỏ cho ba việc trình duyệt không tự làm được, mỗi việc đều có biện pháp an toàn riêng.
+Trên cùng một màn hình, người phân tích có thể nhập tệp hoặc dữ liệu từ web, kho lưu trữ đám mây và các cơ sở dữ liệu
+PostgreSQL, MySQL, MariaDB. Sau đó, người phân tích xem và làm sạch bảng, kiểm tra chất lượng dữ liệu bằng điểm ``sức
+khoẻ'' kèm câu lệnh SQL chỉ ra các dòng có vấn đề, truy vấn bằng SQL có biểu đồ và gợi ý tối ưu, và lập trình bằng sổ tay
+Python chạy trên Pyodide. Trợ lý dữ liệu trả lời bằng các câu lệnh SQL đã thật sự được chạy. Mô hình chỉ nhận lược đồ của
+bảng mà không nhận giá trị nào, câu lệnh được kiểm tra là chỉ đọc trước khi chạy, và mô hình có thể là một mô hình mở
+chạy ngay trong trình duyệt. Máy chủ chỉ còn là một cầu nối nhỏ cho ba việc mà trình duyệt không tự làm được, và mỗi việc
+đều có biện pháp an toàn riêng.
 
 Hệ thống được kiểm thử bằng 26 ca kiểm thử máy chủ, 36 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 9 ca kiểm thử
-động cơ dữ liệu và 23 kịch bản đầu-cuối trên giao diện máy tính và điện thoại. Trên bộ đánh giá 36 câu hỏi có đáp án,
-trợ lý trả lời đúng 97\% với mô hình mở Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy ngay trong trình
-duyệt trên GPU. Với bảng một triệu dòng xử lí hoàn toàn
-trong trình duyệt, tệp 55 MB được nhập trong khoảng 1,1 giây, mỗi trang 1.000 dòng trả về trong khoảng 10 ms và truy
-vấn gom nhóm trong 70 ms. Trên cùng máy, VDAgent sắp xếp, tìm kiếm và gom nhóm nhanh hơn pandas chạy trong trình duyệt
-3,4--13,6 lần và nhanh hơn pandas bản gốc 2,5--5 lần, nhưng chậm hơn DuckDB bản gốc 2,5--6 lần; hệ thống tốt hơn các
-công cụ tương tự ở bốn trong tám tình huống sử dụng được xét.
+động cơ dữ liệu và 23 kịch bản đầu-cuối trên giao diện máy tính và điện thoại, tất cả đều đạt. Trên bộ đánh giá 36 câu
+hỏi có đáp án, trợ lý trả lời đúng 97\% với mô hình mở Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy
+ngay trong trình duyệt trên GPU. Với bảng một triệu dòng được xử lí hoàn toàn trong trình duyệt, tệp 55 MB được nhập trong
+khoảng 1,1 giây, mỗi trang 1.000 dòng được trả về trong khoảng 10 ms và truy vấn gom nhóm mất 70 ms. Trên cùng một máy,
+VDAgent sắp xếp, tìm kiếm và gom nhóm nhanh hơn pandas chạy trong trình duyệt từ 3,4 đến 13,6 lần và nhanh hơn pandas bản
+gốc từ 2,5 đến 5 lần, nhưng chậm hơn DuckDB bản gốc từ 2,5 đến 6 lần. Hệ thống tốt hơn các công cụ tương tự ở bốn trong
+tám tình huống sử dụng được xét.
 
 \textit{\textbf{Từ khoá:} phân tích dữ liệu khám phá, DuckDB-WASM, WebAssembly, text-to-SQL, mô hình ngôn ngữ mở,
 chất lượng dữ liệu.}
@@ -92,7 +93,7 @@ before it runs, and the model can be an open model running inside the browser. T
 for the three things a browser cannot do on its own, each with its own safeguards.
 
 The system is covered by 26 server tests, 36 integration tests on real PostgreSQL, MySQL and MariaDB servers, 9
-data-engine tests and 23 end-to-end scenarios on desktop and mobile layouts. On an evaluation set of 36 questions with
+data-engine tests and 23 end-to-end scenarios on desktop and mobile layouts, all of which pass. On an evaluation set of 36 questions with
 gold answers, the assistant answers 97\% correctly with the open Qwen2.5-Coder 7B model and 78\% with its 1.5B version, also when
 the 1.5B model runs inside the browser on the GPU. On a one-million-row table processed
 entirely in the browser, a 55 MB file imports in about 1.1 seconds, a page of 1,000 rows returns in about 10 ms and a

@@ -1,27 +1,44 @@
 \chapter{Phân tích yêu cầu}
 
-Chương này xác định người dùng mục tiêu và các tác nhân, các ca sử dụng, rồi các yêu cầu chức năng và phi chức năng của
-VDAgent. Các yêu cầu được đánh mã (FR, NFR) để Chương~6 đối chiếu lại từng yêu cầu với kết quả kiểm thử.
+Chương này phân tích yêu cầu của VDAgent. Trước hết, chương xác định người dùng mục tiêu và các tác nhân tương tác với
+hệ thống. Tiếp theo, chương trình bày các ca sử dụng và đặc tả ba ca sử dụng quan trọng nhất. Cuối cùng, chương liệt kê
+các yêu cầu chức năng và phi chức năng. Mỗi yêu cầu được gán một mã (FR cho yêu cầu chức năng, NFR cho yêu cầu phi chức
+năng) để Chương~6 có thể đối chiếu từng yêu cầu với kết quả kiểm thử.
 
 \section{Người dùng mục tiêu và tác nhân}
 
-VDAgent hướng tới ba nhóm người dùng có chung nhu cầu ``khám phá một tập dữ liệu chưa quen'' nhưng khác nhau về kĩ năng:
-\textbf{nhà phân tích nghiệp vụ} thạo bảng tính, biết SQL cơ bản, và thường làm việc với dữ liệu nhạy cảm;
-\textbf{sinh viên và nhà nghiên cứu} dùng dữ liệu công khai, biết Python nhưng không muốn cài môi trường và thường không
-có khoá API trả phí; \textbf{kĩ sư dữ liệu} cần xem nhanh một bảng sản xuất bằng tài khoản chỉ đọc, hay kiểm tra một tệp
-Parquet trước khi đưa vào đường ống dữ liệu. Cả ba làm việc một mình trên dữ liệu của mình và cần kết quả nhanh để tiếp
-tục đặt câu hỏi.
+VDAgent hướng tới ba nhóm người dùng. Các nhóm này có chung nhu cầu khám phá một tập dữ liệu chưa quen, nhưng khác nhau
+về kĩ năng và hoàn cảnh sử dụng:
 
-Hệ thống có một tác nhân người là \textbf{người phân tích}, và năm tác nhân hệ thống: \textbf{mô hình ngôn ngữ} (WebLLM
-trong trình duyệt, Ollama trên máy, hoặc mô hình dịch vụ qua máy chủ cầu nối); \textbf{nguồn dữ liệu web} (web công
-khai, S3, Google Cloud Storage, HuggingFace, Google Sheets); \textbf{cơ sở dữ liệu nguồn} PostgreSQL, MySQL, MariaDB,
-truy cập bằng tài khoản chỉ đọc; \textbf{MotherDuck}, được trình duyệt gọi trực tiếp; và \textbf{CDN}, cung cấp Pyodide
-và trọng số mô hình mở ở lần dùng đầu.
+\begin{itemize}
+\item \textbf{Nhà phân tích nghiệp vụ}: thành thạo bảng tính, biết SQL ở mức cơ bản và thường làm việc với dữ liệu nhạy
+cảm của doanh nghiệp.
+\item \textbf{Sinh viên và nhà nghiên cứu}: thường dùng dữ liệu công khai, biết Python nhưng không muốn mất công cài đặt
+môi trường, và thường không có khoá API trả phí của các dịch vụ mô hình.
+\item \textbf{Kĩ sư dữ liệu}: cần xem nhanh một bảng trong cơ sở dữ liệu sản xuất bằng tài khoản chỉ đọc, hoặc kiểm tra một
+tệp Parquet trước khi đưa vào đường ống dữ liệu.
+\end{itemize}
+
+Điểm chung của ba nhóm là đều làm việc một mình trên dữ liệu của mình và cần có kết quả nhanh để tiếp tục đặt câu hỏi.
+
+Hệ thống có một tác nhân là con người, đó là \textbf{người phân tích}. Bên cạnh đó, hệ thống tương tác với năm tác nhân là
+các hệ thống bên ngoài:
+
+\begin{itemize}
+\item \textbf{Mô hình ngôn ngữ}: có thể là WebLLM chạy trong trình duyệt, Ollama chạy trên máy người dùng hoặc mô hình dịch
+vụ được gọi qua máy chủ cầu nối.
+\item \textbf{Nguồn dữ liệu web}: gồm các trang web công khai, S3, Google Cloud Storage, HuggingFace và Google Sheets.
+\item \textbf{Cơ sở dữ liệu nguồn}: gồm PostgreSQL, MySQL và MariaDB, được truy cập bằng tài khoản chỉ đọc.
+\item \textbf{MotherDuck}: dịch vụ DuckDB trên đám mây, được trình duyệt gọi trực tiếp.
+\item \textbf{CDN}: cung cấp Pyodide và trọng số của các mô hình mở ở lần sử dụng đầu tiên.
+\end{itemize}
 
 \section{Ca sử dụng}
 
-Hình~\ref{fig:usecase} trình bày biểu đồ ca sử dụng tổng quát, gồm mười hai ca thuộc năm nhóm: nhập dữ liệu, khám phá dữ
-liệu, truy vấn và lập trình, trợ lý, và tổ chức -- cấu hình.
+Hình~\ref{fig:usecase} trình bày biểu đồ ca sử dụng tổng quát của hệ thống. Biểu đồ gồm mười hai ca sử dụng, chia thành
+năm nhóm: nhập dữ liệu (UC01--UC03), khám phá dữ liệu (UC04, UC05), truy vấn và lập trình (UC06--UC08), trợ lý (UC09), và
+tổ chức, cấu hình (UC10--UC12). Ca sử dụng ``Xem gợi ý tối ưu'' mở rộng (extend) ca UC06, vì người dùng chỉ xem gợi ý khi
+cần. Ca UC09 bao gồm (include) ca UC06, vì mỗi câu trả lời của trợ lý đều phải chạy câu lệnh SQL.
 
 \begin{figure}[htbp]{Biểu đồ ca sử dụng tổng quát của VDAgent}
 \centering
@@ -37,9 +54,9 @@ liệu, truy vấn và lập trình, trợ lý, và tổ chức -- cấu hình.
     \draw[thick] (-0.35,0.12) -- (0.35,0.12);
     \draw[thick] (0,-0.35) -- (-0.28,-0.8);
     \draw[thick] (0,-0.35) -- (0.28,-0.8);
-    \node[actorlbl] at (0,-1.2) {Người\\phân tích};
+    \node[actorlbl] at (-0.25,-1.2) {Người\\phân tích};
   \end{scope}
-  \coordinate (A) at (0.2,-5.18);
+  \coordinate (A) at (0.25,-5.18);
 
   % The system: twelve use cases one centimetre apart, all the same width.
   \draw[rounded corners=6pt] (0.8,1.0) rectangle (11.45,-11.6);
@@ -63,7 +80,7 @@ liệu, truy vấn và lập trình, trợ lý, và tổ chức -- cấu hình.
 
   % Optimisation tips extend running SQL; the assistant includes running SQL.
   \node[uc, minimum width=3.6cm] (sch) at (9.3,-3.7) {Xem gợi ý tối ưu};
-  \draw[dashed, -{Stealth}] (sch.south west) -- node[sloped, above, font=\scriptsize] {«extend»} (u6.north east);
+  \draw[dashed, -{Stealth}] (sch.south west) -- node[sloped, below, font=\scriptsize] {«extend»} (u6.north east);
   \draw[dashed, -{Stealth}] (u9.east) -- (7.35,-8) -- (7.35,-5) -- (u6.east);
   \node[font=\scriptsize, rotate=90] at (7.62,-6.2) {«include»};
 
@@ -80,8 +97,9 @@ liệu, truy vấn và lập trình, trợ lý, và tổ chức -- cấu hình.
 \label{fig:usecase}
 \end{figure}
 
-Các bảng~\ref{tab:uc01}, \ref{tab:uc06} và~\ref{tab:uc09} đặc tả ba ca sử dụng quan trọng nhất: nhập tệp, chạy truy vấn
-SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08) được trình bày trong phần thiết kế ở Chương~4.
+Các bảng~\ref{tab:uc01}, \ref{tab:uc06} và~\ref{tab:uc09} đặc tả ba ca sử dụng quan trọng nhất là nhập tệp, chạy truy
+vấn SQL và hỏi trợ lý. Luồng xử lí của Inspector (UC05) và của sổ tay (UC08) được trình bày trong phần thiết kế ở
+Chương~4.
 
 \begin{table}[htbp]{Đặc tả ca sử dụng UC01 -- Nhập tệp và thư mục}
 \centering
@@ -89,16 +107,16 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 \begin{tabular}{|L{3.0cm}|L{11.9cm}|}
 \hline
 \textbf{Tác nhân} & Người phân tích \\ \hline
-\textbf{Tiền điều kiện} & Tệp CSV, TSV, JSON, NDJSON, Parquet, XLSX hoặc dạng nén \code{.gz}; dữ liệu vừa với bộ nhớ trình duyệt. \\ \hline
+\textbf{Tiền điều kiện} & Người dùng có tệp CSV, TSV, JSON, NDJSON, Parquet, XLSX hoặc tệp nén \code{.gz}. Dữ liệu vừa với bộ nhớ của trình duyệt. \\ \hline
 \textbf{Luồng chính} &
 1. Người dùng chọn tệp bằng nút ``Import files'', kéo thả vào cửa sổ, hoặc chọn ``Import a folder''. \newline
-2. Trình duyệt đăng kí tệp với DuckDB-WASM mà không đọc trước toàn bộ tệp; không có gì được tải lên máy chủ. \newline
+2. Trình duyệt đăng kí tệp với DuckDB-WASM mà không đọc trước toàn bộ tệp. Không có dữ liệu nào được tải lên máy chủ. \newline
 3. Hệ thống đặt tên bảng an toàn từ tên tệp (bỏ dấu tiếng Việt, thay kí tự đặc biệt, tránh trùng). \newline
-4. DuckDB đọc tệp, tự nhận diện cấu trúc và kiểu, tạo bảng; với Excel, mỗi trang tính thành một bảng. \newline
+4. DuckDB đọc tệp, tự nhận diện cấu trúc và kiểu dữ liệu rồi tạo bảng. Với tệp Excel, mỗi trang tính được tạo thành một bảng. \newline
 5. Hệ thống ghi siêu dữ liệu, làm mới cây thư mục và mở bảng vừa nhập trong khung Preview. \\ \hline
 \textbf{Luồng thay thế} &
-2a. Tệp rỗng hoặc sai định dạng: báo lỗi, không tạo bảng. \newline
-4a. Đọc thất bại: thử lần lượt đọc toàn bộ tệp để nhận diện, đọc mọi cột dạng văn bản, đọc với mã hoá Latin-1; nếu vẫn lỗi, báo lí do của lần đọc đầu tiên. \\ \hline
+2a. Nếu tệp rỗng hoặc sai định dạng, hệ thống báo lỗi và không tạo bảng. \newline
+4a. Nếu đọc thất bại, hệ thống lần lượt thử đọc toàn bộ tệp để nhận diện kiểu, đọc mọi cột dưới dạng văn bản và đọc với bảng mã Latin-1. Nếu vẫn lỗi, hệ thống báo lí do của lần đọc đầu tiên. \\ \hline
 \textbf{Hậu điều kiện} & Bảng mới nằm trong DuckDB của trình duyệt, lưu bền trong OPFS và hiện trên cây thư mục. \\ \hline
 \end{tabular}
 \label{tab:uc01}
@@ -113,15 +131,15 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 \textbf{Tiền điều kiện} & Ứng dụng đã mở. \\ \hline
 \textbf{Luồng chính} &
 1. Người dùng soạn SQL, có gợi ý tên bảng, cột và tô màu cú pháp. \newline
-2. Người dùng bấm ``Execute'' hoặc Ctrl+Enter; nếu có vùng chọn thì chỉ phần được chọn được chạy. \newline
-3. Hệ thống tách kịch bản thành câu lệnh, chạy lần lượt trên DuckDB-WASM, phân trang kết quả câu lệnh cuối. \newline
-4. Hệ thống hiển thị kết quả dạng bảng hoặc biểu đồ, thời gian chạy, số dòng, và ghi vào lịch sử. \newline
+2. Người dùng bấm ``Execute'' hoặc nhấn Ctrl+Enter. Nếu có vùng chọn, chỉ phần được chọn được chạy. \newline
+3. Hệ thống tách đoạn SQL thành các câu lệnh, chạy lần lượt trên DuckDB-WASM và phân trang kết quả của câu lệnh cuối. \newline
+4. Hệ thống hiển thị kết quả dạng bảng hoặc biểu đồ cùng thời gian chạy và số dòng, đồng thời ghi câu lệnh vào lịch sử. \newline
 5. Nếu câu lệnh tạo, xoá hoặc sửa bảng, cây thư mục được làm mới. \\ \hline
 \textbf{Luồng thay thế} &
-1a. Người dùng mở ``Tips'': hệ thống gợi ý cách làm nhẹ truy vấn; gợi ý thêm \code{LIMIT} áp dụng được bằng một nút. \newline
-2a. Người dùng chọn chạy trên một kết nối PostgreSQL, MySQL hoặc MariaDB: câu lệnh chạy trong phiên chỉ đọc trên nguồn, trả về tối đa 1.000 dòng. \newline
-3a. Lỗi cú pháp hoặc thực thi: hiển thị thông báo lỗi, kèm nút nhờ trợ lý sửa câu lệnh. \\ \hline
-\textbf{Hậu điều kiện} & Kết quả hiển thị; lịch sử truy vấn được cập nhật. \\ \hline
+1a. Khi người dùng mở ``Tips'', hệ thống đưa ra các gợi ý để truy vấn chạy nhẹ hơn. Gợi ý thêm \code{LIMIT} có thể áp dụng bằng một nút bấm. \newline
+2a. Nếu người dùng chọn chạy trên một kết nối PostgreSQL, MySQL hoặc MariaDB, câu lệnh được chạy trong phiên chỉ đọc trên cơ sở dữ liệu nguồn và trả về tối đa 1.000 dòng. \newline
+3a. Nếu có lỗi cú pháp hoặc lỗi thực thi, hệ thống hiển thị thông báo lỗi kèm nút nhờ trợ lý sửa câu lệnh. \\ \hline
+\textbf{Hậu điều kiện} & Kết quả được hiển thị và lịch sử truy vấn được cập nhật. \\ \hline
 \end{tabular}
 \label{tab:uc06}
 \end{table}
@@ -132,26 +150,27 @@ SQL và hỏi trợ lý. Luồng của Inspector (UC05) và của sổ tay (UC08
 \begin{tabular}{|L{3.0cm}|L{11.9cm}|}
 \hline
 \textbf{Tác nhân} & Người phân tích, mô hình ngôn ngữ \\ \hline
-\textbf{Tiền điều kiện} & Có ít nhất một bảng; mô hình trong trình duyệt cần WebGPU, Ollama cần đang chạy, mô hình dịch vụ cần khoá API. \\ \hline
+\textbf{Tiền điều kiện} & Có ít nhất một bảng. Mô hình trong trình duyệt cần trình duyệt hỗ trợ WebGPU, Ollama cần đang chạy và mô hình dịch vụ cần khoá API. \\ \hline
 \textbf{Luồng chính} &
-1. Người dùng gõ câu hỏi hoặc chọn gợi ý; bảng đang chọn là ngữ cảnh mặc định, có thể thêm bảng khác. \newline
-2. Hệ thống dựng lời nhắc gồm lược đồ các bảng (tên, kiểu cột, số dòng) và các lượt hội thoại gần nhất; không kèm dữ liệu. \newline
-3. Mô hình trả lời dần; mỗi câu lệnh SQL nằm trong một khối riêng (tối đa 3). \newline
-4. Hệ thống chạy từng câu lệnh ở chế độ chỉ đọc trên DuckDB-WASM; câu lệnh lỗi được gửi lại mô hình sửa một lần, chỉ kèm thông báo lỗi. \newline
+1. Người dùng gõ câu hỏi hoặc chọn một câu hỏi gợi ý. Bảng đang chọn là ngữ cảnh mặc định, người dùng có thể thêm bảng khác. \newline
+2. Hệ thống dựng lời nhắc gồm lược đồ của các bảng (tên, kiểu cột, số dòng) và các lượt hội thoại gần nhất, không kèm dữ liệu. \newline
+3. Mô hình trả lời dần, mỗi câu lệnh SQL nằm trong một khối riêng (tối đa 3 khối). \newline
+4. Hệ thống chạy từng câu lệnh ở chế độ chỉ đọc trên DuckDB-WASM. Câu lệnh lỗi được gửi lại cho mô hình sửa một lần, chỉ kèm thông báo lỗi. \newline
 5. Giao diện hiển thị câu trả lời, kết quả từng câu lệnh và nút mở trong trình soạn SQL. \\ \hline
 \textbf{Luồng thay thế} &
-1a. Câu hỏi không liên quan tới dữ liệu hay VDAgent: trợ lý từ chối bằng một câu và gợi ý một câu hỏi về bảng. \newline
-2a. Mô hình trong trình duyệt chưa có trong bộ nhớ đệm: hỏi người dùng trước, nêu dung lượng; nếu đồng ý thì tải và lưu đệm trọng số, có thanh tiến độ. \newline
-3a. Không có WebGPU, Ollama không chạy, hoặc thiếu khoá: báo lỗi, chỉ tới phần cấu hình AI. \newline
-4a. Câu lệnh không phải chỉ đọc: bị chặn, không được gửi đi sửa. \\ \hline
-\textbf{Hậu điều kiện} & Hội thoại được lưu trong trình duyệt; truy vấn của trợ lý có trong lịch sử với nguồn ``assistant''. \\ \hline
+1a. Nếu câu hỏi không liên quan tới dữ liệu hay VDAgent, trợ lý từ chối bằng một câu và gợi ý một câu hỏi về bảng. \newline
+2a. Nếu mô hình trong trình duyệt chưa có trong bộ nhớ đệm, hệ thống hỏi người dùng trước và nêu dung lượng cần tải. Nếu người dùng đồng ý, hệ thống tải trọng số, hiển thị thanh tiến độ và lưu đệm để dùng lại. \newline
+3a. Nếu trình duyệt không có WebGPU, Ollama không chạy hoặc thiếu khoá API, hệ thống báo lỗi và chỉ tới phần cấu hình AI. \newline
+4a. Nếu câu lệnh không phải câu lệnh chỉ đọc, câu lệnh bị chặn và không được gửi đi sửa. \\ \hline
+\textbf{Hậu điều kiện} & Hội thoại được lưu trong trình duyệt. Các truy vấn của trợ lý được ghi vào lịch sử với nguồn ``assistant''. \\ \hline
 \end{tabular}
 \label{tab:uc09}
 \end{table}
 
 \section{Yêu cầu chức năng}
 
-Bảng~\ref{tab:fr} tổng hợp mười chín yêu cầu chức năng, gắn với các ca sử dụng ở trên.
+Từ các ca sử dụng ở trên, đồ án xác định mười chín yêu cầu chức năng, được tổng hợp trong Bảng~\ref{tab:fr}. Cột cuối của
+bảng cho biết ca sử dụng tương ứng với mỗi yêu cầu.
 
 \begin{table}[htbp]{Danh sách yêu cầu chức năng}
 \centering
@@ -159,34 +178,34 @@ Bảng~\ref{tab:fr} tổng hợp mười chín yêu cầu chức năng, gắn v�
 \begin{tabular}{|C{1.2cm}|L{11.6cm}|C{1.6cm}|}
 \hline
 \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Ca sử dụng} \\ \hline
-FR01 & Nhập tệp CSV, TSV, JSON, NDJSON, Parquet, XLSX, dạng nén gzip; nhập cả thư mục & UC01 \\ \hline
-FR02 & Nhập từ địa chỉ web, S3, GCS, HuggingFace, Google Sheets, MotherDuck & UC02 \\ \hline
-FR03 & Nhập bảng hoặc kết quả truy vấn từ PostgreSQL, MySQL, MariaDB (bảng lớn hơn giới hạn dòng được lấy mẫu ngẫu nhiên); truy vấn trực tiếp ở chế độ chỉ đọc & UC03, UC06 \\ \hline
+FR01 & Nhập tệp CSV, TSV, JSON, NDJSON, Parquet, XLSX, tệp nén gzip và nhập cả thư mục & UC01 \\ \hline
+FR02 & Nhập dữ liệu từ địa chỉ web, S3, GCS, HuggingFace, Google Sheets, MotherDuck & UC02 \\ \hline
+FR03 & Nhập bảng hoặc kết quả truy vấn từ PostgreSQL, MySQL, MariaDB (bảng lớn hơn giới hạn dòng được lấy mẫu ngẫu nhiên) và truy vấn trực tiếp ở chế độ chỉ đọc & UC03, UC06 \\ \hline
 FR04 & Nhập bộ dữ liệu mẫu đi kèm & UC01 \\ \hline
-FR05 & Xem trước theo trang, sắp xếp, tìm kiếm trên mọi cột; xem hai bảng cạnh nhau & UC04 \\ \hline
-FR06 & Thống kê đầu cột khi người dùng bật: phân bố nhỏ, số giá trị phân biệt, trung bình & UC04 \\ \hline
-FR07 & Xem chi tiết dòng; làm sạch theo cột: đổi tên, chuyển kiểu, cắt khoảng trắng, điền giá trị thiếu, xoá cột & UC04 \\ \hline
-FR08 & Điểm sức khoẻ và danh sách vấn đề kèm SQL xem các dòng liên quan & UC05 \\ \hline
-FR09 & Chạy kịch bản nhiều câu lệnh, phân trang kết quả; gợi ý tối ưu truy vấn & UC06 \\ \hline
-FR10 & Biểu đồ cột, đường, miền, tròn, phân tán; lưu ảnh PNG; tải kết quả CSV & UC06 \\ \hline
-FR11 & Lịch sử truy vấn, lưu truy vấn, lưu kết quả \code{SELECT} thành bảng & UC06, UC07 \\ \hline
-FR12 & Sổ tay Python trong trình duyệt đọc, ghi được bảng; mẫu mã; lịch sử chạy; nhập, xuất \code{.ipynb} & UC08 \\ \hline
-FR13 & Trợ lý trả lời dần bằng SQL đã chạy, chỉ về dữ liệu và cách dùng hệ thống; chọn bảng ngữ cảnh; chọn mô hình & UC09 \\ \hline
+FR05 & Xem dữ liệu theo trang, sắp xếp, tìm kiếm trên mọi cột và xem hai bảng cạnh nhau & UC04 \\ \hline
+FR06 & Hiển thị thống kê ở đầu cột khi người dùng bật, gồm biểu đồ phân bố nhỏ, số giá trị phân biệt và giá trị trung bình & UC04 \\ \hline
+FR07 & Xem chi tiết một dòng và làm sạch dữ liệu theo cột, gồm đổi tên, chuyển kiểu, cắt khoảng trắng, điền giá trị thiếu và xoá cột & UC04 \\ \hline
+FR08 & Tính điểm sức khoẻ và liệt kê các vấn đề, mỗi vấn đề kèm câu lệnh SQL xem các dòng liên quan & UC05 \\ \hline
+FR09 & Chạy đoạn SQL nhiều câu lệnh, phân trang kết quả và gợi ý tối ưu truy vấn & UC06 \\ \hline
+FR10 & Vẽ biểu đồ cột, đường, miền, tròn, phân tán, lưu biểu đồ thành ảnh PNG và tải kết quả dạng CSV & UC06 \\ \hline
+FR11 & Ghi lịch sử truy vấn, lưu truy vấn và lưu kết quả \code{SELECT} thành bảng & UC06, UC07 \\ \hline
+FR12 & Sổ tay Python chạy trong trình duyệt, đọc và ghi được bảng, có mẫu mã, lịch sử chạy, nhập và xuất tệp \code{.ipynb} & UC08 \\ \hline
+FR13 & Trợ lý trả lời dần bằng SQL đã chạy, chỉ về dữ liệu và cách dùng hệ thống, cho phép chọn bảng ngữ cảnh và chọn mô hình & UC09 \\ \hline
 FR14 & Dùng được WebLLM, Ollama hoặc mô hình dịch vụ qua máy chủ & UC09 \\ \hline
-FR15 & Tạo, đổi tên, xoá thư mục; kéo thả mục giữa các thư mục & UC10 \\ \hline
-FR16 & Đổi tên, xoá bảng; tải bảng dạng CSV, Parquet, JSON, Excel & UC10 \\ \hline
-FR17 & Lưu, kiểm tra, xoá kết nối PostgreSQL, MySQL, MariaDB; chỉ lưu mật khẩu khi đã mã hoá & UC11 \\ \hline
-FR18 & Cấu hình mô hình AI; ngôn ngữ giao diện Anh hoặc Việt (mặc định tiếng Anh); nền tối, sáng hoặc theo hệ thống; màu nhấn; địa chỉ máy chủ & UC12 \\ \hline
-FR19 & Phần giới thiệu ở lần mở đầu tiên & UC12 \\ \hline
+FR15 & Tạo, đổi tên, xoá thư mục và kéo thả mục giữa các thư mục & UC10 \\ \hline
+FR16 & Đổi tên, xoá bảng và tải bảng về dạng CSV, Parquet, JSON, Excel & UC10 \\ \hline
+FR17 & Lưu, kiểm tra, xoá kết nối PostgreSQL, MySQL, MariaDB, trong đó mật khẩu chỉ được lưu khi đã mã hoá & UC11 \\ \hline
+FR18 & Cấu hình mô hình AI, ngôn ngữ giao diện Anh hoặc Việt (mặc định tiếng Anh), nền tối, sáng hoặc theo hệ thống, màu nhấn và địa chỉ máy chủ & UC12 \\ \hline
+FR19 & Hiển thị phần giới thiệu ở lần mở đầu tiên & UC12 \\ \hline
 \end{tabular}
 \label{tab:fr}
 \end{table}
 
 \section{Yêu cầu phi chức năng}
 
-Bảng~\ref{tab:nfr} liệt kê mười bảy yêu cầu phi chức năng: hiệu năng (NFR01--NFR05), an toàn và riêng tư
-(NFR06--NFR10), khả dụng (NFR11--NFR14), bảo trì (NFR15) và triển khai (NFR16, NFR17). Các mục tiêu hiệu năng được đặt
-cho một bảng một triệu dòng, xử lí trong trình duyệt trên một máy tính xách tay thông thường.
+Bảng~\ref{tab:nfr} liệt kê mười bảy yêu cầu phi chức năng, chia thành năm nhóm: hiệu năng (NFR01--NFR05), an toàn và
+riêng tư (NFR06--NFR10), khả dụng (NFR11--NFR14), bảo trì (NFR15) và triển khai (NFR16, NFR17). Các mục tiêu hiệu năng được
+đặt cho một bảng một triệu dòng, được xử lí trong trình duyệt trên một máy tính xách tay thông thường.
 
 \begin{table}[htbp]{Danh sách yêu cầu phi chức năng}
 \centering
@@ -195,21 +214,21 @@ cho một bảng một triệu dòng, xử lí trong trình duyệt trên một 
 \hline
 \textbf{Mã} & \textbf{Yêu cầu} \\ \hline
 NFR01 & Nhập tệp CSV khoảng 50 MB dưới 5 giây \\ \hline
-NFR02 & Trả một trang 1.000 dòng (kể cả có sắp xếp) dưới 200 ms; tìm kiếm trên mọi cột dưới 1 giây \\ \hline
+NFR02 & Trả về một trang 1.000 dòng (kể cả khi có sắp xếp) dưới 200 ms và tìm kiếm trên mọi cột dưới 1 giây \\ \hline
 NFR03 & Truy vấn gom nhóm dưới 1 giây \\ \hline
-NFR04 & Thống kê đầu cột dưới 1 giây; Inspector dưới 10 giây \\ \hline
-NFR05 & Giao diện không bị đơ khi tính toán: DuckDB, Python và mô hình chạy trong Web Worker \\ \hline
-NFR06 & Dữ liệu người dùng ở lại trong trình duyệt; máy chủ không có điểm cuối nhận bảng hay tệp \\ \hline
+NFR04 & Tính thống kê đầu cột dưới 1 giây và chạy Inspector dưới 10 giây \\ \hline
+NFR05 & Giao diện không bị đơ khi tính toán, nhờ DuckDB, Python và mô hình đều chạy trong Web Worker \\ \hline
+NFR06 & Dữ liệu của người dùng ở lại trong trình duyệt, máy chủ không có điểm cuối nào nhận bảng hay tệp \\ \hline
 NFR07 & Tải từ xa chỉ từ địa chỉ IP công cộng, kiểm tra ở mọi bước chuyển hướng, giới hạn 300 MB và 60 giây \\ \hline
-NFR08 & Nguồn PostgreSQL, MySQL, MariaDB dùng tài khoản chỉ đọc; mật khẩu chỉ lưu khi đã mã hoá và không bao giờ trả về trình duyệt \\ \hline
-NFR09 & Trợ lý chỉ chạy câu lệnh đọc, mỗi câu lệnh dừng sau 30 giây hoặc khi người dùng bấm dừng; mô hình chỉ nhận lược đồ; vòng sửa lỗi chỉ gửi câu lệnh và lỗi \\ \hline
-NFR10 & Khoá API nằm trên máy chủ hoặc trong trình duyệt của chính người dùng; điểm cuối mô hình tuỳ ý bị tắt mặc định \\ \hline
-NFR11 & Mọi chức năng trên một màn hình; chuyển khung nhìn không mất nội dung \\ \hline
+NFR08 & Nguồn PostgreSQL, MySQL, MariaDB chỉ được truy cập bằng tài khoản chỉ đọc. Mật khẩu chỉ được lưu khi đã mã hoá và không bao giờ được trả về trình duyệt \\ \hline
+NFR09 & Trợ lý chỉ chạy câu lệnh đọc, mỗi câu lệnh dừng sau 30 giây hoặc khi người dùng bấm dừng. Mô hình chỉ nhận lược đồ, vòng sửa lỗi chỉ gửi câu lệnh và thông báo lỗi \\ \hline
+NFR10 & Khoá API chỉ nằm trên máy chủ hoặc trong trình duyệt của chính người dùng. Điểm cuối mô hình tuỳ ý bị tắt theo mặc định \\ \hline
+NFR11 & Mọi chức năng nằm trên một màn hình, chuyển khung nhìn không làm mất nội dung đang soạn \\ \hline
 NFR12 & Dùng được trên điện thoại rộng 390 điểm ảnh, không tràn ngang \\ \hline
-NFR13 & Phím tắt: Ctrl+K mở trợ lý, Ctrl+F tìm trong bảng, Ctrl+Enter chạy SQL \\ \hline
-NFR14 & Song ngữ Anh -- Việt, mặc định tiếng Anh; các thành phần có nhãn truy cập cho công cụ hỗ trợ \\ \hline
-NFR15 & Mã theo mô-đun, có kiểm thử tự động; mã Python qua kiểm tra tĩnh Ruff \\ \hline
-NFR16 & Giao diện là tệp tĩnh, chạy được khi không có máy chủ cầu nối; máy chủ chạy với SQLite cục bộ hoặc PostgreSQL, đóng gói được bằng Docker \\ \hline
+NFR13 & Có phím tắt Ctrl+K để mở trợ lý, Ctrl+F để tìm trong bảng và Ctrl+Enter để chạy SQL \\ \hline
+NFR14 & Giao diện song ngữ Anh -- Việt, mặc định tiếng Anh. Các thành phần có nhãn truy cập cho công cụ hỗ trợ người khuyết tật \\ \hline
+NFR15 & Mã nguồn chia theo mô-đun, có kiểm thử tự động, mã Python đạt kiểm tra tĩnh bằng Ruff \\ \hline
+NFR16 & Giao diện là tệp tĩnh, chạy được khi không có máy chủ cầu nối. Máy chủ chạy được với SQLite cục bộ hoặc PostgreSQL và đóng gói được bằng Docker \\ \hline
 NFR17 & Trợ lý hoạt động với WebLLM, Ollama và mọi mô hình tương thích OpenAI \\ \hline
 \end{tabular}
 \label{tab:nfr}
@@ -217,7 +236,7 @@ NFR17 & Trợ lý hoạt động với WebLLM, Ollama và mọi mô hình tươn
 
 \section{Kết chương}
 
-Chương này xác định ba nhóm người dùng, mười hai ca sử dụng, mười chín yêu cầu chức năng và mười bảy yêu cầu phi chức
-năng. Hai nhóm yêu cầu ảnh hưởng nhiều nhất tới thiết kế là hiệu năng tương tác ngay trong trình duyệt (NFR01--NFR05) và
-tính riêng tư khi dữ liệu không rời máy còn máy chủ chỉ làm cầu nối (NFR06--NFR10). Chương tiếp theo trình bày thiết kế
-đáp ứng các yêu cầu này.
+Chương này đã xác định ba nhóm người dùng, mười hai ca sử dụng, mười chín yêu cầu chức năng và mười bảy yêu cầu phi chức
+năng của VDAgent. Trong đó, hai nhóm yêu cầu ảnh hưởng nhiều nhất tới thiết kế là hiệu năng tương tác ngay trong trình
+duyệt (NFR01--NFR05) và tính riêng tư, khi dữ liệu không rời khỏi máy và máy chủ chỉ đóng vai trò cầu nối (NFR06--NFR10).
+Chương tiếp theo trình bày thiết kế của hệ thống để đáp ứng các yêu cầu này.
