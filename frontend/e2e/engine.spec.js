@@ -66,6 +66,93 @@ test("a CSV becomes a typed table that pages, sorts and searches", async ({ page
   expect(result.typed).toEqual([1.5, "2024-01-02"]);
 });
 
+test("search skips only the columns whose text cannot hold the term, so it finds the same rows", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const engine = await import("/src/engine/duckdb.js");
+    const workspace = await import("/src/engine/workspace.js");
+    // Every type the search leaves out for some terms, with the values whose text is unusual.
+    await engine.exec(`CREATE OR REPLACE TABLE search_types AS SELECT * FROM (VALUES
+      (1::BIGINT, -2.5::DECIMAL(6,2), 'inf'::DOUBLE, DATE '2024-03-05', TIMESTAMPTZ '2024-03-05 10:00:00+00', TIME '10:20:30', true, '1b4e28ba-2fa1-11d2-883f-0016d3cca427'::UUID, 'Promo code', INTERVAL 3 DAY),
+      (-7, 0.10, 'nan'::DOUBLE, DATE '0044-03-15 (BC)', 'infinity'::TIMESTAMPTZ, TIME '23:59:59.5', false, NULL, 'plain', INTERVAL 2 HOUR),
+      (12345, 99.99, 1e20, 'infinity'::DATE, TIMESTAMPTZ '1999-12-31 23:00:00+00', NULL, NULL, '00000000-0000-0000-0000-000000000000'::UUID, NULL, NULL),
+      (NULL, NULL, -1.5e-7, NULL, NULL, TIME '00:00:00', true, NULL, 'Sale 50% off', INTERVAL 1 MONTH)
+    ) t(i, d, f, dt, ts, tm, b, u, s, iv)`);
+    const dataset = (await workspace.syncDatasets()).find((item) => item.table_name === "search_types");
+    const columns = await workspace.tableColumns("search_types");
+    const terms = ["promo", "1", "-", "2024", "inf", "nan", "bc", "(", "true", "fal", "e+", "e-", "10:2", "day", "hour", "mon",
+      "_", "%", "a", "1b4e", "x", ".5", "+00", "infinity", "0.1", "50%", "2_5", "00:00", "sale"];
+    // Infinite dates and timestamps reach the grid as DuckDB writes them.
+    const shown = await workspace.rows(dataset.id, { limit: 10 });
+    const infinite = shown.rows.flatMap((row) => [row[3], row[4]]).filter((value) => /infinity/.test(String(value)));
+    if (infinite.length !== 2) throw new Error(`infinite values shown as ${JSON.stringify(shown.rows.map((row) => [row[3], row[4]]))}`);
+    return Promise.all(
+      terms.map(async (term) => {
+        const everyColumn = columns.map((column) => `CAST("${column.name}" AS VARCHAR) ILIKE '%${term}%'`).join(" OR ");
+        const expected = Number((await engine.query(`SELECT count(*) FROM search_types WHERE ${everyColumn}`)).rows[0][0]);
+        const found = (await workspace.rows(dataset.id, { search: term, limit: 10 })).total_rows;
+        return { term, expected, found };
+      }),
+    );
+  });
+  for (const row of result) expect(row, row.term).toEqual({ term: row.term, expected: row.expected, found: row.expected });
+  expect(result.filter((row) => row.expected > 0).length).toBeGreaterThan(20);
+});
+
+test("header statistics and the Inspector give the same numbers with fewer scans as with a scan per check", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const engine = await import("/src/engine/duckdb.js");
+    const workspace = await import("/src/engine/workspace.js");
+    const stats = await import("/src/engine/stats.js");
+    // Repeated words with padding, empty strings and gaps; numbers and dates kept as text; a
+    // number column with inf and NaN; a constant column; an empty one.
+    await engine.exec(`CREATE OR REPLACE TABLE stats_probe AS
+      SELECT range AS id,
+             ['North', ' South', 'East', '', NULL, 'West'][range % 6 + 1] AS region,
+             CASE WHEN range % 50 = 0 THEN 'n/a' ELSE CAST(range % 97 AS VARCHAR) END AS amount_text,
+             CASE WHEN range % 40 = 0 THEN NULL ELSE strftime(DATE '2024-01-01' + CAST(range % 300 AS INTEGER), '%Y-%m-%d') END AS day_text,
+             CASE WHEN range = 7 THEN 'inf'::DOUBLE WHEN range = 8 THEN 'nan'::DOUBLE WHEN range % 9 = 0 THEN NULL ELSE (range % 1000) * 1.25 END AS price,
+             DATE '2023-06-01' + CAST(range % 500 AS INTEGER) AS day,
+             range % 3 = 0 AS flag,
+             42 AS constant,
+             CAST(NULL AS INTEGER) AS empty,
+             md5(CAST(range AS VARCHAR)) AS unique_text
+      FROM range(6000)`);
+    const dataset = (await workspace.syncDatasets()).find((item) => item.table_name === "stats_probe");
+    const columns = await workspace.tableColumns("stats_probe");
+    // Histogram ranges read with the counts, against a query of their own as before.
+    const together = await stats.headerStats("stats_probe", columns);
+    const each = await stats.headerStats("stats_probe", columns, { foldRanges: false });
+    // The Inspector's text checks, row by row as before, against what it reports now.
+    const report = await workspace.inspectDataset(dataset.id);
+    const textChecks = [];
+    for (const name of ["region", "amount_text", "day_text", "unique_text"]) {
+      const text = `CAST("${name}" AS VARCHAR)`;
+      const [avgLen, minLen, maxLen, empty, low, high] = (
+        await engine.query(`SELECT avg(length(${text})), min(length(${text})), max(length(${text})),
+                                   count(*) FILTER (WHERE ${text} = ''), min(${text}), max(${text}) FROM stats_probe`)
+      ).rows[0];
+      const detail = report.columns.find((column) => column.name === name);
+      textChecks.push({
+        name,
+        expected: [Number(avgLen), Number(minLen), Number(maxLen), Number(empty), low, high],
+        found: [detail.avg_length, detail.min_length, detail.max_length, detail.empty_strings, detail.min, detail.max],
+      });
+    }
+    return { together, each, textChecks, problems: report.problems.map((problem) => `${problem.id} ${problem.count}`).sort() };
+  });
+  expect(result.together).toEqual(result.each);
+  expect(result.together.find((column) => column.name === "price").histogram.length).toBe(12);
+  expect(result.together.find((column) => column.name === "constant").histogram).toHaveLength(1);
+  for (const check of result.textChecks) {
+    // The Inspector shows the mean length to two decimals.
+    expect(Math.abs(check.found[0] - check.expected[0]), check.name).toBeLessThanOrEqual(0.005 + 1e-9);
+    expect(check.found.slice(1), check.name).toEqual(check.expected.slice(1));
+  }
+  expect(result.problems).toEqual(
+    expect.arrayContaining(["nulls:region 1000", "type:amount_text:numeric 120", "type:day_text:date 0", "constant:constant 6000"]),
+  );
+});
+
 test("scripts run statement by statement, errors are clean, and a SELECT saves as a table", async ({ page }) => {
   const result = await page.evaluate(async () => {
     const w = await import("/src/engine/workspace.js");

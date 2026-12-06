@@ -298,6 +298,28 @@ async function deleteDatasetNow(datasetId) {
 
 /* ---- browsing ------------------------------------------------------------------------ */
 
+/* The characters (lower case) the text form of a value of `type` can hold, or null when it can
+ * hold any. DuckDB writes numbers, dates and times with these alone, counting "inf", "nan",
+ * "infinity" and " (BC)". Casting a column to text for the search costs more than the match
+ * itself, so a column whose text cannot contain the term is left out: same rows, less work. */
+const INTEGER_TYPE = /^U?(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)$/;
+function textAlphabet(type) {
+  const name = String(type).toUpperCase();
+  if (INTEGER_TYPE.test(name)) return "0123456789-";
+  if (name.startsWith("DECIMAL")) return "0123456789-.";
+  if (name === "FLOAT" || name === "DOUBLE" || name === "REAL") return "0123456789-.e+infa";
+  if (name === "DATE" || name.startsWith("TIMESTAMP") || name.startsWith("TIME")) return "0123456789-:. +()bcinfty";
+  if (name === "BOOLEAN") return "truefals";
+  if (name === "UUID") return "0123456789abcdef-";
+  return null;
+}
+
+/* Whether `CAST(column AS VARCHAR) ILIKE '%term%'` can be true; % and _ match anything. */
+export function canContain(type, term) {
+  const alphabet = textAlphabet(type);
+  return !alphabet || [...term.toLowerCase()].every((char) => char === "%" || char === "_" || alphabet.includes(char));
+}
+
 export async function rows(datasetId, { offset = 0, limit = 1000, sort, direction, search }) {
   const dataset = await getDataset(datasetId);
   const columns = await tableColumns(dataset.table_name);
@@ -307,10 +329,8 @@ export async function rows(datasetId, { offset = 0, limit = 1000, sort, directio
   const term = search?.trim();
   if (term) {
     const pattern = literal(`%${term}%`);
-    where = ` WHERE ${columns
-      .slice(0, MAX_SEARCH_COLUMNS)
-      .map((column) => `CAST(${quote(column.name)} AS VARCHAR) ILIKE ${pattern}`)
-      .join(" OR ")}`;
+    const searched = columns.filter((column) => canContain(column.type, term)).slice(0, MAX_SEARCH_COLUMNS);
+    where = searched.length ? ` WHERE ${searched.map((column) => `CAST(${quote(column.name)} AS VARCHAR) ILIKE ${pattern}`).join(" OR ")}` : " WHERE false";
   }
   const order = sort && names.has(sort) ? ` ORDER BY ${quote(sort)} ${direction === "desc" ? "DESC" : "ASC"} NULLS LAST` : "";
   const table = quote(dataset.table_name);

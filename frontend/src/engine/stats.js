@@ -23,7 +23,8 @@ async function one(sql) {
   return rows[0] || [];
 }
 
-export async function headerStats(table, columns) {
+/* `foldRanges: false` gives each histogram its own range query, as before; the tests compare. */
+export async function headerStats(table, columns, { foldRanges = true } = {}) {
   const qtable = quote(table);
   const total = num(await scalar(`SELECT count(*) FROM ${qtable}`));
   const approximate = total > APPROXIMATE_ABOVE_ROWS;
@@ -32,12 +33,30 @@ export async function headerStats(table, columns) {
     const ident = quote(column.name);
     const distinct = approximate ? `approx_count_distinct(${ident})` : `count(DISTINCT ${ident})`;
     const mean = column.kind === "numeric" ? `avg(CAST(${ident} AS DOUBLE))` : "NULL";
-    let row;
-    try {
-      row = await one(`SELECT ${distinct}, count(${ident}), ${mean} FROM ${qtable}`);
-    } catch {
-      results.push({ name: column.name, type: column.type, kind: column.kind, unique_count: 0, null_count: 0, mean: null, histogram: [], top_values: [] });
-      continue;
+    const binned = column.kind === "numeric" || column.kind === "date";
+    let row = null;
+    let range = null;
+    if (binned && foldRanges) {
+      // The histogram's range comes with the counts, which saves it a scan of its own.
+      const value = binValue(ident, column.kind);
+      try {
+        row = await one(
+          `SELECT ${distinct}, count(${ident}), ${mean},
+                  min(${value}) FILTER (WHERE isfinite(${value})), max(${value}) FILTER (WHERE isfinite(${value}))
+           FROM ${qtable}`,
+        );
+        range = { low: row[3], high: row[4] };
+      } catch {
+        row = null; // a value the range cannot read: count without it, and let the histogram try alone
+      }
+    }
+    if (!row) {
+      try {
+        row = await one(`SELECT ${distinct}, count(${ident}), ${mean} FROM ${qtable}`);
+      } catch {
+        results.push({ name: column.name, type: column.type, kind: column.kind, unique_count: 0, null_count: 0, mean: null, histogram: [], top_values: [] });
+        continue;
+      }
     }
     const stats = {
       name: column.name,
@@ -49,7 +68,7 @@ export async function headerStats(table, columns) {
       histogram: [],
       top_values: [],
     };
-    if (column.kind === "numeric" || column.kind === "date") stats.histogram = await histogram(table, column.name, column.kind);
+    if (binned) stats.histogram = await histogram(table, column.name, column.kind, range);
     if (column.kind === "text" || column.kind === "boolean" || (column.kind === "numeric" && stats.unique_count <= 2)) {
       stats.top_values = await topValues(table, column.name, total, TOP_VALUES);
     }
@@ -200,7 +219,7 @@ async function inspectColumn(table, column, total) {
     detail.true_count = num(trueCount);
     detail.false_count = num(falseCount);
   } else if (kind === "text") {
-    const result = await textDetails(table, name, detail, nonNull);
+    const result = await textDetails(table, name, detail, nonNull, uniqueCount);
     problems.push(...result.problems);
     penalty += result.penalty;
   }
@@ -257,18 +276,31 @@ async function numericDetails(table, name, detail) {
   }
 }
 
-async function textDetails(table, name, detail, nonNull) {
+async function textDetails(table, name, detail, nonNull, uniqueCount) {
   const ident = quote(name);
   const qtable = quote(table);
   const text = `CAST(${ident} AS VARCHAR)`;
+  // Every check reads only a value's text. When values repeat, they are checked once per
+  // distinct value and weighted by how often it occurs, instead of once per row: trying to
+  // read a word as a number or a date is slow, and a category column repeats a few words a
+  // million times. The counts are the same either way.
+  const repeats = uniqueCount * 2 <= nonNull;
   const [avgLen, minLen, maxLen, empty, padded, numericLike, dateLike, low, high] = await one(
-    `SELECT avg(length(${text})), min(length(${text})), max(length(${text})),
-            count(*) FILTER (WHERE ${text} = ''),
-            count(*) FILTER (WHERE ${text} <> trim(${text})),
-            count(*) FILTER (WHERE trim(${text}) <> '' AND TRY_CAST(${text} AS DOUBLE) IS NOT NULL),
-            count(*) FILTER (WHERE trim(${text}) <> '' AND TRY_CAST(${text} AS TIMESTAMP) IS NOT NULL),
-            min(${text}), max(${text})
-     FROM ${qtable}`,
+    repeats
+      ? `SELECT CAST(sum(length(v) * n) AS DOUBLE) / sum(n) FILTER (WHERE v IS NOT NULL), min(length(v)), max(length(v)),
+                sum(n) FILTER (WHERE v = ''),
+                sum(n) FILTER (WHERE v <> trim(v)),
+                sum(n) FILTER (WHERE trim(v) <> '' AND TRY_CAST(v AS DOUBLE) IS NOT NULL),
+                sum(n) FILTER (WHERE trim(v) <> '' AND TRY_CAST(v AS TIMESTAMP) IS NOT NULL),
+                min(v), max(v)
+         FROM (SELECT ${text} AS v, count(*) AS n FROM ${qtable} GROUP BY 1)`
+      : `SELECT avg(length(${text})), min(length(${text})), max(length(${text})),
+                count(*) FILTER (WHERE ${text} = ''),
+                count(*) FILTER (WHERE ${text} <> trim(${text})),
+                count(*) FILTER (WHERE trim(${text}) <> '' AND TRY_CAST(${text} AS DOUBLE) IS NOT NULL),
+                count(*) FILTER (WHERE trim(${text}) <> '' AND TRY_CAST(${text} AS TIMESTAMP) IS NOT NULL),
+                min(${text}), max(${text})
+         FROM ${qtable}`,
   );
   detail.avg_length = avgLen === null ? null : round(Number(avgLen), 2);
   detail.min_length = minLen === null ? null : num(minLen);
@@ -340,16 +372,34 @@ async function textDetails(table, name, detail, nonNull) {
   return { problems, penalty };
 }
 
-async function histogram(table, name, kind) {
+/* What a histogram bins: the number, or a date's seconds since 1970. */
+function binValue(ident, kind) {
+  return kind === "numeric" ? `CAST(${ident} AS DOUBLE)` : `epoch(CAST(${ident} AS TIMESTAMP))`;
+}
+
+function bins(low, width, kind, counts) {
+  return Array.from({ length: HISTOGRAM_BINS }, (_, index) => ({
+    start: binEdge(low + index * width, kind),
+    end: binEdge(low + (index + 1) * width, kind),
+    count: counts.get(index) || 0,
+  }));
+}
+
+/* `range` ({ low, high }) when the caller already has it; otherwise it is queried here. */
+async function histogram(table, name, kind, range = null) {
   const ident = quote(name);
   const qtable = quote(table);
-  const value = kind === "numeric" ? `CAST(${ident} AS DOUBLE)` : `epoch(CAST(${ident} AS TIMESTAMP))`;
+  const value = binValue(ident, kind);
   let low;
   let high;
-  try {
-    [low, high] = await one(`SELECT min(${value}), max(${value}) FROM ${qtable} WHERE ${ident} IS NOT NULL AND isfinite(${value})`);
-  } catch {
-    return [];
+  if (range) {
+    ({ low, high } = range);
+  } else {
+    try {
+      [low, high] = await one(`SELECT min(${value}), max(${value}) FROM ${qtable} WHERE ${ident} IS NOT NULL AND isfinite(${value})`);
+    } catch {
+      return [];
+    }
   }
   if (low === null || high === null || low === undefined) return [];
   low = Number(low);
@@ -364,12 +414,7 @@ async function histogram(table, name, kind) {
      FROM ${qtable} WHERE ${ident} IS NOT NULL AND isfinite(${value})
      GROUP BY bucket ORDER BY bucket`,
   );
-  const counts = new Map(rows.map(([bucket, count]) => [num(bucket), num(count)]));
-  return Array.from({ length: HISTOGRAM_BINS }, (_, index) => ({
-    start: binEdge(low + index * width, kind),
-    end: binEdge(low + (index + 1) * width, kind),
-    count: counts.get(index) || 0,
-  }));
+  return bins(low, width, kind, new Map(rows.map(([bucket, count]) => [num(bucket), num(count)])));
 }
 
 function binEdge(value, kind) {

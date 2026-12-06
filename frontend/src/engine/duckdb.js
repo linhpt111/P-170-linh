@@ -133,9 +133,11 @@ async function instantiate() {
 let restarted = false;
 
 async function open() {
-  // A worker stopped a moment ago may still hold the file, so a restart tries twice.
-  for (let attempt = 0; attempt < (restarted ? 2 : 1); attempt += 1) {
-    if (attempt) await new Promise((resolve) => setTimeout(resolve, 500));
+  // A worker stopped a moment ago may still hold the file, and a busy one takes a while to
+  // let go of it; falling back to memory would hide every saved table. So a restart tries
+  // five times, waiting 0.25, 0.5, 1 and 2 s in between.
+  for (let attempt = 0; attempt < (restarted ? 5 : 1); attempt += 1) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** (attempt - 1)));
     const instance = await instantiate();
     try {
       await Promise.race([instance.db.open({ path: DATABASE_PATH, accessMode: duckdb.DuckDBAccessMode.READ_WRITE }), instance.failed]);
@@ -296,9 +298,30 @@ export function fromArrow(table) {
   const vectors = fields.map((_, index) => table.getChildAt(index));
   const rows = new Array(table.numRows);
   for (let row = 0; row < table.numRows; row += 1) {
-    rows[row] = vectors.map((vector, index) => toJson(vector.get(row), fields[index].type));
+    rows[row] = vectors.map((vector, index) => cellJson(vector, row, fields[index].type));
   }
   return { columns: fields.map((field) => ({ name: field.name, type: arrowTypeName(field.type) })), rows };
+}
+
+/* One cell. DuckDB stores the dates and timestamps 'infinity' and '-infinity' as the largest
+ * integers, which Arrow cannot turn into JavaScript dates; they come back as DuckDB writes them. */
+function cellJson(vector, row, type) {
+  try {
+    return toJson(vector.get(row), type);
+  } catch (error) {
+    if (!DataType.isDate(type) && !DataType.isTimestamp(type)) throw error;
+    return rawValue(vector, row) < 0 ? "-infinity" : "infinity";
+  }
+}
+
+/* The stored integer behind a cell, found the way Arrow's own getters find it. */
+function rawValue(vector, row) {
+  let index = row;
+  for (const data of vector.data) {
+    if (index < data.length) return Number(data.values[index]);
+    index -= data.length;
+  }
+  return 0;
 }
 
 function toJson(value, type) {
