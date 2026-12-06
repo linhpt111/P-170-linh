@@ -6,9 +6,9 @@ thiết kế quan trọng.
 \section{Công nghệ sử dụng và cấu trúc mã nguồn}
 
 Bảng~\ref{tab:stack} liệt kê các công nghệ chính cùng phiên bản dùng khi kiểm thử; tất cả đều là mã nguồn mở. Mã nguồn
-gồm ứng dụng React trong \code{frontend/} (khoảng 10.400 dòng JavaScript/JSX, trong đó 1.900 dòng là lớp dữ liệu
-\code{engine/}, và 5.700 dòng CSS) và máy chủ cầu nối Python trong \code{src/} (khoảng 1.800 dòng). Mã kiểm thử gồm khoảng
-250 dòng Python và 680 dòng Playwright.
+gồm ứng dụng React trong \code{frontend/} (khoảng 11.000 dòng JavaScript/JSX, trong đó 2.100 dòng là lớp dữ liệu
+\code{engine/}, và 5.900 dòng CSS) và máy chủ cầu nối Python trong \code{src/} (khoảng 2.100 dòng). Mã kiểm thử gồm khoảng
+500 dòng Python và 970 dòng Playwright.
 
 \begin{table}[htbp]{Các công nghệ và thư viện chính}
 \centering
@@ -43,7 +43,7 @@ chờ sẽ treo mãi và giữ luôn hàng đợi tuần tự. Mỗi lời gọi
 khi có lỗi, các lời gọi nhận thông báo rõ ràng, worker bị dừng để nhả tệp OPFS, và lời gọi tiếp theo khởi động một worker
 mới từ chính tệp đó. Kết quả Arrow được chuyển sang JSON theo ba quy tắc: số nguyên 64
 bit thành số nếu không vượt $2^{53}-1$, ngược lại thành chuỗi; \code{DECIMAL} được đặt lại dấu thập phân theo
-\code{scale} (phiên bản đầu bỏ qua \code{scale} nên hiển thị 1,5 thành 15, lỗi này nay có ca kiểm thử chặn lại); ngày,
+\code{scale} (nếu bỏ qua \code{scale}, giá trị 1,5 sẽ hiển thị thành 15; ca kiểm thử động cơ 2 kiểm tra điều này); ngày,
 giờ thành chuỗi ISO.
 
 Bộ nhận diện của DuckDB đọc đúng phần lớn tệp, nhưng dữ liệu thực tế có ngoại lệ: kiểu chỉ thay đổi ở những dòng cuối,
@@ -261,9 +261,8 @@ for (const [position, block] of blocks.entries()) {
 Câu lệnh của trợ lý chạy qua hàm \code{queryStoppable}. Thay vì \code{query} trả kết quả trong một lần gọi, hàm gửi câu
 lệnh dưới dạng \textit{pending query} (\code{conn.send(sql, true)}) mà trang hỏi tiến độ từng bước, nên lệnh huỷ
 \code{cancelSent()} chen được vào giữa các bước dù bản DuckDB-WASM chỉ có một luồng. Hẹn giờ 30 giây hoặc tín hiệu dừng
-của người dùng gọi lệnh huỷ. Trong thử nghiệm, truy vấn đếm trên một dãy năm mươi tỉ số dừng sau khoảng 0,9 giây kể từ
-khi bấm dừng và kết nối dùng tiếp được ngay; khi hết giờ, việc dừng có thể chậm thêm vài giây vì lệnh huỷ chỉ được xử lí
-giữa hai bước tính.
+của người dùng gọi lệnh huỷ. Trong năm lần thử với một truy vấn đếm trên dãy năm mươi tỉ số, truy vấn dừng sau 12--102 ms
+kể từ khi bấm dừng; với giới hạn 2 giây, truy vấn dừng ở 2,0--2,1 giây; và kết nối dùng tiếp được ngay sau đó.
 
 Hai chi tiết của vòng xử lí xuất phát từ bộ đánh giá ở Mục~\ref{sec:assistant-eval}. Một số mô hình đặt dòng tiêu đề
 (``1. Doanh thu theo vùng'') vào ngay trong khối SQL; dòng đó không phải SQL nên làm câu lệnh trượt bước kiểm tra chỉ

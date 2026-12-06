@@ -18,7 +18,7 @@ bản \code{visual-audit.mjs} còn đo xem khung nhìn nào bị tràn ngang ở
 
 \section{Kết quả kiểm thử tự động}
 
-\textbf{Máy chủ cầu nối}: 26 ca, tất cả đạt trong khoảng 3 giây (Bảng~\ref{tab:server-tests}). Ví dụ, ca chuyển tiếp
+\textbf{Máy chủ cầu nối}: 26 ca, tất cả đạt trong khoảng 4 giây (Bảng~\ref{tab:server-tests}). Ví dụ, ca chuyển tiếp
 luồng giả lập nhà cung cấp trả về hai sự kiện SSE theo định dạng OpenAI, rồi khẳng định trình duyệt nhận đúng các sự kiện
 \code{delta}, \code{done} và yêu cầu gửi đi có đúng địa chỉ, khoá và mô hình. Các ca này dùng nguồn giả lập; việc kiểm
 tra quyền và phiên chỉ đọc được kiểm thử với cơ sở dữ liệu thật ở Mục~\ref{sec:db-integration}.
@@ -38,9 +38,9 @@ Cấu hình nguồn & 11 & Cổng mặc định theo loại; trình điều khi�
 \label{tab:server-tests}
 \end{table}
 
-\textbf{Động cơ dữ liệu}: 9 ca, tất cả đạt trong khoảng 40 giây (Bảng~\ref{tab:engine-tests}). Ca 2, ca 7 và ca 8 được
-viết để chặn đúng ba lỗi đã gặp: \code{DECIMAL} mất phần thập phân; gợi ý ``nối chéo'' báo nhầm khi danh sách cột trong
-\code{GROUP BY} có dấu phẩy; và việc nhập bị treo vô hạn khi worker của DuckDB báo lỗi.
+\textbf{Động cơ dữ liệu}: 9 ca, tất cả đạt trong khoảng 35 giây (Bảng~\ref{tab:engine-tests}). Ca 2 và ca 7 kiểm tra hai
+chỗ dễ sai: \code{DECIMAL} phải giữ phần thập phân, và gợi ý ``nối chéo'' không được báo nhầm khi danh sách cột trong
+\code{GROUP BY} có dấu phẩy. Ca 8 giữ cho một lỗi thật không quay lại: việc nhập bị treo vô hạn khi worker của DuckDB báo lỗi.
 
 \begin{table}[htbp]{Các ca kiểm thử động cơ dữ liệu}
 \centering
@@ -95,11 +95,9 @@ phần đều có nhãn cho công cụ hỗ trợ.
 \label{tab:e2e}
 \end{table}
 
-Kiểm thử đã phát hiện và giúp sửa bốn lỗi. Lỗi nghiêm trọng nhất là lệnh nhập từ kết nối đã lưu gửi \code{user\_id}
-trong thân yêu cầu thay vì trên địa chỉ, nên máy chủ không tìm thấy kết nối; lỗi này chỉ lộ ra khi chạy với cơ sở dữ
-liệu thật, và kịch bản 19 nay giữ cho nó không quay lại. Ba lỗi còn lại là: bảng mẫu vừa nhập bị ghi nhận nhầm do nhập và
-đối soát chạy xen nhau (sửa bằng hàng đợi ở Mã nguồn~\ref{lst:exclusive}), thanh bên trên điện thoại chặn cú nhấn vào hộp
-thoại nhập, và một chuỗi chưa được dịch.
+Lỗi đáng kể nhất mà kiểm thử phát hiện là lệnh nhập từ kết nối đã lưu gửi \code{user\_id} trong thân yêu cầu thay vì
+trên địa chỉ, nên máy chủ không tìm thấy kết nối; lỗi này chỉ lộ ra khi chạy với cơ sở dữ liệu thật, và kịch bản 19 nay
+giữ cho nó không quay lại.
 
 \section{Kiểm thử an toàn và riêng tư}
 
@@ -123,7 +121,7 @@ SSRF tới máy cục bộ & \code{/remote/fetch} tới \code{127.0.0.1} & 400, 
 SSRF qua điểm cuối mô hình & \code{custom} trỏ tới \code{10.0.0.5} & 403, bị chặn (tự động) \\ \hline
 Lộ mật khẩu qua lỗi & Lưu kết nối tới máy không kết nối được & Không lộ, không lưu (tự động) \\ \hline
 Khoá API & Thiếu khoá; khoá sai & 400; 401 không lặp lại khoá (tự động) \\ \hline
-Truy vấn làm treo động cơ & Trợ lý chạy truy vấn đếm 50 tỉ dòng & Dừng sau 30 giây hoặc khi bấm dừng (tự động) \\ \hline
+Truy vấn làm treo động cơ & Trợ lý chạy truy vấn đếm 50 tỉ dòng; truy vấn có giới hạn 1 giây & Dừng khi bấm dừng; dừng khi hết giờ (tự động) \\ \hline
 \end{tabular}
 \label{tab:security-tests}
 \end{table}
@@ -221,7 +219,7 @@ Nhập tệp 55 MB & 1,93 giây & 1,14 giây \\ \hline
 Trang 1.000 dòng; có sắp xếp & 51 ms; 180 ms & 10 ms; 40 ms \\ \hline
 Gom nhóm; Inspector & 87 ms; 3,98 giây & 70 ms; 4,03 giây (tương đương) \\ \hline
 Tìm kiếm trên mọi cột & 498 ms & 651 ms (chậm hơn) \\ \hline
-Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 1.800 dòng Python \\ \hline
+Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 2.100 dòng Python \\ \hline
 Kiểm thử tự động & 32 ca API, 8 kịch bản đầu-cuối & 26 ca máy chủ, 36 ca tích hợp CSDL, 9 ca động cơ, 23 kịch bản đầu-cuối, bộ đánh giá trợ lý 46 câu \\ \hline
 \end{tabular}
 \label{tab:improvements}
@@ -384,8 +382,8 @@ Gom nhóm, tính doanh thu & 70 & 234 & 173 & 26 \\ \hline
 
 Từ bảng rút ra ba nhận xét. Thứ nhất, \textit{trong nhóm chạy trong trình duyệt}, VDAgent nhanh hơn pandas trên Pyodide
 ở mọi thao tác: sắp xếp nhanh hơn 13,6 lần, tìm kiếm 6,3 lần, gom nhóm 3,4 lần; Pyodide còn cần 6--13 giây để tải trình
-thông dịch và pandas, trong khi động cơ VDAgent sẵn sàng sau khoảng 1,1--1,4 giây (ứng dụng phục vụ từ máy cục bộ, Pyodide
-tải từ CDN). Thứ hai, dù chạy trong trình duyệt và một luồng, VDAgent vẫn nhanh hơn pandas bản gốc ở các thao tác tương
+thông dịch và pandas, trong khi động cơ VDAgent sẵn sàng sau 1,2--2,6 giây ở lần mở đầu (trung vị 1,3 giây qua chín lần
+đo) và dưới 1,2 giây khi mở lại (bản build phục vụ từ máy cục bộ, Pyodide tải từ CDN). Thứ hai, dù chạy trong trình duyệt và một luồng, VDAgent vẫn nhanh hơn pandas bản gốc ở các thao tác tương
 tác (sắp xếp 5 lần, tìm kiếm 3,9 lần, gom nhóm 2,5 lần) nhờ động cơ dạng cột, thực thi vector hoá và việc chỉ lấy đúng
 một trang; pandas chỉ nhanh hơn khi đọc tệp. Thứ ba, VDAgent \textit{chậm hơn} DuckDB bản gốc 2,5--6 lần, cái giá của
 WebAssembly một luồng. Với bảng nhỏ (10 nghìn dòng), mọi công cụ đều gần như tức thì và pandas bản gốc nhanh hơn VDAgent.
@@ -403,7 +401,7 @@ tình huống nào VDAgent tốt hơn và tình huống nào kém hơn.
 1 & Mở bảng 2 triệu dòng (111 MB) & Nhập trong 4,6 giây, lật trang 19 ms, gom nhóm 0,3 giây & Bảng tính: tối đa 1.048.576 dòng mỗi trang tính~\cite{excellimits} & Hơn \\ \hline
 2 & Tìm lỗi chất lượng không cần viết mã (3 lỗi cố ý) & Inspector báo đúng 3/3 lỗi kèm điểm sức khoẻ, sau một cú nhấn & pandas \code{describe()}: liệt kê số giá trị, số giá trị phân biệt, không chỉ ra lỗi nào & Hơn \\ \hline
 3 & Hỏi trợ lý AI về dữ liệu nhạy cảm & Gửi khoảng 3.200 kí tự lược đồ và quy tắc; mô hình trong trình duyệt thì không gì rời máy & Trợ lý kiểu tải tệp lên dịch vụ: gửi cả tệp (336 KB với 5.000 dòng) & Hơn \\ \hline
-4 & Bắt đầu trên một máy mới & Mở trang web, không cài đặt; sẵn sàng sau khoảng 1,4 giây & Jupyter: cài Python, thư viện; Metabase: máy chủ Java và CSDL; Pyodide: chờ 6--13 giây & Hơn \\ \hline
+4 & Bắt đầu trên một máy mới & Mở trang web, không cài đặt; sẵn sàng sau khoảng 1,3 giây & Jupyter: cài Python, thư viện; Metabase: máy chủ Java và CSDL; Pyodide: chờ 6--13 giây & Hơn \\ \hline
 5 & Tốc độ cao nhất trên dữ liệu rất lớn & DuckDB-WASM một luồng & DuckDB bản gốc nhanh hơn 2,5--6 lần & Kém \\ \hline
 6 & Sửa từng ô, công thức & Chỉ làm sạch theo cột bằng SQL & Bảng tính sửa trực tiếp, có công thức & Kém \\ \hline
 7 & Bảng điều khiển, chia sẻ cho nhóm & Một người, một trình duyệt & Metabase có bảng điều khiển, phân quyền~\cite{metabase} & Kém \\ \hline
