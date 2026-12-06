@@ -107,7 +107,7 @@ hướng và cho các giới hạn 300 MB, 60 giây của chức năng tải t�
 Mục tiêu của tầng này là kiểm tra lớp dữ liệu, phần quan trọng nhất của hệ thống vì mọi chức năng đều đi qua nó. Mỗi ca kiểm
 thử tạo một bộ dữ liệu nhỏ được thiết kế riêng, sao cho đã biết trước kết quả đúng. Chẳng hạn, ca kiểm thử Inspector dùng một
 bảng 5 dòng được chèn sẵn đúng ba lỗi. Sau đó, ca kiểm thử gọi các hàm của lớp dữ liệu giống như giao diện vẫn gọi, rồi so
-sánh kết quả thực tế với kết quả mong đợi (Bảng~\ref{tab:engine-tests}).
+sánh kết quả thực tế với kết quả mong đợi (Bảng~\ref{tab:engine-tests} và Bảng~\ref{tab:engine-tests-new}).
 
 \begin{table}[htbp]{Các ca kiểm thử động cơ dữ liệu}
 \centering
@@ -124,12 +124,22 @@ sánh kết quả thực tế với kết quả mong đợi (Bảng~\ref{tab:eng
 7 & Phân tích 6 câu lệnh trên bảng giả định 1 triệu dòng, 20 cột & Gợi ý cho \code{SELECT *} và nối chéo, không gợi ý thừa cho truy vấn tốt & Đúng, nút áp dụng thêm \code{LIMIT 1000} (2,4 s) \\ \hline
 8 & Giả lập worker của DuckDB bị lỗi khi đang chạy truy vấn & Báo lỗi thay vì treo, lần gọi sau khởi động lại động cơ & Báo lỗi rõ ràng, bảng đã lưu vẫn còn (8,5 s) \\ \hline
 9 & Chạy truy vấn rất nặng với giới hạn 1 giây, rồi chạy \code{SELECT 42} & Truy vấn nặng bị dừng, kết nối vẫn dùng được & Dừng sau 1 giây, truy vấn sau trả về 42 (4,7 s) \\ \hline
-10 & Tìm 29 từ khoá trên bảng có đủ các kiểu cột và các giá trị đặc biệt như \code{inf}, \code{nan}, \code{infinity}, ngày trước Công nguyên & Số dòng tìm được bằng đúng cách cũ quét mọi cột, giá trị \code{infinity} hiển thị được & Trùng khớp ở cả 29 từ khoá (5,8 s) \\ \hline
+\end{tabular}
+\label{tab:engine-tests}
+\end{table}
+
+\begin{table}[htbp]{Các ca kiểm thử động cơ dữ liệu được thêm trong đợt đánh giá}
+\centering
+\small
+\begin{tabular}{|C{0.6cm}|L{4.6cm}|L{4.6cm}|L{3.4cm}|}
+\hline
+\textbf{STT} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả thực tế} \\ \hline
+10 &Tìm 29 từ khoá trên bảng có đủ các kiểu cột và các giá trị đặc biệt như \code{inf}, \code{nan}, \code{infinity}, ngày trước Công nguyên & Số dòng tìm được bằng đúng cách cũ quét mọi cột, giá trị \code{infinity} hiển thị được & Trùng khớp ở cả 29 từ khoá (5,8 s) \\ \hline
 11 & Tính thống kê đầu cột và chạy Inspector trên bảng 6.000 dòng có giá trị lặp, khoảng trắng, ô trống, số và ngày lưu dạng chữ & Kết quả giống hệt cách tính cũ theo từng cột và từng dòng & Giống hệt, Inspector báo đúng các lỗi đã biết trước (6,0 s) \\ \hline
 12 & Chạy 20 lần một truy vấn có giới hạn thời gian, mỗi lần chen một lệnh \code{CHECKPOINT} vào giữa & Mọi truy vấn trả kết quả đúng, động cơ không bị treo & Cả 20 lần trả về đúng 15 (5,7 s) \\ \hline
 13 & Chạy phép nối hai bảng 200 nghìn dòng với giới hạn 1 giây, trong đó một bước tính kéo dài nhiều phút & Truy vấn bị dừng sau vài giây, động cơ khởi động lại, bảng đã lưu còn nguyên & Dừng sau khoảng 4 giây, bảng vẫn còn (11,8 s) \\ \hline
 \end{tabular}
-\label{tab:engine-tests}
+\label{tab:engine-tests-new}
 \end{table}
 
 \subsection{Kết quả}
@@ -143,7 +153,7 @@ thời gian chờ thêm 3 giây và việc khởi động lại động cơ. Ca 
 Các ca 2, 5 và 7 kiểm tra những chỗ dễ sai nhất trong xử lí dữ liệu: giá trị thập phân phải được giữ đúng, Inspector phải
 phát hiện đủ và đúng lỗi, và gợi ý tối ưu không được báo nhầm. Hai ca 8 và 9 kiểm tra khả năng phục hồi. Ca 8 bảo đảm lỗi
 ``nhập mãi không xong'' khi worker của DuckDB gặp sự cố, được mô tả ở Chương~5, không xuất hiện trở lại. Ca 9 bảo đảm một
-truy vấn quá nặng có thể bị dừng mà không làm hỏng kết nối. Bốn ca cuối được thêm trong đợt đánh giá của chương này. Ca 10 và
+truy vấn quá nặng có thể bị dừng mà không làm hỏng kết nối. Bốn ca cuối (Bảng~ef{tab:engine-tests-new}) được thêm trong đợt đánh giá của chương này. Ca 10 và
 11 bảo đảm hai cải tiến tốc độ ở Mục~\ref{sec:perf} cho kết quả giống hệt cách tính cũ. Ca 12 và 13 bảo đảm lỗi treo động cơ
 được phát hiện khi chạy bộ đánh giá Spider (Mục~\ref{sec:assistant-impl}) không xuất hiện trở lại. Như vậy, lớp dữ liệu vừa
 thực hiện đúng chức năng, vừa hoạt động ổn định khi gặp lỗi.
@@ -616,7 +626,7 @@ NFR06, 08--10 & Đạt & Kịch bản 4, 10, 12, 13, 21, 36 ca tích hợp, các
 NFR07 & Một phần & Chặn \code{127.0.0.1} được kiểm thử tự động, kiểm tra chuyển hướng và giới hạn chưa có kiểm thử \\ \hline
 NFR11 & Một phần & Kịch bản 7 mở mọi khung nhìn, việc giữ nội dung chưa có kiểm thử tự động \\ \hline
 NFR12--14 & Đạt & Kịch bản chạy trên Pixel 7, \code{visual-audit.mjs}, kịch bản 11, 14, 18 \\ \hline
-NFR15--17 & Đạt & 73 ca kiểm thử tự động, trong đó Ruff và 26 ca máy chủ chạy trên GitHub Actions, đo hiệu năng không cần máy chủ, ảnh Docker, đánh giá với Ollama và WebLLM \\ \hline
+NFR15--17 & Đạt & 75 ca kiểm thử tự động, trong đó Ruff và 26 ca máy chủ chạy trên GitHub Actions, đo hiệu năng không cần máy chủ, ảnh Docker, đánh giá với Ollama và WebLLM \\ \hline
 \end{tabular}
 \label{tab:nfr-coverage}
 \end{table}
@@ -708,7 +718,7 @@ Máy chủ tối thiểu và an toàn & Máy chủ không nhận dữ liệu, SS
 \label{tab:goals}
 \end{table}
 
-Tóm lại, VDAgent đạt toàn bộ 73 ca kiểm thử tự động ở máy chủ, tích hợp và lớp dữ liệu, cùng 45 lượt kiểm thử đầu-cuối và 4 kịch
+Tóm lại, VDAgent đạt toàn bộ 75 ca kiểm thử tự động ở máy chủ, tích hợp và lớp dữ liệu, cùng 45 lượt kiểm thử đầu-cuối và 4 kịch
 bản trực tiếp. Hệ thống nhanh hơn pandas cả trong trình duyệt lẫn bản gốc ở các thao tác tương tác, trong khi dữ liệu không rời
 khỏi máy người dùng. Trợ lý trả lời đúng phần lớn câu hỏi mà không cần nhìn thấy dữ liệu, và chính bộ đánh giá đã giúp phát hiện
 ba lỗi mà kiểm thử với mô hình giả không lộ ra, còn bộ đánh giá trên Spider phát hiện thêm lỗi treo động cơ. Trên 100 câu hỏi
