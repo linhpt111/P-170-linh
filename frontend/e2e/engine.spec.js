@@ -240,3 +240,50 @@ test("a query with a time limit stops when the limit passes, and the connection 
   expect(result.elapsed).toBeLessThan(20_000);
   expect(result.after).toEqual([[42]]);
 });
+
+test("a checkpoint while a query with a time limit runs waits its turn instead of hanging the engine", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const engine = await import("/src/engine/duckdb.js");
+    const catalog = await import("/src/engine/catalog.js");
+    await engine.exec("CREATE OR REPLACE TABLE turn_probe AS SELECT range AS id FROM range(15)");
+    const counts = [];
+    for (let round = 0; round < 20; round += 1) {
+      // A write for the checkpoint to flush, then both at once, as when the assistant's
+      // next query starts while the history write is being checkpointed.
+      await catalog.putDoc("probe", { id: `p${round}`, pad: "x".repeat(2000) });
+      const query = engine.queryStoppable("SELECT count(*) FROM turn_probe", { timeoutMs: 5000 });
+      setTimeout(() => engine.checkpoint(), round % 4);
+      counts.push(Number((await query).rows[0][0]));
+    }
+    await engine.checkpoint();
+    return counts;
+  });
+  expect(result).toEqual(Array(20).fill(15));
+});
+
+test("a query that does not stop when asked is ended by restarting the engine, which keeps the saved tables", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const engine = await import("/src/engine/duckdb.js");
+    const workspace = await import("/src/engine/workspace.js");
+    await engine.exec("CREATE OR REPLACE TABLE restart_kept AS SELECT 42 AS x");
+    await engine.checkpoint();
+    const handle = await engine.database();
+    const started = performance.now();
+    // One step of this join runs for minutes, so the cancel request cannot get in.
+    const sql = "SELECT a.x FROM range(200000) a(x), range(200000) b(y) WHERE a.x + b.y = -1";
+    const error = await workspace
+      .runQuery({ sql, limit: 10, timeoutMs: 1000, source: "assistant" })
+      .then(() => null, (problem) => ({ name: problem.name, message: problem.message }));
+    const elapsed = performance.now() - started;
+    const kept = await engine.query("SELECT x FROM restart_kept");
+    const restarted = await engine.database();
+    return { error, elapsed, kept: kept.rows, fresh: restarted !== handle, persistent: restarted.persistent, state: engine.engineStatus().state };
+  });
+  expect(result.error?.name).toBe("QueryStopped");
+  expect(result.error?.message).toContain("the data engine was restarted");
+  expect(result.elapsed).toBeLessThan(10_000);
+  expect(result.kept).toEqual([[42]]);
+  expect(result.fresh).toBe(true);
+  expect(result.persistent).toBe(true);
+  expect(result.state).toBe("ready");
+});

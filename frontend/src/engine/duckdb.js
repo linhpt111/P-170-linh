@@ -13,7 +13,14 @@
  * worker reports an error, and the callers would wait forever. Every call
  * here therefore also waits on the worker failing: if it does, the calls fail
  * with a message, the worker is stopped and the next call starts a new one
- * from the file in OPFS. */
+ * from the file in OPFS.
+ *
+ * The worker runs one request at a time, and a query that can be stopped
+ * (queryStoppable) spans many requests. Two things must not land between them:
+ * a second statement on the same connection, which cancels it, and a
+ * CHECKPOINT, which waits inside the worker for the query to end while the
+ * query can only go on in a later request, so the engine hangs at full CPU.
+ * Statements on the `user` connection and checkpoints therefore take turns. */
 
 import * as duckdb from "@duckdb/duckdb-wasm";
 import { DataType, Table, util as arrowUtil } from "apache-arrow";
@@ -24,6 +31,8 @@ import ehWorker from "@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url";
 
 const DATABASE_PATH = "opfs://vdagent.duckdb";
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
+// How long a stopped query may take to notice the cancel before the worker is replaced.
+const STOP_GRACE_MS = 3000;
 
 let opening = null;
 let current = null;
@@ -74,7 +83,19 @@ export async function withDatabase(task) {
   return Promise.race([task(handle), handle.failed]);
 }
 
-/* A promise that rejects when the worker reports an error. */
+/* One at a time on the `user` connection, checkpoints included (see the top). */
+let turn = Promise.resolve();
+
+function inTurn(task) {
+  const run = turn.then(task, task);
+  turn = run.then(
+    () => {},
+    () => {},
+  );
+  return run;
+}
+
+/* `failed` rejects when the worker reports an error or `fail` is called. */
 function watchWorker(worker) {
   let fail;
   const failed = new Promise((_, reject) => {
@@ -84,7 +105,7 @@ function watchWorker(worker) {
   worker.addEventListener("error", (event) => {
     fail(new Error(`The data engine stopped (${event.message || "its worker failed"}). Try again: tables saved in this browser are kept.`));
   });
-  return failed;
+  return { failed, fail };
 }
 
 async function instantiate() {
@@ -93,7 +114,7 @@ async function instantiate() {
     eh: { mainModule: ehWasm, mainWorker: ehWorker },
   });
   const worker = new Worker(bundle.mainWorker);
-  const failed = watchWorker(worker);
+  const { failed, fail } = watchWorker(worker);
   const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
   try {
     await Promise.race([
@@ -106,7 +127,7 @@ async function instantiate() {
     worker.terminate();
     throw new Error(`The data engine could not start: ${error.message}`);
   }
-  return { db, worker, failed };
+  return { db, worker, failed, fail };
 }
 
 let restarted = false;
@@ -129,10 +150,10 @@ async function open() {
   return connect(instance, false);
 }
 
-async function connect({ db, worker, failed }, persistent) {
+async function connect({ db, worker, failed, fail }, persistent) {
   const app = await Promise.race([db.connect(), failed]);
   const user = await Promise.race([db.connect(), failed]);
-  const handle = { db, worker, app, user, persistent, failed };
+  const handle = { db, worker, app, user, persistent, failed, fail };
   current = handle;
   failed.catch((error) => {
     // Release the database file, so the next call can open it in a new worker.
@@ -141,68 +162,94 @@ async function connect({ db, worker, failed }, persistent) {
     current = null;
     opening = null;
     restarted = true;
-    setStatus({ state: "failed", error: error.message });
+    if (error instanceof QueryStopped) {
+      // Replaced on purpose to stop a query: start the new worker now.
+      database().catch(() => {});
+    } else {
+      setStatus({ state: "failed", error: error.message });
+    }
   });
   return handle;
 }
 
 /* Run SQL on the app connection and return { columns, rows } as plain JSON. */
 export async function query(sql, connection = "app") {
-  return withDatabase(async (handle) => fromArrow(await handle[connection].query(sql)));
+  const run = () => withDatabase(async (handle) => fromArrow(await handle[connection].query(sql)));
+  return connection === "user" ? inTurn(run) : run();
 }
 
 /* Run SQL for its effect. */
 export async function exec(sql, connection = "app") {
-  await withDatabase((handle) => handle[connection].query(sql));
+  const run = () => withDatabase((handle) => handle[connection].query(sql));
+  await (connection === "user" ? inTurn(run) : run());
 }
 
-/* A query stopped before it finished: by its time limit, or by the analyst. */
+/* A query stopped before it finished: by its time limit, or by the analyst.
+ * `restarted` when the worker had to be replaced to stop it. */
 export class QueryStopped extends Error {
-  constructor(reason, timeoutMs) {
-    super(
+  constructor(reason, timeoutMs, { restarted = false, persistent = true } = {}) {
+    const what =
       reason === "timeout"
         ? `The query ran longer than ${Math.round(timeoutMs / 1000)} s and was stopped. Narrow it (a filter, fewer columns, a LIMIT) or run it in the SQL editor.`
-        : "Stopped.",
-    );
+        : "Stopped.";
+    const restart = !restarted
+      ? ""
+      : persistent
+        ? " It did not stop when asked, so the data engine was restarted; tables saved in this browser are kept."
+        : " It did not stop when asked, so the data engine was restarted, and the tables of this tab, which could not be saved in this browser, were lost.";
+    super(what + restart);
     // An analyst's stop reads as an abort, as a stopped model reply does.
     this.name = reason === "timeout" ? "QueryStopped" : "AbortError";
     this.reason = reason;
+    this.restarted = restarted;
   }
 }
 
 /* Run SQL that can be stopped after `timeoutMs` or when `signal` aborts. The
  * query runs as a pending query that the page polls step by step, so a cancel
- * request gets between the steps even on the single-threaded build. */
+ * request gets between the steps even on the single-threaded build. A single
+ * step can still run for minutes (a join of two large tables, say); if the
+ * query has not ended STOP_GRACE_MS after the cancel, the worker is replaced. */
 export async function queryStoppable(sql, { connection = "user", timeoutMs = 0, signal } = {}) {
   if (signal?.aborted) throw new QueryStopped("abort");
-  return withDatabase(async (handle) => {
-    const conn = handle[connection];
-    let stopped = null;
-    const stop = (reason) => {
-      if (stopped) return;
-      stopped = reason;
-      conn.cancelSent().catch(() => {});
-    };
-    const timer = timeoutMs ? setTimeout(() => stop("timeout"), timeoutMs) : null;
-    const onAbort = () => stop("abort");
-    signal?.addEventListener("abort", onAbort);
-    try {
-      const reader = await conn.send(sql, true);
-      if (stopped) throw new QueryStopped(stopped, timeoutMs);
-      const batches = [];
-      for await (const batch of reader) {
+  return inTurn(() =>
+    withDatabase(async (handle) => {
+      const conn = handle[connection];
+      let stopped = null;
+      let finished = false;
+      let watchdog = null;
+      const stop = (reason) => {
+        if (stopped) return;
+        stopped = reason;
+        conn.cancelSent().catch(() => {});
+        watchdog = setTimeout(() => handle.fail(new QueryStopped(reason, timeoutMs, { restarted: true, persistent: handle.persistent })), STOP_GRACE_MS);
+      };
+      if (signal?.aborted) throw new QueryStopped("abort");
+      const timer = timeoutMs ? setTimeout(() => stop("timeout"), timeoutMs) : null;
+      const onAbort = () => stop("abort");
+      signal?.addEventListener("abort", onAbort);
+      try {
+        const reader = await conn.send(sql, true);
         if (stopped) throw new QueryStopped(stopped, timeoutMs);
-        batches.push(batch);
+        const batches = [];
+        for await (const batch of reader) {
+          if (stopped) throw new QueryStopped(stopped, timeoutMs);
+          batches.push(batch);
+        }
+        finished = true;
+        return fromArrow(batches.length ? new Table(batches) : new Table(reader.schema));
+      } catch (error) {
+        if (stopped) throw new QueryStopped(stopped, timeoutMs);
+        throw error;
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+        // A result left half-read keeps the query open; a new statement closes it.
+        if (!finished) await conn.query("SELECT 1").catch(() => {});
+        clearTimeout(watchdog);
       }
-      return fromArrow(batches.length ? new Table(batches) : new Table(reader.schema));
-    } catch (error) {
-      if (stopped) throw new QueryStopped(stopped, timeoutMs);
-      throw error;
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-    }
-  });
+    }),
+  );
 }
 
 /* The first column of the first row, or null. */
@@ -214,7 +261,7 @@ export async function scalar(sql, connection = "app") {
 /* Flush the write-ahead log into the database file, so a closed tab loses nothing. */
 export async function checkpoint() {
   try {
-    await withDatabase((handle) => (handle.persistent ? handle.app.query("CHECKPOINT") : null));
+    await inTurn(() => withDatabase((handle) => (handle.persistent ? handle.app.query("CHECKPOINT") : null)));
   } catch {
     // A checkpoint can fail while a transaction is open; the next one catches up.
   }
