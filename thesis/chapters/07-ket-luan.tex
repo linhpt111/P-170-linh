@@ -3,82 +3,56 @@
 \section{Kết quả đạt được}
 
 Đồ án đặt ra câu hỏi liệu người phân tích có thể nhập dữ liệu một lần, sau đó xem, kiểm tra chất lượng, truy vấn, lập trình
-và hỏi đáp trên cùng một bản dữ liệu trong một màn hình mà dữ liệu không rời khỏi máy hay không. Hệ thống VDAgent cho thấy
-câu trả lời là có. Các kết quả của đồ án được tóm tắt dưới đây theo bốn khía cạnh.
+và hỏi đáp trên cùng một bản dữ liệu trong một màn hình mà dữ liệu không rời khỏi máy hay không. Hệ thống VDAgent cho thấy câu
+trả lời là có.
 
-Về chức năng, toàn bộ việc xử lí dữ liệu được thực hiện trong trình duyệt. DuckDB-WASM giữ các bảng trong OPFS, Pyodide chạy
-mã Python và WebLLM chạy mô hình ngôn ngữ. Máy chủ chỉ còn là một cầu nối nhỏ, dùng để tải tệp từ xa, đọc các cơ sở dữ liệu
-PostgreSQL, MySQL, MariaDB ở chế độ chỉ đọc và chuyển tiếp yêu cầu tới các mô hình dịch vụ. Hệ thống nhập được tệp CSV, JSON,
-Parquet, Excel, cả một thư mục, dữ liệu từ địa chỉ web, S3, Google Cloud Storage, HuggingFace, Google Sheets, MotherDuck và từ
-ba hệ cơ sở dữ liệu nêu trên. Người dùng có thể xem dữ liệu theo trang, làm sạch theo cột, xem hai bảng cạnh nhau, chấm điểm
-sức khoẻ dữ liệu bằng Inspector, chạy SQL có biểu đồ và gợi ý tối ưu, và lập trình bằng sổ tay Python. Trợ lý trả lời câu
-hỏi bằng các câu lệnh SQL đã được chạy, trong đó mô hình chỉ thấy lược đồ và chỉ được chạy câu lệnh đọc. Giao diện hỗ trợ
-hai ngôn ngữ Anh và Việt (mặc định tiếng Anh), có nền tối và nền sáng, và dùng được trên điện thoại.
+Về chức năng, toàn bộ việc xử lí dữ liệu diễn ra trong trình duyệt: DuckDB-WASM giữ các bảng trong OPFS, Pyodide chạy Python
+và WebLLM chạy mô hình ngôn ngữ. Máy chủ chỉ còn là cầu nối nhỏ để tải tệp từ xa, đọc PostgreSQL, MySQL, MariaDB ở chế độ chỉ
+đọc và chuyển tiếp tới mô hình dịch vụ. Người dùng nhập được dữ liệu từ tệp, web, kho đám mây và ba hệ cơ sở dữ liệu, xem và
+làm sạch bảng, chấm điểm chất lượng bằng Inspector, chạy SQL có biểu đồ và gợi ý tối ưu, lập trình bằng sổ tay Python, và hỏi
+trợ lý trả lời bằng SQL đã chạy, trong đó mô hình chỉ thấy lược đồ. So với phiên bản xử lí ở máy chủ, dữ liệu không còn phải
+tải lên, trả trang nhanh hơn 4 đến 5 lần, và mã máy chủ giảm từ khoảng 4.900 xuống khoảng 2.100 dòng.
 
-Về cải tiến, so với phiên bản xử lí ở máy chủ trước đó, dữ liệu không còn phải tải lên máy chủ và mô hình không còn nhận
-giá trị mẫu của bảng. Câu trả lời của trợ lý được truyền dần, người dùng có thể dùng mô hình mở mà không cần khoá API, và hệ
-thống hỗ trợ thêm MySQL, MariaDB cùng chế độ truy vấn trực tiếp. Thời gian trả trang nhanh hơn 4 đến 5 lần, nhập tệp nhanh
-hơn 1,7 lần, và mã máy chủ giảm từ khoảng 4.900 xuống khoảng 2.100 dòng.
+Về chất lượng, hệ thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với cơ sở dữ liệu thật, 9 ca kiểm thử động cơ và 23
+kịch bản đầu-cuối, và mọi hành vi tấn công được thử đều bị chặn. Với bảng một triệu dòng, tệp 55 MB được nhập trong 1,14
+giây, mỗi trang trả về trong khoảng 10 ms và Inspector mất khoảng 4 giây, đều đạt yêu cầu. Trợ lý trả lời đúng 97\% câu hỏi
+với Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy ngay trong trình duyệt.
 
-Về hiệu năng và chất lượng, với bảng một triệu dòng được xử lí hoàn toàn trong trình duyệt, tệp 55 MB được nhập trong 1,14
-giây, mỗi trang được trả về trong khoảng 10 ms, truy vấn gom nhóm mất 70 ms và Inspector mất khoảng 4 giây. Tất cả đều đạt
-các yêu cầu đã đặt ra. Inspector phát hiện đủ và đúng các lỗi được chèn cố ý, với điểm số khớp với tính toán lí thuyết. Hệ
-thống có 26 ca kiểm thử máy chủ, 36 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 9 ca kiểm thử động cơ và 23 kịch bản
-đầu-cuối trên hai kích thước màn hình, tất cả đều đạt. Mọi hành vi tấn công được thử đều bị chặn. Trên bộ đánh giá 36 câu có
-đáp án, trợ lý trả lời đúng 97\% với Qwen2.5-Coder 7B và 78\% với bản 1.5B. Với bản 7B, trợ lý từ chối đúng mọi câu ngoài
-phạm vi và không có câu trả lời nào nêu con số không do truy vấn tính ra.
+Về so sánh, VDAgent nhanh hơn pandas chạy trong trình duyệt từ 3,4 đến 13,6 lần và nhanh hơn pandas bản gốc từ 2,5 đến 5 lần ở
+các thao tác tương tác, nhưng chậm hơn DuckDB bản gốc từ 2,5 đến 6 lần. VDAgent tốt hơn các công cụ khác ở bốn tình huống
+chiếm phần lớn thời gian khám phá dữ liệu, và kém hơn về tốc độ tối đa, sửa từng ô, làm việc nhóm và học máy.
 
-Về so sánh với các công cụ tương tự, trên cùng máy và cùng dữ liệu, VDAgent nhanh hơn pandas chạy trong trình duyệt ở mọi
-thao tác được đo, với sắp xếp nhanh hơn 13,6 lần, tìm kiếm nhanh hơn 6,3 lần và gom nhóm nhanh hơn 3,4 lần. VDAgent cũng
-nhanh hơn pandas bản gốc từ 2,5 đến 5 lần ở các thao tác tương tác, nhưng chậm hơn DuckDB bản gốc từ 2,5 đến 6 lần. VDAgent
-tốt hơn các công cụ khác ở bốn tình huống: mở bảng vượt giới hạn dòng của bảng tính, tìm lỗi chất lượng không cần viết mã,
-hỏi trợ lý AI mà dữ liệu không rời khỏi máy, và bắt đầu làm việc mà không cần cài đặt. Ngược lại, VDAgent kém hơn về tốc độ
-tối đa, về khả năng sửa từng ô, làm việc nhóm và học máy. Như vậy, VDAgent không phải là công cụ tốt nhất ở mọi mặt, nhưng
-tốt hơn ở những việc chiếm phần lớn thời gian của bước khám phá dữ liệu.
-
-Bài học quan trọng nhất rút ra từ đồ án là cần lựa chọn đúng nơi thực hiện việc tính toán. Việc chuyển tính toán vào trình
-duyệt giúp dữ liệu được giữ riêng tư hơn, giúp hệ thống nhanh hơn ở hầu hết các thao tác, và giúp phần máy chủ nhỏ đến mức
-gần như không cần vận hành. Đổi lại, hệ thống mất khả năng xử lí song song trên nhiều nhân và phụ thuộc vào bộ nhớ của trình
-duyệt.
+Bài học quan trọng nhất là cần chọn đúng nơi thực hiện tính toán. Chuyển tính toán vào trình duyệt giúp dữ liệu riêng tư hơn,
+hệ thống nhanh hơn ở hầu hết thao tác và máy chủ nhỏ đến mức gần như không cần vận hành. Đổi lại, hệ thống mất khả năng xử lí
+song song và phụ thuộc vào bộ nhớ của trình duyệt.
 
 \section{Hạn chế}
 
-Bên cạnh các kết quả đạt được, hệ thống vẫn còn một số hạn chế sau:
-
 \begin{itemize}
-\item \textbf{Đánh giá trợ lý còn hẹp}: bộ đánh giá chỉ gồm 46 câu trên ba bộ dữ liệu mẫu. WebLLM mới được đánh giá với bản
-1.5B trên một GPU tích hợp, các mô hình dịch vụ chưa được đánh giá, và tiêu chí chấm chỉ xét câu lệnh đầu tiên.
-\item \textbf{Mô hình nhỏ còn nhiều lỗi}: bản 1.5B, cần khoảng 1,6 GB bộ nhớ GPU và khoảng 1 GB dữ liệu tải về ở lần đầu,
-vẫn chọn nhầm cột hoặc đoán sai giá trị của cột phân loại. Mô hình này trả lời kém hơn rõ rệt với câu hỏi tiếng Việt, và khi
-chạy qua Ollama chỉ từ chối được một nửa số câu ngoài phạm vi, vì giới hạn phạm vi mới chỉ được đặt trong lời nhắc.
-\item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chỉ chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ trình duyệt. Dữ liệu
-nằm trong OPFS của một trình duyệt nên chưa đồng bộ được giữa các máy, và tại một thời điểm chỉ một thẻ được lưu dữ liệu bền
-vững.
-\item \textbf{Phạm vi nguồn dữ liệu và thao tác}: hệ thống chưa hỗ trợ SQL Server hay các kho dữ liệu đám mây. Kết nối MySQL
-và MariaDB mới hỗ trợ đăng nhập bằng mật khẩu. Chức năng nhập từ MotherDuck chưa được kiểm thử với dịch vụ thật, và người
-dùng chưa sửa được trực tiếp từng ô dữ liệu.
-\item \textbf{Kiểm thử chưa bao phủ hết}: việc kiểm tra địa chỉ ở từng bước chuyển hướng, các giới hạn của chức năng tải từ
-xa, việc giữ nội dung khi chuyển khung nhìn và chức năng xoá bảng chưa có kiểm thử tự động.
+\item \textbf{Đánh giá trợ lý còn hẹp}: chỉ 46 câu trên ba bộ dữ liệu mẫu, WebLLM mới được đo trên một GPU tích hợp, mô hình
+dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
+\item \textbf{Mô hình nhỏ còn nhiều lỗi}: bản 1.5B vẫn chọn nhầm cột, đoán sai giá trị cột phân loại, trả lời kém hơn với câu
+hỏi tiếng Việt, và chỉ từ chối được một nửa câu ngoài phạm vi khi chạy qua Ollama.
+\item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ, dữ liệu chưa đồng bộ
+giữa các máy, và mỗi lúc chỉ một thẻ được lưu dữ liệu bền vững.
+\item \textbf{Phạm vi chức năng và kiểm thử}: chưa hỗ trợ SQL Server hay kho dữ liệu đám mây, chưa sửa trực tiếp từng ô, và một
+số phần như nhập từ MotherDuck, kiểm tra từng bước chuyển hướng hay xoá bảng chưa có kiểm thử tự động.
 \end{itemize}
 
 \section{Hướng phát triển}
 
-Từ các hạn chế trên, đồ án đề xuất bốn hướng phát triển tiếp theo:
-
 \begin{enumerate}
-\item \textbf{Nâng cao độ chính xác của trợ lý}: đưa danh sách giá trị của các cột phân loại có ít giá trị vào lời nhắc, để
-mô hình viết đúng \code{'Female'} thay vì \code{'F'}. Việc này có thể thực hiện tự động với mô hình chạy trên máy, còn với mô
-hình dịch vụ thì cần hỏi ý kiến người dùng trước. Khi có nhiều bảng, hệ thống chỉ nên đưa vào lời nhắc những bảng và cột liên
-quan tới câu hỏi. Bộ đánh giá cũng cần được mở rộng sang các mô hình dịch vụ và các loại GPU khác.
-\item \textbf{Dùng DuckDB-WASM đa luồng}: trang web đã được cách ly nguồn gốc chéo, là điều kiện để dùng phiên bản
-DuckDB-WASM có hỗ trợ đa luồng. Phiên bản này có thể giúp tăng tốc thao tác tìm kiếm và Inspector trên các bảng lớn.
-\item \textbf{Mở rộng kiểm thử}: đưa bộ kiểm thử tích hợp cơ sở dữ liệu, hiện đang chạy bằng Docker trên máy, vào quy trình
-tích hợp liên tục, bổ sung kiểm thử tự động cho các phần còn thiếu, và dùng tài khoản thử nghiệm để kiểm thử với MotherDuck.
-\item \textbf{Đồng bộ, chia sẻ và mở rộng chức năng}: bổ sung đăng nhập tuỳ chọn để sao lưu danh mục, hỗ trợ thêm SQL Server
-và các kho dữ liệu đám mây, cho phép sửa trực tiếp trong ô, và phát hiện khoá ứng viên, phụ thuộc hàm theo phân loại của
-Abedjan và cộng sự~\cite{abedjan2015}.
+\item \textbf{Nâng cao độ chính xác của trợ lý}: đưa danh sách giá trị của các cột phân loại ít giá trị vào lời nhắc để mô hình
+viết đúng \code{'Female'} thay vì \code{'F'}, chỉ đưa vào lời nhắc những bảng và cột liên quan, và mở rộng bộ đánh giá sang mô
+hình dịch vụ và các GPU khác.
+\item \textbf{Dùng DuckDB-WASM đa luồng}: trang đã được cách ly nguồn gốc chéo, là điều kiện để dùng bản đa luồng nhằm tăng tốc
+tìm kiếm và Inspector trên bảng lớn.
+\item \textbf{Mở rộng kiểm thử}: đưa bộ kiểm thử tích hợp vào quy trình tích hợp liên tục và bổ sung kiểm thử cho các phần còn
+thiếu.
+\item \textbf{Mở rộng chức năng}: thêm đăng nhập tuỳ chọn để sao lưu danh mục, hỗ trợ SQL Server và kho dữ liệu đám mây, cho
+phép sửa trong ô, và phát hiện khoá ứng viên, phụ thuộc hàm theo phân loại của Abedjan và cộng sự~\cite{abedjan2015}.
 \end{enumerate}
 
 Với một động cơ phân tích nhanh chạy ngay trên máy người dùng, một giao diện thống nhất và một trợ lý không bao giờ nhìn thấy
-dữ liệu, VDAgent có thể trở thành công cụ hữu ích cho sinh viên, nhà nghiên cứu và nhà phân tích nghiệp vụ ở bước đầu tiên
-của các dự án dữ liệu, giúp họ hiểu dữ liệu của mình mà không phải giao dữ liệu đó cho bên khác.
+dữ liệu, VDAgent có thể là công cụ hữu ích cho sinh viên, nhà nghiên cứu và nhà phân tích nghiệp vụ ở bước đầu tiên của các
+dự án dữ liệu.
