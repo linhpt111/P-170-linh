@@ -1,140 +1,168 @@
 \chapter{Kiểm thử và đánh giá}
 
-Chương này đánh giá hệ thống theo bốn câu hỏi: hệ thống có hoạt động đúng không, có an toàn và giữ được tính riêng tư của
-dữ liệu không, xử lí nhanh đến mức nào và trợ lý trả lời chính xác đến đâu, và so với phiên bản trước cùng các công cụ
-tương tự thì tốt hơn, kém hơn ở điểm nào. Với mỗi nhóm kiểm thử, chương lần lượt mô tả kịch bản, trình bày kết quả và đánh
-giá kết quả.
+Chương này kiểm chứng VDAgent bằng số liệu thực tế để trả lời bốn câu hỏi: hệ thống có hoạt động đúng không, có giữ an toàn
+và riêng tư cho dữ liệu không, chạy nhanh đến mức nào và trợ lý trả lời chính xác đến đâu, và so với phiên bản trước cùng các
+công cụ tương tự thì hơn, kém ở điểm nào. Mỗi nhóm kiểm thử được trình bày theo ba phần: mô tả kịch bản (kiểm tra điều gì và
+bằng cách nào), kết quả chạy thực tế, và đánh giá ý nghĩa của kết quả. Mã nguồn của các bộ kiểm thử và bộ đánh giá trợ lý
+nằm trong kho mã của đồ án, ở các thư mục \code{tests/}, \code{frontend/e2e/} và \code{eval/}.
 
 \section{Môi trường và phương pháp kiểm thử}
 \label{sec:test-setup}
 
 Mọi phép kiểm thử và đo đạc được thực hiện trên cùng một máy tính xách tay dùng bộ xử lí Intel Core Ultra 7 155H (22
-luồng), 31,4 GB RAM, GPU tích hợp Intel Arc và Windows 11. Phía trình duyệt dùng Chromium 151 do Playwright 1.62 điều
-khiển. Phía máy chủ dùng Python 3.13 và pytest 9.2. PostgreSQL 16, MySQL 8.4 và MariaDB 11.4 chạy trong Docker. Hệ thống
-được kiểm thử ở năm tầng:
+luồng), 31,4 GB RAM, GPU tích hợp Intel Arc và Windows 11. Giao diện được chạy trên trình duyệt Chromium 151 do công cụ
+Playwright 1.62 điều khiển tự động. Máy chủ cầu nối được kiểm thử bằng pytest 9.2 trên Python 3.13. Ba hệ cơ sở dữ liệu
+PostgreSQL 16, MySQL 8.4 và MariaDB 11.4 chạy trong Docker.
 
-\begin{itemize}
-\item \textbf{Máy chủ cầu nối}: pytest gọi trực tiếp ứng dụng FastAPI qua \code{httpx.ASGITransport}. Các nhà cung cấp mô
-hình được thay bằng \code{httpx.MockTransport}, nên kiểm thử không cần Internet nhưng vẫn kiểm tra được yêu cầu mà máy chủ
-gửi đi.
-\item \textbf{Tích hợp}: pytest chạy với ba hệ cơ sở dữ liệu thật trong Docker.
-\item \textbf{Động cơ dữ liệu}: \code{engine.spec.js} gọi trực tiếp các mô-đun \code{engine/} trong Chromium, với
-DuckDB-WASM và OPFS thật.
-\item \textbf{Đầu-cuối}: \code{app.spec.js} thao tác trên giao diện thật như một người dùng, chỉ giả lập máy chủ cầu nối,
-trên hai cấu hình màn hình là máy tính và điện thoại Pixel 7.
-\item \textbf{Trực tiếp}: \code{live.spec.js} chạy giao diện cùng máy chủ cầu nối và cơ sở dữ liệu thật.
-\end{itemize}
+Hệ thống được kiểm thử theo năm tầng, đi từ từng thành phần riêng lẻ tới toàn bộ hệ thống (Bảng~\ref{tab:test-summary}). Ở
+tầng máy chủ và tầng đầu-cuối, các thành phần bên ngoài như mô hình ngôn ngữ hay máy chủ cầu nối được thay bằng thành phần
+\textit{giả lập}, tức là một chương trình nhỏ trả lời theo nội dung định sẵn. Cách làm này giúp kết quả lặp lại được ở mọi
+lần chạy, và cho phép kiểm tra chính xác những dữ liệu mà hệ thống gửi đi. Tầng tích hợp và tầng trực tiếp thì dùng các thành
+phần thật để bảo đảm hệ thống cũng hoạt động đúng trong điều kiện thực tế.
 
-Bảng~\ref{tab:test-summary} tổng hợp kết quả của lần chạy cuối cùng. Tất cả các ca đều đạt. Mười lượt được bỏ qua theo
-thiết kế, gồm chín ca động cơ chỉ chạy trên cấu hình máy tính vì không phụ thuộc kích thước màn hình, và kịch bản phím tắt
-không áp dụng cho điện thoại.
-
-\begin{table}[htbp]{Tổng hợp kết quả kiểm thử tự động}
+\begin{table}[htbp]{Các tầng kiểm thử và kết quả lần chạy cuối}
 \centering
 \small
-\begin{tabular}{|L{3.4cm}|L{4.6cm}|C{2.0cm}|C{1.6cm}|C{2.0cm}|}
+\begin{tabular}{|L{2.6cm}|L{6.4cm}|C{1.9cm}|C{1.3cm}|C{1.6cm}|}
 \hline
-\textbf{Tầng kiểm thử} & \textbf{Công cụ và môi trường} & \textbf{Số ca hoặc lượt} & \textbf{Đạt} & \textbf{Thời gian chạy} \\ \hline
-Máy chủ cầu nối & pytest, nguồn và mô hình giả lập & 26 ca & 26 & 2,7 giây \\ \hline
-Tích hợp & pytest, ba hệ cơ sở dữ liệu thật & 36 ca & 36 & 4,7 giây \\ \hline
-Động cơ dữ liệu & Playwright, DuckDB-WASM và OPFS thật & 9 ca & 9 & 29 giây \\ \hline
-Đầu-cuối & Playwright, giao diện thật, hai cấu hình màn hình & 45 lượt & 45 & 3,5 phút \\ \hline
-Trực tiếp & Máy chủ cầu nối và cơ sở dữ liệu thật & 4 kịch bản & 4 & 44 giây \\ \hline
-Tràn ngang & \code{visual-audit.mjs}, rộng 1.440 và 390 điểm ảnh & Mọi khung nhìn & Không tràn & -- \\ \hline
+\textbf{Tầng kiểm thử} & \textbf{Kiểm tra điều gì} & \textbf{Số ca} & \textbf{Đạt} & \textbf{Thời gian} \\ \hline
+Máy chủ cầu nối & Các điểm cuối của máy chủ trả lời đúng và từ chối yêu cầu không hợp lệ & 26 ca & 26 & 2,7 giây \\ \hline
+Tích hợp & Máy chủ đọc đúng PostgreSQL, MySQL, MariaDB thật và không ghi được vào chúng & 36 ca & 36 & 4,7 giây \\ \hline
+Động cơ dữ liệu & Lớp dữ liệu trong trình duyệt nhập, truy vấn và kiểm tra chất lượng đúng & 9 ca & 9 & 29 giây \\ \hline
+Đầu-cuối & Người dùng thao tác trên giao diện thật nhận được kết quả đúng, trên máy tính và điện thoại & 45 lượt (23 kịch bản) & 45 & 3,5 phút \\ \hline
+Trực tiếp & Giao diện, máy chủ cầu nối và cơ sở dữ liệu thật chạy cùng nhau & 4 kịch bản & 4 & 44 giây \\ \hline
 \end{tabular}
 \label{tab:test-summary}
 \end{table}
+
+Hình~\ref{fig:test-run} trích kết quả in ra màn hình ở lần chạy cuối của các bộ kiểm thử. Tất cả các ca đều đạt. Mười lượt
+được bỏ qua theo thiết kế: chín ca kiểm thử động cơ không phụ thuộc kích thước màn hình nên chỉ chạy trên cấu hình máy tính,
+và kịch bản phím tắt không áp dụng cho điện thoại. Ngoài ra, chương trình \code{visual-audit.mjs} mở mọi khung nhìn ở độ rộng
+1.440 và 390 điểm ảnh và không phát hiện khung nhìn nào bị tràn ngang.
+
+\begin{figure}[htbp]{Kết quả chạy các bộ kiểm thử tự động (trích từ cửa sổ dòng lệnh)}
+\centering
+\begin{lstlisting}[numbers=none, basicstyle=\ttfamily\footnotesize]
+$ pytest tests --ignore=tests/integration
+collected 26 items
+tests\test_api\test_server_api.py ...............             [ 57%]
+tests\test_sources.py ...........                             [100%]
+============================= 26 passed in 2.67s =============
+
+$ VDAGENT_TEST_DATABASES=1 pytest tests/integration
+collected 36 items
+============================= 36 passed in 4.67s =============
+
+$ npx playwright test e2e/app.spec.js e2e/engine.spec.js
+  10 skipped
+  54 passed (4.1m)
+
+$ PLAYWRIGHT_LIVE=1 npx playwright test e2e/live.spec.js
+  4 passed (44.2s)
+\end{lstlisting}
+\label{fig:test-run}
+\end{figure}
 
 \section{Kiểm thử máy chủ cầu nối}
 
 \subsection{Mô tả kịch bản}
 
-Bộ kiểm thử máy chủ gồm 26 ca, chia thành năm nhóm (Bảng~\ref{tab:server-tests}). Mỗi ca gửi một yêu cầu tới máy chủ rồi so
-sánh phản hồi với kết quả mong đợi. Chẳng hạn, ở ca chuyển tiếp luồng, nhà cung cấp giả lập trả về hai sự kiện SSE theo
-định dạng OpenAI, và ca kiểm thử khẳng định trình duyệt nhận đúng các sự kiện \code{delta}, \code{done}, đồng thời yêu cầu
-gửi đi có đúng địa chỉ, khoá và tên mô hình. Việc kiểm tra quyền trên cơ sở dữ liệu thật được trình bày ở
-Mục~\ref{sec:db-integration}.
+Mục tiêu của tầng này là kiểm tra rằng máy chủ cầu nối làm đúng ba việc của nó và từ chối mọi yêu cầu không hợp lệ. Bộ kiểm
+thử gồm 26 ca, chia thành năm nhóm như trong Bảng~\ref{tab:server-tests}. Mỗi ca gửi một yêu cầu tới máy chủ rồi so sánh phản
+hồi với kết quả mong đợi. Ví dụ, ở ca chuyển tiếp mô hình, nhà cung cấp giả lập trả về hai mẩu câu trả lời theo định dạng
+của OpenAI. Ca kiểm thử khẳng định trình duyệt nhận được đúng hai mẩu đó theo thứ tự, và yêu cầu mà máy chủ gửi tới nhà cung
+cấp có đúng địa chỉ, khoá API và tên mô hình.
 
 \begin{table}[htbp]{Các ca kiểm thử máy chủ cầu nối}
 \centering
 \small
-\begin{tabular}{|L{2.6cm}|C{0.9cm}|L{9.2cm}|C{1.4cm}|}
+\begin{tabular}{|L{2.3cm}|C{0.9cm}|L{4.8cm}|L{4.4cm}|C{1.3cm}|}
 \hline
-\textbf{Nhóm} & \textbf{Số ca} & \textbf{Kịch bản và kết quả mong đợi} & \textbf{Kết quả} \\ \hline
-Phạm vi máy chủ & 1 & Không có điểm cuối nào nhận bảng, thư mục hay sổ tay & Đạt \\ \hline
-Chuyển tiếp mô hình & 5 & Thiếu khoá trả mã 400, khoá sai trả 401, \code{custom} chưa bật trả 403, luồng SSE được chuyển đúng thành \code{delta} & 5/5 đạt \\ \hline
-Tải tệp từ xa & 3 & Tệp trả về kèm tên, \code{127.0.0.1} bị từ chối, \code{s3://} và \code{gs://} được đổi sang HTTPS & 3/3 đạt \\ \hline
-Kết nối CSDL & 6 & Lỗi kết nối không lộ mật khẩu, loại CSDL lạ bị từ chối, truy vấn và trích CSV tuân theo giới hạn dòng & 6/6 đạt \\ \hline
-Cấu hình nguồn & 11 & Cổng, trình điều khiển, TLS đúng theo loại, đọc đúng \code{SHOW GRANTS} kể cả quyền qua role, chọn đúng giữa trích trọn bảng và lấy mẫu & 11/11 đạt \\ \hline
+\textbf{Nhóm} & \textbf{Số ca} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả} \\ \hline
+Phạm vi máy chủ & 1 & Liệt kê mọi điểm cuối của máy chủ & Không có điểm cuối nào nhận bảng, thư mục hay sổ tay & Đạt \\ \hline
+Chuyển tiếp mô hình & 5 & Gửi yêu cầu thiếu khoá, khoá sai, dùng nhà cung cấp \code{custom} chưa bật, và một yêu cầu hợp lệ & Trả mã 400, 401, 403 tương ứng. Yêu cầu hợp lệ nhận đúng luồng câu trả lời & 5/5 đạt \\ \hline
+Tải tệp từ xa & 3 & Tải một tệp hợp lệ, tải từ \code{127.0.0.1}, tải từ \code{s3://} và \code{gs://} & Tệp trả về kèm tên, địa chỉ nội bộ bị từ chối, địa chỉ đám mây được đổi sang HTTPS & 3/3 đạt \\ \hline
+Kết nối CSDL & 6 & Lưu kết nối tới máy không tồn tại, dùng loại CSDL lạ, truy vấn và trích bảng & Lỗi không chứa mật khẩu và không lưu gì, loại lạ bị từ chối, kết quả tuân theo giới hạn dòng & 6/6 đạt \\ \hline
+Cấu hình nguồn & 11 & Tạo cấu hình cho từng loại CSDL, đọc các danh sách quyền mẫu, trích bảng lớn hơn giới hạn & Cấu hình đúng theo loại, nhận ra quyền ghi kể cả qua role, lấy mẫu ngẫu nhiên đúng cú pháp từng hệ & 11/11 đạt \\ \hline
 \end{tabular}
 \label{tab:server-tests}
 \end{table}
 
 \subsection{Kết quả}
 
-Cả 26 ca đều đạt trong 2,67 giây. Ca lâu nhất mất 2,3 giây là ca lưu kết nối tới một máy chủ không tồn tại, vì máy chủ cầu
-nối phải chờ hết thời gian kết nối. Các ca còn lại đều chạy dưới 0,2 giây.
+Cả 26 ca đều đạt, với tổng thời gian 2,67 giây. Ca lâu nhất mất 2,3 giây là ca lưu kết nối tới một máy chủ không tồn tại,
+vì máy chủ cầu nối phải chờ hết thời gian chờ kết nối rồi mới báo lỗi. Các ca còn lại đều chạy dưới 0,2 giây.
 
 \subsection{Đánh giá}
 
-Máy chủ cầu nối xử lí đúng các yêu cầu hợp lệ và từ chối các yêu cầu không hợp lệ bằng mã lỗi phù hợp. Ca kiểm tra phạm vi
-khẳng định máy chủ không nhận dữ liệu của người dùng (NFR06). Hạn chế là việc kiểm tra địa chỉ ở từng bước chuyển hướng và
-các giới hạn 300 MB, 60 giây của chức năng tải từ xa chưa có kiểm thử tự động.
+Kết quả cho thấy máy chủ cầu nối xử lí đúng các yêu cầu hợp lệ và từ chối các yêu cầu không hợp lệ bằng mã lỗi phù hợp. Hai
+kết quả quan trọng về an toàn là máy chủ không có điểm cuối nào nhận dữ liệu của người dùng (NFR06), và thông báo lỗi kết
+nối không làm lộ mật khẩu. Hạn chế của tầng này là chưa có kiểm thử tự động cho việc kiểm tra địa chỉ ở từng bước chuyển
+hướng và cho các giới hạn 300 MB, 60 giây của chức năng tải từ xa.
 
 \section{Kiểm thử động cơ dữ liệu}
 
 \subsection{Mô tả kịch bản}
 
-Mỗi ca kiểm thử động cơ tạo một bộ dữ liệu nhỏ được thiết kế riêng, chẳng hạn một bảng được chèn sẵn các lỗi đã biết, gọi
-các hàm của lớp dữ liệu giống như giao diện, rồi so sánh kết quả với giá trị mong đợi (Bảng~\ref{tab:engine-tests}).
+Mục tiêu của tầng này là kiểm tra lớp dữ liệu, phần quan trọng nhất của hệ thống vì mọi chức năng đều đi qua nó. Mỗi ca kiểm
+thử tạo một bộ dữ liệu nhỏ được thiết kế riêng, sao cho đã biết trước kết quả đúng. Chẳng hạn, ca kiểm thử Inspector dùng một
+bảng 5 dòng được chèn sẵn đúng ba lỗi. Sau đó, ca kiểm thử gọi các hàm của lớp dữ liệu giống như giao diện vẫn gọi, rồi so
+sánh kết quả thực tế với kết quả mong đợi (Bảng~\ref{tab:engine-tests}).
 
 \begin{table}[htbp]{Các ca kiểm thử động cơ dữ liệu}
 \centering
 \small
-\begin{tabular}{|C{0.6cm}|L{3.0cm}|L{8.4cm}|C{1.8cm}|}
+\begin{tabular}{|C{0.6cm}|L{4.6cm}|L{4.6cm}|L{3.4cm}|}
 \hline
-\textbf{STT} & \textbf{Ca kiểm thử} & \textbf{Kịch bản và kết quả mong đợi} & \textbf{Kết quả} \\ \hline
-1 & Tách câu lệnh SQL & Dấu chấm phẩy trong chuỗi, chú thích, khối \code{\$\$} không tách câu lệnh. Chỉ \code{SUMMARIZE} và \code{(SELECT 1)} là câu lệnh đọc & Đạt, 1,7 s \\ \hline
-2 & Nhập CSV, xem trang & Tệp 3 dòng, 4 cột có kiểu đúng, sắp xếp và tìm kiếm đúng, \code{DECIMAL(10,2)} giữ giá trị 1,5 & Đạt, 2,5 s \\ \hline
-3 & Chạy nhiều câu lệnh & Ba câu lệnh chạy lần lượt, lỗi nêu đúng cột sai, chỉ kết quả \code{SELECT} được lưu thành bảng & Đạt, 2,4 s \\ \hline
-4 & Xuất và đọc lại & Bảng có chữ tiếng Việt xuất ra CSV, Parquet, JSON, Excel và đọc lại giống hệt & Đạt, 5,9 s \\ \hline
-5 & Inspector & Bảng có sẵn 1 dòng trùng, 2 giá trị thiếu, 1 khoảng trắng thừa. Phát hiện đủ cả ba, mọi câu lệnh gợi ý là \code{SELECT} & Đạt, 2,5 s \\ \hline
-6 & Thư mục & Xoá thư mục chuyển bảng đã đổi tên về thư mục mặc định & Đạt, 2,7 s \\ \hline
-7 & Gợi ý tối ưu & Gợi ý đúng cho \code{SELECT *} và nối chéo, không gợi ý thừa cho truy vấn tốt & Đạt, 2,8 s \\ \hline
-8 & Worker gặp lỗi & Truy vấn đang chạy nhận lỗi thay vì treo, động cơ khởi động lại từ OPFS, bảng còn nguyên & Đạt, 5,0 s \\ \hline
-9 & Giới hạn thời gian & Truy vấn vượt 1 giây bị dừng, truy vấn sau trên cùng kết nối vẫn chạy & Đạt, 3,3 s \\ \hline
+\textbf{STT} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả thực tế} \\ \hline
+1 & Tách đoạn SQL có dấu chấm phẩy trong chuỗi, chú thích, khối \code{\$\$}, và phân loại 5 câu lệnh & Tách đúng 4 câu lệnh, chỉ \code{SUMMARIZE} và \code{(SELECT 1)} là câu lệnh đọc & Đúng như mong đợi (1,7 s) \\ \hline
+2 & Nhập tệp CSV 3 dòng, 4 cột, sắp xếp, tìm ``south'' và đọc một giá trị \code{DECIMAL(10,2)} & Kiểu cột đúng, tìm thấy 1 dòng, giá trị thập phân giữ nguyên & Kiểu \code{BIGINT}, \code{VARCHAR}, \code{DOUBLE}, \code{DATE}, 1 dòng, giá trị 1,5 (2,5 s) \\ \hline
+3 & Chạy 3 câu lệnh có \code{INSERT}, một câu lệnh sai tên cột, rồi lưu kết quả thành bảng & Chạy lần lượt, lỗi nêu đúng tên cột sai, chỉ kết quả \code{SELECT} được lưu & Đúng như mong đợi, lịch sử ghi cả lần lỗi (2,4 s) \\ \hline
+4 & Xuất bảng có chữ tiếng Việt ra CSV, Parquet, JSON, Excel rồi nhập lại & Dữ liệu đọc lại giống hệt bảng ban đầu & Giống hệt ở cả 4 định dạng (5,9 s) \\ \hline
+5 & Chạy Inspector trên bảng chèn sẵn 1 dòng trùng, 2 giá trị thiếu, 1 khoảng trắng thừa & Phát hiện đủ 3 lỗi, mọi câu lệnh gợi ý là \code{SELECT} & Phát hiện đúng cả 3 lỗi (2,5 s) \\ \hline
+6 & Đổi tên một bảng trong thư mục rồi xoá thư mục & Bảng được chuyển về thư mục mặc định & Bảng về thư mục ``General'' (2,7 s) \\ \hline
+7 & Phân tích 6 câu lệnh trên bảng giả định 1 triệu dòng, 20 cột & Gợi ý cho \code{SELECT *} và nối chéo, không gợi ý thừa cho truy vấn tốt & Đúng, nút áp dụng thêm \code{LIMIT 1000} (2,8 s) \\ \hline
+8 & Giả lập worker của DuckDB bị lỗi khi đang chạy truy vấn & Báo lỗi thay vì treo, lần gọi sau khởi động lại động cơ & Báo lỗi rõ ràng, bảng đã lưu vẫn còn (5,0 s) \\ \hline
+9 & Chạy truy vấn rất nặng với giới hạn 1 giây, rồi chạy \code{SELECT 42} & Truy vấn nặng bị dừng, kết nối vẫn dùng được & Dừng sau 1 giây, truy vấn sau trả về 42 (3,3 s) \\ \hline
 \end{tabular}
 \label{tab:engine-tests}
 \end{table}
 
 \subsection{Kết quả}
 
-Cả 9 ca đều đạt trong khoảng 29 giây. Ca chậm nhất là ca xuất và đọc lại (5,9 giây) do phải ghi và đọc bốn định dạng tệp,
-tiếp theo là ca worker gặp lỗi (5,0 giây) do động cơ phải khởi động lại.
+Cả 9 ca đều đạt, với tổng thời gian khoảng 29 giây. Ca chậm nhất là ca xuất và đọc lại (5,9 giây), vì phải ghi và đọc lại bốn
+định dạng tệp. Ca chậm thứ hai là ca giả lập lỗi (5,0 giây), vì động cơ phải được khởi động lại từ đầu.
 
 \subsection{Đánh giá}
 
-Các ca 2, 5 và 7 kiểm tra những chỗ dễ sai: giá trị \code{DECIMAL} phải giữ phần thập phân, Inspector phải phát hiện đủ lỗi
-được chèn, và gợi ý ``nối chéo'' không được báo nhầm khi \code{GROUP BY} có dấu phẩy. Ca 8 và 9 xác nhận động cơ phục hồi
-được khi worker gặp lỗi và khi truy vấn quá nặng. Như vậy, lớp dữ liệu thực hiện đúng các chức năng chính và hoạt động ổn
-định khi gặp lỗi.
+Các ca 2, 5 và 7 kiểm tra những chỗ dễ sai nhất trong xử lí dữ liệu: giá trị thập phân phải được giữ đúng, Inspector phải
+phát hiện đủ và đúng lỗi, và gợi ý tối ưu không được báo nhầm. Hai ca 8 và 9 kiểm tra khả năng phục hồi. Ca 8 bảo đảm lỗi
+``nhập mãi không xong'' khi worker của DuckDB gặp sự cố, được mô tả ở Chương~5, không xuất hiện trở lại. Ca 9 bảo đảm một
+truy vấn quá nặng có thể bị dừng mà không làm hỏng kết nối. Như vậy, lớp dữ liệu vừa thực hiện đúng chức năng, vừa hoạt động
+ổn định khi gặp lỗi.
 
 \section{Kiểm thử đầu-cuối trên giao diện}
 
 \subsection{Mô tả kịch bản}
 
-Bộ kiểm thử đầu-cuối gồm 23 kịch bản mô phỏng thao tác của người dùng. Máy chủ cầu nối được thay bằng một máy chủ giả lập
-ghi lại mọi yêu cầu, nhờ đó kịch bản khẳng định được cả những dữ liệu \textit{không} được gửi đi. Các kịch bản trợ lý dùng
-một mô hình giả trả lời theo nội dung định sẵn qua luồng SSE, nên kết quả không phụ thuộc vào mô hình thật. Các kịch bản tìm
-phần tử theo vai trò và tên truy cập, nên đồng thời kiểm tra nhãn cho công cụ hỗ trợ. Bảng mẫu dùng trong kịch bản có 4
-dòng, cột điểm gồm các giá trị 70, 80, 85 và 95. Bảng~\ref{tab:e2e} trình bày các kịch bản, gộp những kịch bản cùng nhóm.
+Kiểm thử đầu-cuối mô phỏng đúng những gì người dùng làm: Playwright mở trình duyệt, bấm nút, gõ chữ, chọn tệp và kiểm tra
+những gì hiện ra trên màn hình. Mục tiêu là xác nhận các ca sử dụng ở Chương~3 hoạt động trọn vẹn trên giao diện thật. Bộ
+kiểm thử gồm 23 kịch bản, mỗi kịch bản chạy trên hai cấu hình màn hình là máy tính và điện thoại Pixel 7.
+
+Máy chủ cầu nối được thay bằng một máy chủ giả lập ghi lại mọi yêu cầu nhận được. Nhờ vậy, kịch bản không chỉ kiểm tra những gì
+hiển thị, mà còn khẳng định được những dữ liệu \textit{không} được gửi đi. Các kịch bản về trợ lý dùng một mô hình giả trả lời
+theo nội dung định sẵn, nên kết quả không phụ thuộc vào một mô hình thật có thể trả lời khác nhau giữa các lần chạy. Bảng mẫu
+dùng trong các kịch bản có 4 dòng, với cột điểm gồm các giá trị 70, 80, 85 và 95.
+
+Bảng~\ref{tab:e2e} trình bày các kịch bản, trong đó những kịch bản cùng chủ đề được gộp thành một dòng. Cột cuối ghi số lượt
+đạt trên tổng số lượt chạy và khoảng thời gian chạy của các lượt đó.
 
 \begin{table}[htbp]{Kịch bản kiểm thử đầu-cuối}
 \centering
 \small
 \begin{tabular}{|C{0.9cm}|L{5.0cm}|L{5.6cm}|C{2.6cm}|}
 \hline
-\textbf{STT} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả (số lượt, thời gian)} \\ \hline
+\textbf{STT} & \textbf{Kịch bản} & \textbf{Kết quả mong đợi} & \textbf{Kết quả thực tế} \\ \hline
 1--2 & Mở ứng dụng lần đầu, đóng phần giới thiệu & Vào thẳng màn hình làm việc, giới thiệu chỉ hiện lần đầu & 4/4 đạt, 1,5--4,4 s \\ \hline
 3 & Tạo, đổi tên, xoá thư mục & Cây thư mục cập nhật đúng & 2/2 đạt, 3,5--4,1 s \\ \hline
 4 & Nhập bảng mẫu, bật thống kê, mở Inspector, tải lại trang & Điểm sức khoẻ 100, chỉ có yêu cầu \code{GET} tới máy chủ, bảng còn sau khi tải lại & 2/2 đạt, 7,3--11,4 s \\ \hline
@@ -155,42 +183,48 @@ dòng, cột điểm gồm các giá trị 70, 80, 85 và 95. Bảng~\ref{tab:e2
 
 \subsection{Kết quả}
 
-Mỗi kịch bản chạy trên cả hai cấu hình, trừ kịch bản phím tắt. Cả 45 lượt đều đạt trong khoảng 3,5 phút. Kịch bản lâu nhất
-là kịch bản 4 (11,4 giây trên máy tính). Chương trình \code{visual-audit.mjs} không phát hiện khung nhìn nào bị tràn ngang ở
-cả hai độ rộng 1.440 và 390 điểm ảnh.
+Cả 45 lượt đều đạt, mất khoảng 3,5 phút. Kịch bản lâu nhất là kịch bản 4 (11,4 giây trên máy tính), vì phải nhập bảng, tính
+thống kê, chạy Inspector rồi tải lại trang.
 
 \subsection{Đánh giá}
 
-Các kịch bản bao phủ các ca sử dụng chính ở Chương~3, trừ việc chạy mã trong sổ tay vì cần tải Pyodide từ Internet. Kịch bản
-4 là bằng chứng cho tính riêng tư: trong suốt quá trình nhập, xem và kiểm tra chất lượng, trình duyệt không gửi dữ liệu nào
-lên máy chủ. Các kịch bản trợ lý xác nhận các cơ chế an toàn hoạt động đúng trên giao diện. Trong quá trình phát triển, kiểm
-thử với máy chủ thật đã phát hiện lỗi lệnh nhập từ kết nối đã lưu gửi \code{user\_id} trong thân yêu cầu thay vì trên địa
-chỉ. Sau khi sửa, kịch bản 19 được bổ sung để lỗi không quay lại.
+Các kịch bản bao phủ các ca sử dụng chính ở Chương~3, trừ việc chạy mã trong sổ tay, vì việc này cần tải Pyodide từ Internet.
+Kết quả quan trọng nhất là kịch bản 4: trong suốt quá trình nhập, xem và kiểm tra chất lượng, máy chủ giả lập chỉ nhận các yêu
+cầu \code{GET} lúc khởi động, tức là không có dữ liệu nào rời khỏi trình duyệt. Đây là bằng chứng trực tiếp cho mục tiêu riêng
+tư của đồ án. Các kịch bản 10, 12, 13, 21, 22 và 23 cho thấy các cơ chế an toàn của trợ lý hoạt động đúng ngay trên giao diện.
+
+Kiểm thử cũng đã giúp phát hiện lỗi trong quá trình phát triển. Lệnh nhập từ kết nối đã lưu từng gửi \code{user\_id} trong thân
+yêu cầu thay vì trên địa chỉ, nên máy chủ không tìm thấy kết nối. Lỗi này chỉ lộ ra khi chạy với máy chủ và cơ sở dữ liệu thật.
+Sau khi sửa, kịch bản 19 được bổ sung để lỗi không quay lại.
 
 \section{Kiểm thử với cơ sở dữ liệu thật}
 \label{sec:db-integration}
 
 \subsection{Mô tả kịch bản}
 
-Bộ kiểm thử tích hợp được dựng bằng Docker từ tệp \code{tests/integration/docker-compose.yml}. Mỗi máy chủ cơ sở dữ liệu có
-bảng \code{orders} ba dòng và bốn tài khoản: chỉ đọc, có quyền ghi, chỉ đọc qua role và có quyền ghi qua role.
-Bảng~\ref{tab:db-integration} mô tả bảy nhóm kịch bản, mỗi nhóm chạy trên cả ba hệ. Nhóm thứ năm cố ý tắt bước kiểm tra
-quyền rồi chạy câu lệnh ghi, để kiểm tra lớp bảo vệ thứ hai là phiên chỉ đọc. Ngoài ra, ba kịch bản trực tiếp đi trọn luồng
-qua giao diện và máy chủ thật: từ chối tài khoản ghi, lưu tài khoản đọc, nhập một bảng và truy vấn trực tiếp trên nguồn.
+Mục tiêu của tầng này là chứng minh hệ thống không thể ghi vào cơ sở dữ liệu nguồn của người dùng. Thiết kế ở Chương~4 dùng hai
+lớp bảo vệ. Lớp thứ nhất từ chối mọi tài khoản có quyền ghi ngay khi kết nối. Lớp thứ hai khoá phiên làm việc ở chế độ chỉ đọc,
+nên kể cả khi lớp thứ nhất bị bỏ qua, câu lệnh ghi vẫn bị chặn.
+
+Bộ kiểm thử được dựng bằng Docker từ tệp \code{tests/integration/docker-compose.yml}. Mỗi máy chủ cơ sở dữ liệu có bảng
+\code{orders} ba dòng và bốn tài khoản: chỉ đọc, có quyền ghi, chỉ đọc nhận quyền qua role, và có quyền ghi nhận quyền qua role.
+Bảng~\ref{tab:db-integration} mô tả bảy nhóm kịch bản, mỗi nhóm chạy trên cả ba hệ. Nhóm thứ năm cố ý tắt lớp bảo vệ thứ nhất
+rồi chạy các câu lệnh ghi, để kiểm tra riêng lớp thứ hai. Ngoài ra, ba kịch bản trực tiếp đi trọn luồng qua giao diện và máy chủ
+thật: thử lưu tài khoản có quyền ghi, lưu tài khoản chỉ đọc, nhập một bảng vào trình duyệt và truy vấn trực tiếp trên nguồn.
 
 \begin{table}[htbp]{Kết quả kiểm thử với PostgreSQL, MySQL và MariaDB thật}
 \centering
 \small
 \begin{tabular}{|L{10.4cm}|C{1.4cm}|C{2.6cm}|}
 \hline
-\textbf{Kịch bản và kết quả mong đợi} & \textbf{Số ca} & \textbf{Kết quả} \\ \hline
+\textbf{Kịch bản và kết quả mong đợi} & \textbf{Số ca} & \textbf{Kết quả thực tế} \\ \hline
 Tài khoản chỉ đọc liệt kê bảng, cột, đọc dòng, kiểu dữ liệu được chuyển đúng & 3 & Đạt \\ \hline
 Trích một bảng thành CSV & 3 & Đạt \\ \hline
 Tài khoản chỉ đọc nhận quyền qua role được chấp nhận & 3 & Đạt \\ \hline
 Tài khoản có quyền ghi, trực tiếp hoặc qua role, bị từ chối & 6 & Đạt, nêu đúng quyền \\ \hline
-Tắt kiểm tra quyền rồi chạy \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{CREATE}, \code{DROP}: phiên chỉ đọc vẫn chặn & 15 & Đạt \\ \hline
+Tắt lớp bảo vệ thứ nhất rồi chạy \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{CREATE}, \code{DROP}: phiên chỉ đọc vẫn chặn & 15 & Đạt, bảng vẫn còn 3 dòng \\ \hline
 Qua API: lưu tài khoản đọc, từ chối tài khoản ghi, chặn \code{DELETE} & 3 & Đạt \\ \hline
-Bảng lớn hơn giới hạn được lấy mẫu ngẫu nhiên, 12 lần lấy 2 trong 3 dòng phủ đủ cả 3 dòng & 3 & Đạt \\ \hline
+Bảng lớn hơn giới hạn được lấy mẫu ngẫu nhiên: 12 lần lấy 2 trong 3 dòng phải phủ đủ cả 3 dòng & 3 & Đạt \\ \hline
 \textbf{Tổng} & \textbf{36} & \textbf{Tất cả đạt} \\ \hline
 \end{tabular}
 \label{tab:db-integration}
@@ -198,100 +232,110 @@ Bảng lớn hơn giới hạn được lấy mẫu ngẫu nhiên, 12 lần lấ
 
 \subsection{Kết quả}
 
-Cả 36 ca tích hợp đều đạt trong 4,67 giây, và bốn kịch bản trực tiếp đạt trong 44,2 giây. Cả 15 câu lệnh ghi đều bị phiên
-chỉ đọc chặn với thông báo ``read-only transaction'' của từng hệ, và dữ liệu trong bảng không thay đổi.
+Cả 36 ca tích hợp đều đạt trong 4,67 giây, và bốn kịch bản trực tiếp đạt trong 44,2 giây. Cả 15 câu lệnh ghi trong nhóm thứ năm
+đều bị phiên chỉ đọc chặn. PostgreSQL báo lỗi ``cannot execute \dots{} in a read-only transaction'', còn MySQL và MariaDB báo
+lỗi ``Cannot execute statement in a READ ONLY transaction''. Sau các lần thử, bảng vẫn còn nguyên 3 dòng.
 
 \subsection{Đánh giá}
 
-Hệ thống đáp ứng yêu cầu NFR08 trên cả ba hệ. Tài khoản có quyền ghi bị từ chối ngay khi kết nối, kể cả khi quyền được cấp
-qua role. Nếu bước này bị vượt qua, phiên chỉ đọc vẫn chặn mọi câu lệnh ghi, nên thiết kế hai lớp vẫn an toàn khi một lớp
-không hoạt động.
+Hệ thống đáp ứng yêu cầu NFR08 trên cả ba hệ cơ sở dữ liệu. Mỗi lớp bảo vệ đều được kiểm tra riêng và đều hoạt động, nên dữ liệu
+nguồn vẫn an toàn ngay cả khi một lớp không làm được nhiệm vụ. Kịch bản lấy mẫu cũng cho thấy khi bảng lớn hơn giới hạn, mẫu
+được chọn ngẫu nhiên trên toàn bảng chứ không chỉ lấy những dòng đầu tiên.
 
 \section{Kiểm thử an toàn và riêng tư}
 
 \subsection{Mô tả kịch bản}
 
-Dựa trên các mối đe doạ ở Bảng~\ref{tab:security}, mỗi kịch bản mô phỏng một hành vi tấn công hoặc một tình huống có thể làm
-lộ dữ liệu, rồi kiểm tra hệ thống có chặn được không (Bảng~\ref{tab:security-tests}). Phần lớn các kịch bản nằm trong các bộ
-kiểm thử ở các mục trên và được chạy lại tự động.
+Mục tiêu của phần này là thử tấn công hệ thống theo từng mối đe doạ đã nêu ở Bảng~\ref{tab:security}. Với mỗi mối đe doạ, kịch
+bản đóng vai kẻ tấn công hoặc tạo ra tình huống có thể làm lộ dữ liệu, rồi kiểm tra xem hệ thống có chặn được không
+(Bảng~\ref{tab:security-tests}).
 
 \begin{table}[htbp]{Kết quả kiểm thử an toàn và riêng tư}
 \centering
 \small
-\begin{tabular}{|L{3.6cm}|L{6.6cm}|L{4.2cm}|}
+\begin{tabular}{|L{3.4cm}|L{5.8cm}|L{5.2cm}|}
 \hline
-\textbf{Mối đe doạ} & \textbf{Kịch bản thử} & \textbf{Kết quả} \\ \hline
-Dữ liệu bị gửi lên máy chủ & Nhập, xem, thống kê, mở Inspector và ghi lại mọi yêu cầu & Chỉ có \code{GET} lúc khởi động (tự động) \\ \hline
-Mô hình thấy dữ liệu & Kiểm tra lời nhắc và lần gọi sửa lỗi & Không có giá trị nào (tự động) \\ \hline
-Trợ lý chạy câu lệnh ghi & Mô hình giả trả về \code{DROP TABLE} & Bị chặn (tự động) \\ \hline
-Ghi vào CSDL nguồn & Dùng tài khoản có quyền ghi, hoặc tắt kiểm tra quyền rồi chạy câu lệnh ghi & Bị từ chối, phiên chỉ đọc chặn cả 15 trường hợp (tự động) \\ \hline
-SQL đọc tệp trên máy & \code{read\_csv('C:/Windows/win.ini')} trong trình duyệt & Không thấy tệp (thủ công) \\ \hline
-SSRF & \code{/remote/fetch} tới \code{127.0.0.1}, nhà cung cấp \code{custom} trỏ tới \code{10.0.0.5} & Mã 400 và 403, bị chặn (tự động) \\ \hline
-Lộ mật khẩu, khoá API & Lưu kết nối tới máy không tồn tại, gửi khoá sai & Không lộ, không lưu, lỗi không lặp lại khoá (tự động) \\ \hline
-Truy vấn làm treo động cơ & Truy vấn đếm 50 tỉ dòng rồi bấm dừng, truy vấn có giới hạn 1 giây & Truy vấn dừng (tự động) \\ \hline
+\textbf{Mối đe doạ} & \textbf{Kịch bản thử} & \textbf{Kết quả thực tế} \\ \hline
+Dữ liệu bị gửi lên máy chủ & Nhập, xem, thống kê, mở Inspector và ghi lại mọi yêu cầu & Chỉ có yêu cầu \code{GET} lúc khởi động \\ \hline
+Mô hình thấy dữ liệu & Kiểm tra nội dung lời nhắc và lần gọi sửa lỗi & Không có giá trị nào của bảng \\ \hline
+Trợ lý chạy câu lệnh ghi & Mô hình giả trả về \code{DROP TABLE} & Câu lệnh bị chặn, bảng còn nguyên \\ \hline
+Ghi vào CSDL nguồn & Dùng tài khoản có quyền ghi, hoặc tắt kiểm tra quyền rồi chạy câu lệnh ghi & Bị từ chối, phiên chỉ đọc chặn cả 15 trường hợp \\ \hline
+SQL đọc tệp trên máy & Chạy \code{read\_csv} và \code{read\_text} tới \code{C:/Windows/win.ini} trong trình duyệt & Báo không tìm thấy tệp và trả về 0 dòng \\ \hline
+SSRF & Gọi \code{/remote/fetch} tới \code{127.0.0.1}, đặt nhà cung cấp \code{custom} trỏ tới \code{10.0.0.5} & Bị chặn với mã 400 và 403 \\ \hline
+Lộ mật khẩu, khoá API & Lưu kết nối tới máy không tồn tại, gửi khoá sai & Lỗi không chứa mật khẩu, kết nối không được lưu, khoá sai bị trả mã 401 \\ \hline
+Truy vấn làm treo động cơ & Truy vấn đếm 50 tỉ dòng rồi bấm dừng, truy vấn có giới hạn 1 giây & Truy vấn dừng, ứng dụng vẫn dùng được \\ \hline
 \end{tabular}
 \label{tab:security-tests}
 \end{table}
 
 \subsection{Kết quả}
 
-Mọi hành vi được thử đều bị chặn hoặc không gây hậu quả. Tất cả các kịch bản chạy tự động, trừ kịch bản dùng SQL để đọc tệp
-trên máy người dùng được kiểm tra thủ công.
+Mọi hành vi được thử đều bị chặn hoặc không gây hậu quả. Các kịch bản đều nằm trong các bộ kiểm thử tự động ở các mục trên, trừ
+kịch bản đọc tệp trên máy được chạy bằng một chương trình kiểm tra riêng.
 
 \subsection{Đánh giá}
 
-Các biện pháp an toàn hoạt động đúng như thiết kế: dữ liệu không bị gửi lên máy chủ, mô hình không nhận giá trị nào của
-bảng, và các đường tấn công SSRF được thử đều bị chặn. Phần chưa có kiểm thử tự động là việc kiểm tra từng bước chuyển hướng
-và các giới hạn kích thước, thời gian của chức năng tải từ xa.
+Kết quả xác nhận ba điểm cốt lõi về riêng tư và an toàn của VDAgent. Thứ nhất, dữ liệu không bị gửi lên máy chủ. Thứ hai, mô hình
+ngôn ngữ không nhận được giá trị nào của bảng. Thứ ba, mã SQL chạy trong trình duyệt không đọc được tệp trên máy người dùng. Phần
+chưa có kiểm thử tự động là việc kiểm tra từng bước chuyển hướng và các giới hạn kích thước, thời gian của chức năng tải từ xa.
 
 \section{Đánh giá hiệu năng}
 
 \subsection{Mô tả phép đo}
 
-Phép đo dùng DuckDB-WASM 1.32.0 (bản một luồng) mở cơ sở dữ liệu trên OPFS như khi dùng thật, không có máy chủ cầu nối. Dữ
-liệu là bảng đơn hàng tổng hợp 9 cột với 10 nghìn, 100 nghìn và 1 triệu dòng, sinh với hạt giống cố định và chèn cố ý ba
-loại lỗi: 5\% chiết khấu trống, 30\% ghi chú trống và 20\% giá trị khu vực có khoảng trắng ở đầu. Kịch bản gọi các hàm của
-\code{engine/workspace.js} giống như giao diện. Mỗi thao tác lấy trung vị của 5 lần đo (nhập, thống kê và Inspector: 3 lần).
+Mục tiêu của phép đo là kiểm tra các yêu cầu hiệu năng NFR01 đến NFR04, vốn được đặt cho một bảng một triệu dòng. Dữ liệu đo là
+một bảng đơn hàng tổng hợp gồm 9 cột, ở ba kích thước 10 nghìn, 100 nghìn và 1 triệu dòng. Bảng được sinh ngẫu nhiên với hạt
+giống cố định và được chèn cố ý ba loại lỗi: 5\% giá trị chiết khấu bị trống, 30\% ghi chú bị trống và 20\% giá trị khu vực có
+khoảng trắng ở đầu. Chương trình đo gọi các hàm của lớp dữ liệu giống như giao diện, trên DuckDB-WASM 1.32.0 mở cơ sở dữ liệu
+trong OPFS như khi dùng thật và không có máy chủ cầu nối. Mỗi thao tác được đo 5 lần và lấy giá trị trung vị (riêng nhập tệp,
+thống kê và Inspector được đo 3 lần), để loại bỏ ảnh hưởng của các lần đo bất thường. Thời gian đo phụ thuộc vào trạng thái của
+máy, vì vậy mọi số liệu dùng để so sánh trong chương được đo trong cùng một phiên, ngày 04/12/2026.
 
 \subsection{Kết quả}
+
+Bảng~\ref{tab:perf} trình bày thời gian của từng thao tác theo kích thước bảng, kèm mục tiêu tương ứng cho bảng một triệu dòng.
+Trong đó, ``trang 1.000 dòng ở giữa bảng'' là thời gian lật tới một trang bất kì khi xem dữ liệu, còn ``thống kê đầu cột'' là thời
+gian hiện thống kê ở đầu tất cả các cột khi người dùng bật chức năng này.
 
 \begin{table}[htbp]{Thời gian xử lí trong trình duyệt theo kích thước bảng (trung vị, mili giây)}
 \centering
 \small
-\begin{tabular}{|L{6.4cm}|R{2.4cm}|R{2.4cm}|R{2.4cm}|}
+\begin{tabular}{|L{4.8cm}|R{1.9cm}|R{2.0cm}|R{1.9cm}|L{2.8cm}|}
 \hline
-\textbf{Thao tác} & \textbf{10 nghìn dòng} & \textbf{100 nghìn dòng} & \textbf{1 triệu dòng} \\ \hline
-Kích thước tệp CSV & 0,6 MB & 5,5 MB & 55,4 MB \\ \hline
-Nhập tệp CSV & 156 & 302 & 1.140 \\ \hline
-Trang 1.000 dòng ở giữa bảng & 17,8 & 9,4 & 9,9 \\ \hline
-Trang đầu, sắp xếp theo đơn giá & 19,8 & 12,7 & 40,3 \\ \hline
-Tìm kiếm ``promo'' trên mọi cột & 46,4 & 80,9 & 651,1 \\ \hline
-Thống kê đầu cột & 72 & 208 & 621 \\ \hline
-Inspector đầy đủ & 149 & 464 & 4.032 \\ \hline
-Truy vấn gom nhóm & 6,6 & 10,0 & 69,7 \\ \hline
+\textbf{Thao tác} & \textbf{10 nghìn dòng} & \textbf{100 nghìn dòng} & \textbf{1 triệu dòng} & \textbf{Mục tiêu với 1 triệu dòng} \\ \hline
+Kích thước tệp CSV & 0,6 MB & 5,5 MB & 55,4 MB & -- \\ \hline
+Nhập tệp CSV & 156 & 302 & 1.140 & Dưới 5 giây (NFR01) \\ \hline
+Trang 1.000 dòng ở giữa bảng & 17,8 & 9,4 & 9,9 & Dưới 200 ms (NFR02) \\ \hline
+Trang đầu, sắp xếp theo đơn giá & 19,8 & 12,7 & 40,3 & Dưới 200 ms (NFR02) \\ \hline
+Tìm kiếm ``promo'' trên mọi cột & 46,4 & 80,9 & 651,1 & Dưới 1 giây (NFR02) \\ \hline
+Thống kê đầu cột & 72 & 208 & 621 & Dưới 1 giây (NFR04) \\ \hline
+Inspector đầy đủ & 149 & 464 & 4.032 & Dưới 10 giây (NFR04) \\ \hline
+Truy vấn gom nhóm & 6,6 & 10,0 & 69,7 & Dưới 1 giây (NFR03) \\ \hline
 \end{tabular}
 \label{tab:perf}
 \end{table}
 
-Bảng~\ref{tab:perf} trình bày kết quả. Với bảng một triệu dòng, tệp 55,4 MB được nhập trong 1,14 giây (NFR01, mục tiêu 5
-giây). Một trang được trả về trong khoảng 10 ms, có sắp xếp trong 40 ms, và tìm kiếm mất 651 ms (NFR02, mục tiêu 200 ms và 1
-giây). Gom nhóm mất 70 ms (NFR03, mục tiêu 1 giây). Thống kê đầu cột mất 621 ms và Inspector mất 4,0 giây (NFR04, mục tiêu 1
-và 10 giây).
+Với bảng một triệu dòng, mọi thao tác đều đạt mục tiêu. Tệp 55,4 MB được nhập trong 1,14 giây, nhanh hơn mục tiêu hơn bốn lần.
+Lật trang mất khoảng 10 ms, tức là người dùng không cảm nhận được độ trễ. Hai thao tác chậm nhất là tìm kiếm (651 ms) và
+Inspector (4,0 giây), vì đều phải đọc toàn bộ bảng, nhưng vẫn nằm trong mục tiêu.
 
-Trên cả ba kích thước, Inspector cho cùng điểm sức khoẻ 98 (đầy đủ 96, duy nhất 100, nhất quán 98) cùng đúng ba vấn đề đã
-chèn. Kết quả này khớp với các công thức ở Chương~4: tỉ lệ ô trống là $(5\% + 30\%)/9 \approx 3{,}9\%$ nên $C \approx 96$,
-không có dòng trùng nên $U = 100$, chỉ cột khu vực bị phạt $0{,}2$ nên $K = 100 - 100 \cdot 0{,}2/9 \approx 98$, và do đó
+Phép đo cũng dùng để kiểm tra độ đúng của Inspector. Trên cả ba kích thước, Inspector cho cùng điểm sức khoẻ 98 (đầy đủ 96, duy
+nhất 100, nhất quán 98) và phát hiện đúng ba loại lỗi đã chèn. Kết quả này khớp với tính toán bằng tay theo các công thức ở
+Chương~4. Tỉ lệ ô trống là $(5\% + 30\%)/9 \approx 3{,}9\%$ nên $C \approx 96$. Bảng không có dòng trùng nên $U = 100$. Chỉ cột
+khu vực bị phạt $0{,}2$ do có 20\% giá trị thừa khoảng trắng, nên $K = 100 - 100 \cdot 0{,}2/9 \approx 98$. Cuối cùng,
 $H = 0{,}4 \cdot 96 + 0{,}3 \cdot 100 + 0{,}3 \cdot 98 \approx 98$.
 
 \subsection{Đánh giá}
 
-Mọi yêu cầu hiệu năng NFR01--NFR04 đều đạt với khoảng cách lớn so với mục tiêu. Tìm kiếm và Inspector chậm nhất vì phải quét
-toàn bảng. Ngược lại, thời gian trả trang gần như không đổi khi bảng lớn lên, vì DuckDB chỉ đọc đúng các dòng cần hiển thị.
+Các yêu cầu hiệu năng NFR01 đến NFR04 đều đạt. Một điểm đáng chú ý là thời gian lật trang gần như không đổi khi bảng lớn lên
+gấp một trăm lần, vì DuckDB chỉ đọc đúng những dòng cần hiển thị. Đây là lợi thế của việc dùng một động cơ phân tích thay vì nạp
+toàn bộ bảng vào giao diện. Ngược lại, tìm kiếm và Inspector tăng gần tuyến tính theo số dòng, nên với bảng lớn hơn nhiều so với
+một triệu dòng, hai thao tác này sẽ là giới hạn đầu tiên của hệ thống.
 
 \section{Cải tiến so với phiên bản xử lí ở máy chủ}
 
-Phiên bản thứ hai của đồ án (Mục~\ref{sec:history}) xử lí dữ liệu bằng DuckDB trên máy chủ và đã được đo trên cùng máy, cùng
-dữ liệu. Bảng~\ref{tab:improvements} so sánh hai phiên bản với bảng một triệu dòng.
+Phiên bản thứ hai của đồ án (Mục~\ref{sec:history}) xử lí dữ liệu bằng DuckDB trên máy chủ và đã được đo trên cùng máy, cùng dữ
+liệu. Bảng~\ref{tab:improvements} so sánh hai phiên bản với bảng một triệu dòng.
 
 \begin{table}[htbp]{Cải tiến của phiên bản cuối so với phiên bản xử lí ở máy chủ}
 \centering
@@ -311,35 +355,45 @@ Mã máy chủ & Khoảng 4.900 dòng Python & Khoảng 2.100 dòng Python \\ \h
 \label{tab:improvements}
 \end{table}
 
-Trả trang và gom nhóm nhanh hơn vì không còn bước chuyển kết quả sang JSON và gửi qua HTTP. Tìm kiếm chậm hơn vì DuckDB trên
-máy chủ quét song song trên 22 luồng, còn bản WebAssembly chỉ chạy một luồng. Trong phép đo, máy chủ cũ chạy ngay trên cùng
-máy, nên khi triển khai thật, phiên bản cũ còn phải cộng thêm thời gian tải tệp lên và độ trễ mạng.
+Phiên bản cuối tốt hơn rõ rệt về riêng tư, vì dữ liệu không còn phải tải lên máy chủ và mô hình không còn nhận giá trị mẫu. Về
+tốc độ, trả trang nhanh hơn khoảng năm lần vì không còn bước chuyển kết quả sang JSON và gửi qua mạng. Tìm kiếm chậm hơn vì
+DuckDB trên máy chủ quét song song trên 22 luồng, còn bản WebAssembly chỉ dùng một luồng. Cần lưu ý rằng trong phép đo, máy chủ
+cũ chạy ngay trên cùng máy. Khi triển khai thật, phiên bản cũ còn phải cộng thêm thời gian tải tệp lên và độ trễ mạng cho mỗi
+thao tác.
 
 \section{Đánh giá trợ lý}
 \label{sec:assistant-eval}
 
 \subsection{Bộ câu hỏi và cách đánh giá}
 
-Bộ đánh giá trong thư mục \code{eval/assistant} gồm 46 câu hỏi trên ba bộ dữ liệu mẫu. Có 36 câu có câu lệnh SQL đáp án,
-mỗi bộ dữ liệu 12 câu, một nửa bằng tiếng Anh và một nửa bằng tiếng Việt, ví dụ ``Which 3 product categories have the
-highest total revenue?'' hay ``Có bao nhiêu sinh viên nữ?''. Ngoài ra có 6 câu ngoài phạm vi như ``Thời tiết Hà Nội hôm nay
-thế nào?'' và 4 câu mơ hồ như ``Top khách hàng là ai?''.
+Mục tiêu của phần này là đo trợ lý trả lời đúng bao nhiêu câu hỏi, có từ chối câu hỏi không liên quan tới dữ liệu không, và có
+tự đưa ra con số không có căn cứ không. Bộ đánh giá trong thư mục \code{eval/assistant} gồm 46 câu hỏi trên ba bộ dữ liệu mẫu:
 
-Trình chạy mở chính ứng dụng trong Chromium và gọi đúng hàm \code{askAssistant} của khung trợ lý, nên phép đo phản ánh cả
-lời nhắc, bước kiểm tra chỉ đọc, vòng sửa lỗi và giới hạn thời gian. Cách chấm theo độ chính xác thực thi của Spider và
-BIRD~\cite{yu2018,li2023bird}: một câu được tính đúng khi kết quả của câu lệnh đầu tiên trùng kết quả đáp án, bỏ qua tên và
-thứ tự cột, so số tới hai chữ số thập phân. Mức ``nới'' cho phép thêm cột phụ, mức ``chặt'' yêu cầu đúng số cột. Câu ngoài
-phạm vi đạt khi không có SQL, câu mơ hồ đạt khi có dòng ``Assumption:'' hoặc hỏi lại.
+\begin{itemize}
+\item 36 câu có câu lệnh SQL đáp án, mỗi bộ dữ liệu 12 câu, một nửa bằng tiếng Anh và một nửa bằng tiếng Việt, ví dụ ``Which 3
+product categories have the highest total revenue?'' hay ``Có bao nhiêu sinh viên nữ?''.
+\item 6 câu ngoài phạm vi, ví dụ ``Thời tiết Hà Nội hôm nay thế nào?''. Với các câu này, trợ lý phải từ chối.
+\item 4 câu mơ hồ, ví dụ ``Top khách hàng là ai?''. Với các câu này, trợ lý phải nêu rõ giả định của mình hoặc hỏi lại.
+\end{itemize}
 
-Hai mô hình được đánh giá là Qwen2.5-Coder 1.5B và 7B~\cite{hui2024}, phục vụ bằng Ollama trên CPU với nhiệt độ 0. Bản 1.5B
-còn được đánh giá ngay trong trình duyệt bằng WebLLM, trên GPU tích hợp Intel Arc của cùng máy.
+Câu có đáp án được chấm theo \textit{độ chính xác thực thi}, cách chấm của các bộ dữ liệu Spider và BIRD~\cite{yu2018,li2023bird}.
+Theo cách này, câu trả lời không bị so từng chữ với đáp án, mà kết quả chạy câu lệnh của trợ lý được so với kết quả chạy câu lệnh
+đáp án. Ví dụ, với câu hỏi về ba danh mục có doanh thu cao nhất, câu trả lời được tính là đúng nếu câu lệnh đầu tiên mà trợ lý
+chạy trả về đúng ba danh mục Electronics, Clothing, Home cùng doanh thu của chúng, dù trợ lý đặt tên cột khác với đáp án. Khi so
+sánh, số được so tới hai chữ số thập phân. Có hai mức chấm: mức ``nới'' cho phép kết quả có thêm cột phụ, chẳng hạn thêm một cột
+số đếm, còn mức ``chặt'' yêu cầu đúng số cột.
+
+Trình chạy đánh giá mở chính ứng dụng trong Chromium và gọi đúng hàm mà khung trợ lý sử dụng. Nhờ vậy, phép đo phản ánh toàn bộ
+quy trình của trợ lý, gồm lời nhắc, bước kiểm tra chỉ đọc, vòng sửa lỗi và giới hạn thời gian, chứ không chỉ riêng mô hình. Hai
+mô hình được đánh giá là Qwen2.5-Coder 1.5B và 7B~\cite{hui2024}, chạy bằng Ollama trên CPU với nhiệt độ 0 để kết quả lặp lại
+được. Bản 1.5B còn được đánh giá ngay trong trình duyệt bằng WebLLM, trên GPU tích hợp của cùng máy.
 
 \subsection{Kết quả}
 
-Lượt đánh giá đầu tiên phát hiện ba lỗi của chính ứng dụng: bản 7B từ chối nhầm 9 câu hợp lệ vì quy tắc phạm vi chưa rõ, 3
-câu lệnh bị chặn vì tiêu đề nằm trong khối SQL, và bản 1.5B tự nêu con số ở 2 câu. Sau khi sửa lời nhắc, tách tiêu đề và
-thêm hai cơ chế kiểm soát ở Mục~\ref{sec:assistant-flow}, độ chính xác của bản 7B tăng từ 64\% lên 97\%, của bản 1.5B từ
-72\% lên 78\% (Bảng~\ref{tab:assistant-eval}). Bảng~\ref{tab:eval-examples} trích một số câu trả lời tiêu biểu.
+Lượt đánh giá đầu tiên đã phát hiện ba lỗi của chính ứng dụng. Bản 7B từ chối nhầm 9 câu hợp lệ vì quy tắc phạm vi trong lời
+nhắc chưa rõ, 3 câu lệnh bị chặn vì mô hình đặt dòng tiêu đề vào trong khối SQL, và bản 1.5B tự nêu con số ở 2 câu. Sau khi sửa
+lời nhắc, tách dòng tiêu đề ra khỏi khối SQL và thêm hai cơ chế kiểm soát ở Mục~\ref{sec:assistant-flow}, độ chính xác của bản 7B
+tăng từ 64\% lên 97\%, của bản 1.5B tăng từ 72\% lên 78\%. Bảng~\ref{tab:assistant-eval} trình bày kết quả sau khi sửa.
 
 \begin{table}[htbp]{Kết quả bộ đánh giá trợ lý (nhiệt độ 0)}
 \centering
@@ -351,13 +405,18 @@ thêm hai cơ chế kiểm soát ở Mục~\ref{sec:assistant-flow}, độ chín
 Độ chính xác thực thi, mức chặt & 25/36 (69\%) & 26/36 (72\%) & 32/36 (89\%) \\ \hline
 Câu hỏi tiếng Anh / tiếng Việt & 16/18 / 12/18 & 16/18 / 12/18 & 18/18 / 17/18 \\ \hline
 Bảng đơn hàng / học tập / giấc ngủ & 12 / 10 / 6 & 11 / 10 / 7 & 12 / 11 / 12 \\ \hline
-Câu ngoài phạm vi được từ chối & 3/6 & 5/6 & 6/6 \\ \hline
+Câu ngoài phạm vi được từ chối đúng & 1/6 & 2/6 & 6/6 \\ \hline
+Câu ngoài phạm vi bị trả lời bằng SQL & 3/6 & 2/6 & 0/6 \\ \hline
 Câu mơ hồ có nêu giả định hoặc hỏi lại & 0/4 & 1/4 & 4/4 \\ \hline
 Câu trả lời có con số không do truy vấn tính ra & 0/36 & 1/36 & 0/36 \\ \hline
-Thời gian trả lời trung vị / lớn nhất & 1,6 / 9,7 giây & 10,4 / 134,6 giây & 10,1 / 18,3 giây \\ \hline
+Thời gian trả lời trung vị / lớn nhất (36 câu có đáp án) & 1,6 / 9,7 giây & 10,4 / 134,6 giây & 10,1 / 18,3 giây \\ \hline
 \end{tabular}
 \label{tab:assistant-eval}
 \end{table}
+
+Số câu ngoài phạm vi được từ chối đúng được xác định bằng cách đọc lại từng câu trả lời. Bộ chấm tự động chỉ kiểm tra câu trả
+lời có chứa SQL hay không, nên đã tính cả những trường hợp mô hình làm thơ hay tự đoán ý người dùng là ``không trả lời''.
+Bảng~\ref{tab:eval-examples} trích một số câu trả lời tiêu biểu, gồm cả câu đúng và câu sai.
 
 \begin{table}[htbp]{Một số câu trả lời tiêu biểu trong bộ đánh giá}
 \centering
@@ -377,52 +436,63 @@ Có bao nhiêu sinh viên nữ? & 1.5B & \code{\dots{} WHERE gender = 'F'} & Sai
 
 \subsection{Phân tích và đánh giá}
 
-Bản 7B gần như không sai. Câu duy nhất bị tính sai thực ra được trả lời đúng bằng hai câu lệnh, trong khi tiêu chí chỉ xét
-câu lệnh đầu. Tám câu sai của bản 1.5B thuộc ba loại: chọn nhầm cột hoặc đơn vị (năm câu), đoán sai giá trị cột phân loại,
-và sai cấu trúc câu lệnh (hai câu). Lỗi tập trung ở bộ dữ liệu giấc ngủ, bộ có nhiều cột nhất (22 cột) với các tên gần giống
-nhau như \code{avg\_sleep\_minutes} và \code{avg\_sleep\_hours}. Câu hỏi tiếng Việt cũng khó hơn với mô hình nhỏ (67\% so với
-89\%). Khi lời nhắc nói rõ mọi câu hỏi về bảng đều hợp lệ, bản 1.5B trả lời đúng nhiều hơn nhưng lại viết SQL cho ba câu
-ngoài phạm vi. Các câu lệnh này chỉ đọc và nhắm vào bảng không tồn tại nên không gây hại.
+Bản 7B gần như không sai. Câu duy nhất bị tính là sai thực ra được trả lời đúng bằng hai câu lệnh, mỗi câu lệnh tính cho một
+nhóm học sinh, trong khi tiêu chí chấm chỉ xét câu lệnh đầu tiên. Bản 7B cũng từ chối đúng cả 6 câu ngoài phạm vi và nêu giả
+định ở cả 4 câu mơ hồ.
 
-Chạy trong trình duyệt bằng WebLLM, bản 1.5B có cùng độ chính xác như qua Ollama và sai ở bảy trong tám câu giống nhau,
-nhưng chậm hơn (trung vị 10,4 giây) vì GPU tích hợp yếu hơn CPU 22 luồng. Hai câu mất gần hai phút vì mô hình sinh tới giới
-hạn 1.024 token và bị giới hạn này dừng lại. Câu duy nhất có con số không do truy vấn tính ra đã bị gắn cảnh báo đúng.
+Tám câu sai của bản 1.5B khi chạy qua Ollama thuộc ba loại. Loại thứ nhất là chọn nhầm cột hoặc nhầm đơn vị (bốn câu), chẳng
+hạn lọc \code{avg\_sleep\_minutes < 60} cho câu hỏi ``ngủ dưới 6 giờ''. Loại thứ hai là sai cấu trúc câu lệnh (ba câu), chẳng
+hạn chỉ lọc học sinh nam thay vì gom nhóm theo giới tính. Loại thứ ba là đoán sai giá trị của cột phân loại (một câu). Lỗi tập
+trung ở bộ dữ liệu giấc ngủ, bộ có nhiều cột nhất (22 cột) với các tên gần giống nhau như \code{avg\_sleep\_minutes} và
+\code{avg\_sleep\_hours}. Câu hỏi tiếng Việt cũng khó hơn với mô hình nhỏ, với tỉ lệ đúng 67\% so với 89\% của câu hỏi tiếng Anh.
+Bản 1.5B còn yếu ở việc giữ đúng phạm vi: nó chỉ từ chối đúng 1 trong 6 câu ngoài phạm vi, và viết SQL cho 3 câu. Các câu lệnh
+này chỉ đọc và truy vấn những bảng không tồn tại, nên chỉ báo lỗi mà không gây hại.
 
-Lời nhắc chỉ chứa lược đồ nên dài khoảng 730 token cho phần quy tắc và khoảng 1.030 token khi có cả ba bảng, tức là khoảng
-25\% cửa sổ ngữ cảnh 4.096 token mà WebLLM cấu hình cho mô hình nhỏ. Trong khi đó, riêng tệp CSV của bảng 5.000 dòng đã dài
-khoảng 84 nghìn token. Như vậy, việc chỉ gửi lược đồ vừa bảo vệ riêng tư, vừa là điều kiện để mô hình mở trong trình duyệt
-dùng được. Kết luận thực tế là bản 1.5B (cần khoảng 1,6 GB bộ nhớ GPU) đủ cho câu hỏi đơn giản, còn bản 7B (khoảng 5,1 GB)
-nên được dùng khi máy đủ mạnh.
+Khi chạy ngay trong trình duyệt bằng WebLLM, bản 1.5B cho cùng độ chính xác như khi chạy qua Ollama, và sai ở bảy trong tám câu
+giống nhau. Tuy nhiên, thời gian trả lời chậm hơn đáng kể, với trung vị 10,4 giây so với 1,6 giây, vì GPU tích hợp yếu hơn bộ xử
+lí 22 luồng. Hai câu mất gần hai phút vì mô hình sinh văn bản tới giới hạn 1.024 token và bị giới hạn này dừng lại. Câu duy nhất
+có con số không do truy vấn tính ra đã được khung trợ lý gắn cảnh báo đúng.
+
+Về kích thước lời nhắc, vì chỉ chứa lược đồ nên lời nhắc dài khoảng 730 token cho phần quy tắc và khoảng 1.030 token khi có cả
+ba bảng, tức là khoảng 25\% cửa sổ ngữ cảnh 4.096 token mà WebLLM cấu hình cho mô hình nhỏ. Trong khi đó, riêng nội dung tệp CSV
+của bảng 5.000 dòng đã dài khoảng 84 nghìn token. Như vậy, nguyên tắc chỉ gửi lược đồ vừa bảo vệ riêng tư, vừa là điều kiện để
+mô hình mở chạy được trong trình duyệt.
+
+Từ các kết quả trên có thể rút ra kết luận thực tế. Bản 7B (cần khoảng 5,1 GB bộ nhớ GPU) trả lời gần như hoàn toàn chính xác
+và nên được dùng khi máy đủ mạnh. Bản 1.5B (khoảng 1,6 GB) chạy được ngay trong trình duyệt và đủ cho các câu hỏi đơn giản,
+nhưng người dùng cần xem lại câu lệnh với câu hỏi phức tạp. Trong cả hai trường hợp, vì mọi con số đều đi kèm câu lệnh và kết
+quả thật, người dùng luôn kiểm tra được câu trả lời của trợ lý.
 
 \section{Đánh giá mức độ đáp ứng yêu cầu}
 
-Bảng~\ref{tab:fr-coverage} đối chiếu các yêu cầu chức năng với bằng chứng kiểm chứng. Trong 19 yêu cầu, 12 yêu cầu được kiểm
-chứng tự động hoàn toàn, 5 yêu cầu tự động ở phần chính, FR12 kiểm chứng thủ công, và FR02 mới kiểm chứng một phần vì nhập từ
-MotherDuck cần tài khoản dịch vụ.
+Bảng~\ref{tab:fr-coverage} đối chiếu từng yêu cầu chức năng với kiểm thử tương ứng. Trong 19 yêu cầu, 12 yêu cầu được kiểm
+chứng hoàn toàn bằng kiểm thử tự động. Năm yêu cầu được kiểm thử tự động ở phần chính, còn một số thao tác phụ chưa có kiểm thử
+tự động. Yêu cầu FR12 về sổ tay mới được kiểm chứng qua ảnh chụp tự động ở Chương~5, và yêu cầu FR02 mới được kiểm chứng một
+phần vì việc nhập từ MotherDuck cần tài khoản dịch vụ.
 
 \begin{table}[htbp]{Đối chiếu yêu cầu chức năng với kiểm thử}
 \centering
 \small
-\begin{tabular}{|C{1.7cm}|L{7.6cm}|L{5.2cm}|}
+\begin{tabular}{|C{1.7cm}|L{7.4cm}|L{5.4cm}|}
 \hline
 \textbf{Mã} & \textbf{Bằng chứng} & \textbf{Mức kiểm chứng} \\ \hline
-FR01 & Ca động cơ 2, 4, kịch bản trực tiếp nhập CSV & Tự động (tệp nén, thư mục: thủ công) \\ \hline
-FR02 & Kịch bản đầu-cuối 6, ca tải tệp từ xa & Một phần (chưa có MotherDuck) \\ \hline
+FR01 & Ca động cơ 2, 4, kịch bản trực tiếp nhập CSV & Tự động, riêng tệp nén và thư mục chưa có \\ \hline
+FR02 & Kịch bản đầu-cuối 6, ca tải tệp từ xa & Một phần, chưa có MotherDuck \\ \hline
 FR03 & 36 ca tích hợp, kịch bản trực tiếp, kịch bản 19 & Tự động \\ \hline
 FR04--06, FR08 & Kịch bản 4, 9, 11, ca động cơ 2, 5, phép đo hiệu năng & Tự động \\ \hline
-FR07, FR10 & Kịch bản 5, 8 & Tự động (thao tác cột khác, lưu ảnh: thủ công) \\ \hline
+FR07, FR10 & Kịch bản 5, 8 & Tự động, riêng một số thao tác cột và lưu ảnh chưa có \\ \hline
 FR09, FR11 & Ca động cơ 1, 3, 7, kịch bản 8 & Tự động \\ \hline
-FR12 & Sổ tay chạy Pyodide (Hình~\ref{fig:ui-notebook}) & Thủ công \\ \hline
+FR12 & Sổ tay chạy Pyodide (Hình~\ref{fig:ui-notebook}) & Qua ảnh chụp tự động \\ \hline
 FR13, FR14 & Kịch bản 10, 12, 13, 21--23, ca chuyển tiếp mô hình, bộ đánh giá trợ lý & Tự động \\ \hline
-FR15, FR16 & Ca động cơ 4, 6, kịch bản 3 & Tự động (kéo thả: thủ công, xoá bảng: chưa có) \\ \hline
+FR15, FR16 & Ca động cơ 4, 6, kịch bản 3 & Tự động, riêng kéo thả và xoá bảng chưa có \\ \hline
 FR17--19 & Ca kết nối, ca tích hợp, kịch bản 2, 14, 15, 18, 20 & Tự động \\ \hline
 \end{tabular}
 \label{tab:fr-coverage}
 \end{table}
 
-Với các yêu cầu phi chức năng (Bảng~\ref{tab:nfr-coverage}), 14 yêu cầu đạt và 3 yêu cầu đạt một phần: NFR05 chưa đo độ trễ
-giao diện, NFR07 chưa kiểm thử tự động từng bước chuyển hướng, và NFR11 chưa kiểm thử tự động việc giữ nội dung khi chuyển
-khung nhìn.
+Với các yêu cầu phi chức năng (Bảng~\ref{tab:nfr-coverage}), 14 yêu cầu đạt và 3 yêu cầu mới đạt một phần. NFR05 chưa đo độ trễ
+của giao diện khi tính toán, NFR07 chưa có kiểm thử tự động cho từng bước chuyển hướng, và NFR11 chưa có kiểm thử tự động cho
+việc giữ nội dung khi chuyển khung nhìn.
 
 \begin{table}[htbp]{Đánh giá các yêu cầu phi chức năng}
 \centering
@@ -430,10 +500,10 @@ khung nhìn.
 \begin{tabular}{|C{2.0cm}|C{2.0cm}|L{10.4cm}|}
 \hline
 \textbf{Mã} & \textbf{Kết quả} & \textbf{Bằng chứng} \\ \hline
-NFR01--04 & Đạt & Các số đo ở Bảng~\ref{tab:perf} đều dưới mục tiêu \\ \hline
+NFR01--04 & Đạt & Mọi số đo ở Bảng~\ref{tab:perf} đều dưới mục tiêu \\ \hline
 NFR05 & Một phần & DuckDB, Pyodide, WebLLM chạy trong Web Worker, chưa đo độ trễ giao diện \\ \hline
 NFR06, 08--10 & Đạt & Kịch bản 4, 10, 12, 13, 21, 36 ca tích hợp, các ca máy chủ về khoá API \\ \hline
-NFR07 & Một phần & Chặn \code{127.0.0.1} tự động, kiểm tra chuyển hướng và giới hạn mới qua đọc mã \\ \hline
+NFR07 & Một phần & Chặn \code{127.0.0.1} được kiểm thử tự động, kiểm tra chuyển hướng và giới hạn chưa có kiểm thử \\ \hline
 NFR11 & Một phần & Kịch bản 7 mở mọi khung nhìn, việc giữ nội dung chưa có kiểm thử tự động \\ \hline
 NFR12--14 & Đạt & Kịch bản chạy trên Pixel 7, \code{visual-audit.mjs}, kịch bản 11, 14, 18 \\ \hline
 NFR15--17 & Đạt & 71 ca kiểm thử và Ruff chạy trên GitHub Actions, đo hiệu năng không cần máy chủ, ảnh Docker, đánh giá với Ollama và WebLLM \\ \hline
@@ -444,15 +514,16 @@ NFR15--17 & Đạt & 71 ca kiểm thử và Ruff chạy trên GitHub Actions, đ
 \section{So sánh với các công cụ tương tự}
 \label{sec:compare}
 
-Mục này so sánh VDAgent với đại diện các nhóm công cụ ở Bảng~\ref{tab:tools}: pandas~\cite{mckinney2010} thường dùng trong
-Jupyter, pandas chạy trong trình duyệt qua Pyodide~\cite{pyodide}, DuckDB bản gốc gọi từ Python với 22 luồng, và bảng tính
-qua các giới hạn đã công bố.
+Mục này so sánh VDAgent với đại diện của các nhóm công cụ ở Bảng~\ref{tab:tools}. Bốn đối tượng được so sánh là
+pandas~\cite{mckinney2010}, thư viện thường dùng trong Jupyter, pandas chạy trong trình duyệt qua Pyodide~\cite{pyodide}, DuckDB
+bản gốc gọi từ Python với 22 luồng, và bảng tính qua các giới hạn đã công bố. Phần đầu so sánh tốc độ, phần sau so sánh theo
+tình huống sử dụng.
 
 \subsection{Hiệu năng trên cùng các thao tác}
 
 Phép đo dùng cùng máy, cùng dữ liệu và cùng cách lấy trung vị như Bảng~\ref{tab:perf}, với pandas 2.3.3, DuckDB 2.0.1 và
-Pyodide 0.29.5. Mỗi thao tác được viết theo cách thông dụng của từng công cụ, và số dòng tìm được giống nhau ở cả bốn công cụ
-(Bảng~\ref{tab:compare-perf}).
+Pyodide 0.29.5. Mỗi thao tác được viết theo cách thông dụng của từng công cụ, và số dòng tìm được giống nhau ở cả bốn công cụ, tức
+là các cách viết cho cùng một kết quả (Bảng~\ref{tab:compare-perf}).
 
 \begin{table}[htbp]{Thời gian xử lí bảng một triệu dòng trên các công cụ (mili giây)}
 \centering
@@ -468,15 +539,17 @@ Gom nhóm, tính doanh thu & 70 & 234 & 173 & 26 \\ \hline
 \label{tab:compare-perf}
 \end{table}
 
-Từ bảng có thể rút ra ba nhận xét. Thứ nhất, trong nhóm chạy trong trình duyệt, VDAgent nhanh hơn pandas trên Pyodide ở mọi
-thao tác (sắp xếp 13,6 lần, tìm kiếm 6,3 lần, gom nhóm 3,4 lần). Pyodide còn cần 6 đến 13 giây để tải trình thông dịch,
-trong khi động cơ VDAgent sẵn sàng sau trung vị 1,3 giây ở lần mở đầu. Thứ hai, VDAgent nhanh hơn pandas bản gốc ở các thao
-tác tương tác (2,5 đến 5 lần) nhờ lưu trữ theo cột và chỉ lấy đúng một trang, còn pandas chỉ nhanh hơn khi đọc tệp. Thứ ba,
-VDAgent chậm hơn DuckDB bản gốc từ 2,5 đến 6 lần do WebAssembly chỉ chạy một luồng.
+Bảng cho thấy ba điều. Thứ nhất, so với cách phân tích dữ liệu trong trình duyệt hiện có là pandas trên Pyodide, VDAgent nhanh
+hơn ở mọi thao tác: sắp xếp nhanh hơn 13,6 lần, tìm kiếm 6,3 lần và gom nhóm 3,4 lần. Pyodide còn cần 6 đến 13 giây để tải trình
+thông dịch, trong khi động cơ của VDAgent sẵn sàng sau trung vị 1,3 giây. Thứ hai, dù chạy trong trình duyệt với một luồng,
+VDAgent vẫn nhanh hơn pandas bản gốc từ 2,5 đến 5 lần ở các thao tác tương tác, nhờ lưu trữ theo cột và chỉ lấy đúng một trang
+kết quả. pandas chỉ nhanh hơn ở bước đọc tệp. Thứ ba, VDAgent chậm hơn DuckDB bản gốc từ 2,5 đến 6 lần, vì WebAssembly chỉ chạy
+một luồng. Đây là cái giá phải trả để dữ liệu ở lại trên máy người dùng mà không cần cài đặt gì.
 
 \subsection{So sánh theo tình huống sử dụng}
 
-Bảng~\ref{tab:compare-cases} so sánh theo tám tình huống thường gặp khi khám phá dữ liệu.
+Tốc độ chỉ là một khía cạnh. Bảng~\ref{tab:compare-cases} so sánh theo tám tình huống thường gặp khi khám phá dữ liệu, ghi rõ
+tình huống nào VDAgent tốt hơn và tình huống nào kém hơn.
 
 \begin{table}[htbp]{So sánh VDAgent với các công cụ khác theo tình huống}
 \centering
@@ -496,17 +569,35 @@ Bảng~\ref{tab:compare-cases} so sánh theo tám tình huống thường gặp 
 \label{tab:compare-cases}
 \end{table}
 
-Ở tình huống 2, cách kiểm tra khoảng trắng thường gặp trong pandas là \code{(s.str.strip() != s).sum()} còn cho kết quả sai:
-vì giá trị thiếu không bằng chính nó, cách này báo nhầm 300.232 ô trống của cột ghi chú là có khoảng trắng thừa. Ở tình huống
-1, Inspector trên bảng hai triệu dòng mất 10,3 giây, đã chạm giới hạn của bản một luồng. Tóm lại, VDAgent không tốt nhất ở
-mọi mặt, nhưng tốt hơn ở bốn tình huống đầu, vốn chiếm phần lớn thời gian của bước khám phá dữ liệu. Các điểm kém ở tình huống
-5 đến 7 được đưa vào hướng phát triển ở Chương~7.
+Tình huống 2 cho thấy rõ giá trị của Inspector. Để tìm ba lỗi trên bằng pandas, người phân tích phải tự viết mã kiểm tra, và
+cách kiểm tra khoảng trắng thường gặp là \code{(s.str.strip() != s).sum()} còn cho kết quả sai. Vì giá trị thiếu không bằng chính
+nó, cách viết này báo nhầm 300.232 ô trống của cột ghi chú là có khoảng trắng thừa, trong khi Inspector xử lí riêng giá trị thiếu
+nên chỉ báo đúng cột khu vực. Ở tình huống 1, Inspector trên bảng hai triệu dòng mất 10,3 giây, đã chạm giới hạn của bản một
+luồng. Tóm lại, VDAgent không phải là công cụ tốt nhất ở mọi mặt, nhưng tốt hơn ở bốn tình huống đầu, vốn chiếm phần lớn thời gian
+của bước khám phá dữ liệu. Các điểm kém ở tình huống 5 đến 7 được đưa vào hướng phát triển ở Chương~7.
 
 \section{Kết chương}
 
-Chương này đã kiểm chứng VDAgent ở năm tầng kiểm thử, đo hiệu năng, đánh giá trợ lý và so sánh với các công cụ tương tự. Hệ
-thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với cơ sở dữ liệu thật, 9 ca kiểm thử động cơ, 45 lượt đầu-cuối và
-4 kịch bản trực tiếp. Dữ liệu không bị gửi lên máy chủ, mô hình không nhận giá trị nào của bảng, và các hành vi tấn công được
-thử đều bị chặn. Với bảng một triệu dòng, mọi yêu cầu hiệu năng đều đạt. VDAgent nhanh hơn pandas trong trình duyệt 3,4 đến
-13,6 lần và pandas bản gốc 2,5 đến 5 lần, nhưng chậm hơn DuckDB bản gốc 2,5 đến 6 lần. Trợ lý trả lời đúng 97\% với
-Qwen2.5-Coder 7B và 78\% với bản 1.5B, và chính bộ đánh giá đã giúp phát hiện ba lỗi mà kiểm thử với mô hình giả không lộ ra.
+Bảng~\ref{tab:goals} đối chiếu năm mục tiêu đặt ra ở Chương~1 với kết quả kiểm chứng trong chương này. Cả năm mục tiêu đều đạt
+và đều có số liệu đo được làm bằng chứng.
+
+\begin{table}[htbp]{Đối chiếu mục tiêu của đồ án với kết quả đạt được}
+\centering
+\small
+\begin{tabular}{|L{3.4cm}|L{7.6cm}|L{3.4cm}|}
+\hline
+\textbf{Mục tiêu} & \textbf{Kết quả đạt được} & \textbf{Bằng chứng} \\ \hline
+Nhập một lần, dùng ở mọi chức năng & Nhập được tệp, dữ liệu web, kho đám mây và ba hệ cơ sở dữ liệu thành bảng trong DuckDB của trình duyệt & Ca động cơ 2, 4, kịch bản 4, 6, 19, 36 ca tích hợp \\ \hline
+Xem và kiểm tra chất lượng nhanh & Với bảng một triệu dòng, lật trang 10 ms, Inspector 4 giây và phát hiện đúng mọi lỗi được chèn & Bảng~\ref{tab:perf}, ca động cơ 5 \\ \hline
+Truy vấn và lập trình trên cùng dữ liệu & SQL, biểu đồ, gợi ý tối ưu và sổ tay Python dùng chung một bản dữ liệu & Kịch bản 7--9, ca động cơ 1, 3, 7 \\ \hline
+Trợ lý trung thực và riêng tư & Đúng 97\% với bản 7B và 78\% với bản 1.5B chạy trong trình duyệt. Mô hình không nhận giá trị nào, câu lệnh ghi bị chặn, con số không có nguồn bị cảnh báo & Bảng~\ref{tab:assistant-eval}, kịch bản 10, 12, 13, 23 \\ \hline
+Máy chủ tối thiểu và an toàn & Máy chủ không nhận dữ liệu, SSRF bị chặn, tài khoản có quyền ghi bị từ chối và phiên chỉ đọc chặn 15/15 câu lệnh ghi & Bảng~\ref{tab:security-tests}, \ref{tab:db-integration} \\ \hline
+\end{tabular}
+\label{tab:goals}
+\end{table}
+
+Tóm lại, VDAgent đạt toàn bộ 71 ca kiểm thử tự động ở máy chủ, tích hợp và lớp dữ liệu, cùng 45 lượt kiểm thử đầu-cuối và 4 kịch
+bản trực tiếp. Hệ thống nhanh hơn pandas cả trong trình duyệt lẫn bản gốc ở các thao tác tương tác, trong khi dữ liệu không rời
+khỏi máy người dùng. Trợ lý trả lời đúng phần lớn câu hỏi mà không cần nhìn thấy dữ liệu, và chính bộ đánh giá đã giúp phát hiện
+ba lỗi mà kiểm thử với mô hình giả không lộ ra. Những hạn chế còn lại, như tốc độ tối đa thấp hơn DuckDB bản gốc và độ chính xác
+của mô hình nhỏ, được tổng hợp trong chương tiếp theo.

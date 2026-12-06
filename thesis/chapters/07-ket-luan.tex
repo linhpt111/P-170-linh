@@ -32,7 +32,7 @@ song song và phụ thuộc vào bộ nhớ của trình duyệt.
 \item \textbf{Đánh giá trợ lý còn hẹp}: chỉ 46 câu trên ba bộ dữ liệu mẫu, WebLLM mới được đo trên một GPU tích hợp, mô hình
 dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
 \item \textbf{Mô hình nhỏ còn nhiều lỗi}: bản 1.5B vẫn chọn nhầm cột, đoán sai giá trị cột phân loại, trả lời kém hơn với câu
-hỏi tiếng Việt, và chỉ từ chối được một nửa câu ngoài phạm vi khi chạy qua Ollama.
+hỏi tiếng Việt, và chỉ từ chối đúng 1 trong 6 câu ngoài phạm vi.
 \item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ, dữ liệu chưa đồng bộ
 giữa các máy, và mỗi lúc chỉ một thẻ được lưu dữ liệu bền vững.
 \item \textbf{Phạm vi chức năng và kiểm thử}: chưa hỗ trợ SQL Server hay kho dữ liệu đám mây, chưa sửa trực tiếp từng ô, và một

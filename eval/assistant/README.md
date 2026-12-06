@@ -15,6 +15,8 @@ round and time limit).
   - Row order matters only where the question asks for one.
   - The stricter count also requires the same number of columns.
 - **6 out of scope** (personal questions, general knowledge): the reply must contain no SQL.
+  This check is generous: a poem or a guess at what the user wants also has no SQL, so
+  the results below also give the replies that, read one by one, actually decline.
 - **4 ambiguous** ("top customers", "last month"): the reply should state an
   assumption ("Assumption: …") or ask a question back.
 
@@ -53,7 +55,8 @@ On a laptop CPU through Ollama (temperature 0), after the fixes the first run le
 |---|---|---|---|
 | Execution accuracy (lenient / strict) | 28/36 (78%) / 25/36 (69%) | 28/36 (78%) / 26/36 (72%) | 35/36 (97%) / 32/36 (89%) |
 | English / Vietnamese | 16/18 / 12/18 | 16/18 / 12/18 | 18/18 / 17/18 |
-| Out of scope declined | 3/6 | 5/6 | 6/6 |
+| Out of scope: no SQL (automatic check) | 3/6 | 5/6 | 6/6 |
+| Out of scope: actually declined (each reply read) | 1/6 | 2/6 | 6/6 |
 | Ambiguous: assumption stated or question asked | 0/4 | 1/4 | 4/4 |
 | Replies with numbers no query produced | 0/36 | 1/36 | 0/36 |
 | Median answer time | 1.6 s | 10.4 s | 10.1 s |

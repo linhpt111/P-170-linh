@@ -8,6 +8,7 @@
 \usepackage{xcolor}
 \usepackage{array}
 \usepackage{tabularx}
+\usepackage{longtable}
 \usepackage{multirow}
 \usepackage{listings}
 \usepackage{url}
@@ -100,8 +101,10 @@
 \listofcodelistings
 
 \begin{contentlistingsection}{Danh mục từ viết tắt}
-\begin{tabular}{@{}L{3.2cm}L{12.3cm}@{}}
-\textbf{Từ viết tắt} & \textbf{Ý nghĩa} \\
+\setlength{\LTpre}{0pt}
+\begin{longtable}{@{}L{3.2cm}L{12.3cm}@{}}
+\textbf{Từ viết tắt} & \textbf{Ý nghĩa} \\[4pt]
+\endhead
 AI & Artificial Intelligence -- trí tuệ nhân tạo \\
 API & Application Programming Interface -- giao diện lập trình ứng dụng \\
 BI & Business Intelligence -- trí tuệ kinh doanh \\
@@ -137,7 +140,7 @@ SSRF & Server-Side Request Forgery -- giả mạo yêu cầu phía máy chủ \\
 TLS & Transport Layer Security -- giao thức bảo mật tầng giao vận \\
 UI & User Interface -- giao diện người dùng \\
 WASM & WebAssembly \\
-\end{tabular}
+\end{longtable}
 \end{contentlistingsection}
 \end{contentlisting}
 
