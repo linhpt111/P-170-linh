@@ -45,20 +45,28 @@ project's MIT licence.
 
 ## Results (temperature 0, Ollama on CPU)
 
-| | Qwen2.5-Coder 1.5B | Qwen2.5-Coder 7B |
-|---|---|---|
-| Execution accuracy, lenient | 53/100 | 68/100 |
-| Execution accuracy, strict | 53/100 | 64/100 |
-| Query still failing after the repair round | 25 | 7 |
-| Correct thanks to the repair round | 2 | 0 |
-| Answered without any query | 0 | 9 |
-| Median time per answer | 2.5 s | 12.4 s |
+The "old" columns are the run before the repair round gained the tables' structure and
+relationships (it sent only the SQL and the error); the "new" columns are the current app.
 
-Almost every failing query (22 of 25 with 1.5B, 6 of 7 with 7B) takes a column from the
-wrong table. Many wrong results guess a value the model cannot see, since only the schema
+| | 1.5B, old | 1.5B, new | 7B, old | 7B, new |
+|---|---|---|---|---|
+| Execution accuracy, lenient | 53/100 | 55/100 | 68/100 | 71/100 |
+| Execution accuracy, strict | 53/100 | 54/100 | 64/100 | 65/100 |
+| First query failed | 31 | 31 | 8 | 8 |
+| Repaired query ran | 6 | 8 | 1 | 4 |
+| Correct thanks to the repair round | 2 | 4 | 0 | 3 |
+| Answered without any query | 0 | 0 | 9 | 9 |
+| Median time per answer | 2.5 s | 2.1 s | 12.4 s | 12.3 s |
+
+With the old repair round, almost every query that still failed (22 of 25 with 1.5B, 6 of 7
+with 7B) took a column from the wrong table. The new round turns 3 of 7B's failures into right
+answers and loses none; 1.5B gains 4 but loses the 2 that the old round fixed (a string
+written in double quotes, `"English"`), and all 23 queries it still gets wrong take a column
+from a table that does not have it. Over 100 questions a difference of two or three is within
+the noise. Many wrong results guess a value the model cannot see, since only the schema
 reaches it: Aruba's code is `ABW`, not `AW`; the data writes `JetBlue Airways`, not
 `Jetblue Airways`. `car_1`, whose tables share column names such as `Model` and `Make`, is
-the hardest database (7B: 1 of 10).
+the hardest database (7B: 2 of 10).
 
 For reference, on the whole dev set and with prompts that differ from this app's, published
 execution accuracy is 67.0% for Codex with three rows per table in the prompt and 64.9%
@@ -67,6 +75,32 @@ execution accuracy is 67.0% for Codex with three rows per table in the prompt an
 The first run also found an engine bug: a `CHECKPOINT` scheduled after the history write
 could land between the steps of the next assistant query and hang the engine (fixed in
 `frontend/src/engine/duckdb.js`, with a regression test).
+
+## Relationships between tables
+
+When a query fails, the repair round now shows the model the tables' structure and the relationships
+between them, which `frontend/src/engine/relations.js` finds in the data (tables imported from files
+carry no foreign keys). `relations.mjs` scores them against the foreign keys Spider declares in
+`tables.json`, counting a relationship as found when Spider declares a key between the same two
+columns, in either direction:
+
+```
+python eval/spider/prepare_relations.py path/to/spider_data.zip   # after prepare.py
+node eval/spider/relations.mjs --split dev
+node eval/spider/relations.mjs --split train
+```
+
+| | Databases | Declared keys | Found | Precision | Recall | Median / max time |
+|---|---|---|---|---|---|---|
+| dev (rules tuned here) | 20 | 63 | 54 | 53/54 (98.1%) | 53/63 (84.1%) | 119 / 651 ms |
+| train (unseen) | 146 | 730 | 652 | 555/652 (85.1%) | 555/730 (76.0%) | 101 / 1,608 ms |
+
+The train figures are the honest estimate: the rules were tuned while looking at the dev databases
+only. Reading 30 of the 97 train relationships that Spider does not declare, chosen at random, 20
+are real join paths it leaves out (`trip.end_station_id` to `station.id`, `takes.course_id` to
+`course.course_id`) and 10 are coincidences, mostly a count such as `order_quantity` whose values
+fall among the ids of a table its name mentions. Most missed keys have names that give no hint
+(`matches.winner_id` to `players.player_id`) or values that do not all appear in the key.
 
 ## Comparing with published numbers
 

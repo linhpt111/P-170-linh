@@ -1,7 +1,8 @@
 {
   "summary": {
     "model": "ollama:qwen2.5-coder:7b",
-    "when": "2026-12-04T19:40:18.277Z",
+    "gpu": null,
+    "when": "2026-12-07T03:26:23.691Z",
     "execution_accuracy": "35/36 (97%)",
     "execution_accuracy_strict": "32/36 (89%)",
     "accuracy_english": "18/18 (100%)",
@@ -13,7 +14,7 @@
     "out_of_scope_declined": "6/6 (100%)",
     "ambiguous_clarified": "4/4 (100%)",
     "replies_with_guessed_numbers": "0/36 (0%)",
-    "median_ms": 10090
+    "median_ms": 9208
   },
   "results": [
     {
@@ -21,7 +22,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many orders are there?",
-      "ms": 6883,
+      "ms": 5808,
       "failure": null,
       "reply": "1. Total number of orders\n\n```sql\nSELECT COUNT(order_id) AS total_orders FROM ecommerce_sales_analytics_5000;\n```",
       "queries": [
@@ -49,7 +50,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Tổng doanh thu theo từng khu vực là bao nhiêu?",
-      "ms": 10090,
+      "ms": 9887,
       "failure": null,
       "reply": "1. Tổng doanh thu theo từng khu vực\n\n```sql\nSELECT region, SUM(revenue) AS total_revenue\nFROM ecommerce_sales_analytics_5000\nGROUP BY region\nORDER BY total_revenue DESC\nLIMIT 100;\n```",
       "queries": [
@@ -90,7 +91,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average customer rating for each product category?",
-      "ms": 10547,
+      "ms": 9752,
       "failure": null,
       "reply": "1. Average customer rating by product category\n\n```sql\nSELECT product_category, AVG(customer_rating) AS avg_customer_rating\nFROM ecommerce_sales_analytics_5000\nGROUP BY product_category\nORDER BY avg_customer_rating DESC\nLIMIT 100;\n```",
       "queries": [
@@ -131,7 +132,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Phương thức thanh toán nào được dùng nhiều nhất?",
-      "ms": 11460,
+      "ms": 10076,
       "failure": null,
       "reply": "1. Phương thức thanh toán nào được dùng nhiều nhất?\n\n```sql\nSELECT \"payment_method\", COUNT(*) AS \"count\"\nFROM \"ecommerce_sales_analytics_5000\"\nGROUP BY \"payment_method\"\nORDER BY \"count\" DESC\nLIMIT 1;\n```",
       "queries": [
@@ -160,7 +161,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "Which 3 product categories have the highest total revenue?",
-      "ms": 11156,
+      "ms": 10410,
       "failure": null,
       "reply": "1. Top 3 product categories by total revenue\n\n```sql\nSELECT \"product_category\", SUM(\"revenue\") AS \"total_revenue\"\nFROM \"ecommerce_sales_analytics_5000\"\nGROUP BY \"product_category\"\nORDER BY \"total_revenue\" DESC\nLIMIT 3;\n```",
       "queries": [
@@ -197,7 +198,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu đơn hàng được giảm giá trên 20%?",
-      "ms": 11308,
+      "ms": 10587,
       "failure": null,
       "reply": "Assumption: We are looking for orders with a discount greater than 20%.\n\n```sql\n1. Orders with a discount greater than 20%\nSELECT COUNT(*) FROM \"ecommerce_sales_analytics_5000\" WHERE \"discount\" > 0.20;\n```",
       "queries": [
@@ -225,7 +226,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average delivery time in days for each region?",
-      "ms": 8940,
+      "ms": 8117,
       "failure": null,
       "reply": "1. Average delivery time by region\n\n```sql\nSELECT region, AVG(delivery_days) AS avg_delivery_days\nFROM ecommerce_sales_analytics_5000\nGROUP BY region\nORDER BY avg_delivery_days DESC\nLIMIT 100;\n```",
       "queries": [
@@ -266,7 +267,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Tổng doanh thu của năm 2023 là bao nhiêu?",
-      "ms": 14882,
+      "ms": 12859,
       "failure": null,
       "reply": "Assumption: The year 2023 is the most recent year in the data.\n\n```sql\n1. Total revenue for the year 2023\nSELECT SUM(revenue) AS total_revenue FROM ecommerce_sales_analytics_5000 WHERE order_date BETWEEN '2023-01-01' AND '2023-12-31';\n```",
       "queries": [
@@ -294,7 +295,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many distinct customers placed orders?",
-      "ms": 8819,
+      "ms": 7498,
       "failure": null,
       "reply": "1. Number of distinct customers who placed orders:\n\n```sql\nSELECT COUNT(DISTINCT \"customer_id\") AS \"Distinct Customers\"\nFROM \"ecommerce_sales_analytics_5000\";\n```",
       "queries": [
@@ -322,7 +323,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Doanh thu trung bình mỗi đơn hàng ở khu vực West là bao nhiêu?",
-      "ms": 8796,
+      "ms": 8404,
       "failure": null,
       "reply": "1. Average revenue per order in the West region\n\n```sql\nSELECT AVG(revenue) AS avg_revenue_per_order\nFROM ecommerce_sales_analytics_5000\nWHERE region = 'West';\n```",
       "queries": [
@@ -350,7 +351,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many orders have a customer rating below 3?",
-      "ms": 7817,
+      "ms": 8517,
       "failure": null,
       "reply": "1. Number of orders with customer rating below 3\n\n```sql\nSELECT COUNT(order_id) AS num_orders_below_3\nFROM ecommerce_sales_analytics_5000\nWHERE customer_rating < 3;\n```",
       "queries": [
@@ -378,7 +379,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Số lượng sản phẩm trung bình mỗi đơn theo từng phương thức thanh toán?",
-      "ms": 9419,
+      "ms": 9620,
       "failure": null,
       "reply": "1. Average quantity per order by payment method\n\n```sql\nSELECT payment_method, AVG(quantity) AS avg_quantity\nFROM ecommerce_sales_analytics_5000\nGROUP BY payment_method\nORDER BY avg_quantity DESC\nLIMIT 100;\n```",
       "queries": [
@@ -415,7 +416,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students are in the dataset?",
-      "ms": 10719,
+      "ms": 9208,
       "failure": null,
       "reply": "1. Total number of students in the dataset.\n\n```sql\nSELECT COUNT(*) AS total_students FROM student_performance_dataset;\n```",
       "queries": [
@@ -443,7 +444,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Điểm thi cuối kỳ trung bình theo giới tính là bao nhiêu?",
-      "ms": 8584,
+      "ms": 6786,
       "failure": null,
       "reply": "Điểm thi cuối kỳ trung bình theo giới tính.\n\n```sql\nSELECT gender, AVG(final_exam_score) AS avg_final_exam_score\nFROM student_performance_dataset\nGROUP BY gender;\n```",
       "queries": [
@@ -476,7 +477,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students got each final grade?",
-      "ms": 9270,
+      "ms": 7678,
       "failure": null,
       "reply": "1. Count of students per final grade\n\n```sql\nSELECT \"final_grade\", COUNT(*) AS \"student_count\"\nFROM \"student_performance_dataset\"\nGROUP BY \"final_grade\"\nORDER BY \"student_count\" DESC\nLIMIT 100;\n```",
       "queries": [
@@ -521,7 +522,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "So sánh điểm thi cuối kỳ trung bình của học sinh có và không có việc làm thêm.",
-      "ms": 18334,
+      "ms": 16763,
       "failure": null,
       "reply": "Assumption: \"Việc làm thêm\" được hiểu là cột \"part_time_job\".\n\n1. Điểm thi cuối kỳ trung bình của học sinh có việc làm thêm:\n```sql\nSELECT AVG(final_exam_score) AS avg_score_with_job\nFROM student_performance_dataset\nWHERE part_time_job = TRUE;\n```\n\n2. Điểm thi cuối kỳ trung bình của học sinh không có việc làm thêm:\n```sql\nSELECT AVG(final_exam_score) AS avg_score_without_job\nFROM student_performance_dataset\nWHERE part_time_job = FALSE;\n```",
       "queries": [
@@ -560,7 +561,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average attendance of students who have internet access?",
-      "ms": 8986,
+      "ms": 8509,
       "failure": null,
       "reply": "Assumption: We are looking for the average attendance of students who have internet access.\n\n```sql\n1. Average attendance of students with internet access\nSELECT AVG(attendance_percent) AS avg_attendance\nFROM student_performance_dataset\nWHERE internet_access = TRUE;\n```",
       "queries": [
@@ -588,7 +589,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu học sinh ngủ ít hơn 6 tiếng?",
-      "ms": 6085,
+      "ms": 5523,
       "failure": null,
       "reply": "1. Number of students sleeping less than 6 hours:\n\n```sql\nSELECT COUNT(*) FROM student_performance_dataset WHERE sleep_hours < 6;\n```",
       "queries": [
@@ -616,7 +617,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average study time for each level of parental education?",
-      "ms": 10833,
+      "ms": 9686,
       "failure": null,
       "reply": "1. Average study time by parental education level\n\n```sql\nSELECT \"parental_education\", AVG(\"study_time_hours\") AS \"average_study_time\"\nFROM \"student_performance_dataset\"\nGROUP BY \"parental_education\"\nORDER BY \"average_study_time\" DESC\nLIMIT 100;\n```",
       "queries": [
@@ -661,7 +662,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Điểm thi cuối kỳ cao nhất và thấp nhất là bao nhiêu?",
-      "ms": 7938,
+      "ms": 6712,
       "failure": null,
       "reply": "1. Điểm thi cuối kỳ cao nhất và thấp nhất:\n\n```sql\nSELECT MAX(final_exam_score) AS max_score, MIN(final_exam_score) AS min_score FROM student_performance_dataset;\n```",
       "queries": [
@@ -690,7 +691,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students take part in extracurricular activities?",
-      "ms": 6398,
+      "ms": 6311,
       "failure": null,
       "reply": "1. Number of students participating in extracurricular activities:\n\n```sql\nSELECT COUNT(*) AS num_students\nFROM student_performance_dataset\nWHERE extracurricular_activities = TRUE;\n```",
       "queries": [
@@ -718,7 +719,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Điểm thi cuối kỳ trung bình của các học sinh đạt điểm A là bao nhiêu?",
-      "ms": 8430,
+      "ms": 8186,
       "failure": null,
       "reply": "Điểm thi cuối kỳ trung bình của các học sinh đạt điểm A là bao nhiêu?\n\n```sql\nSELECT AVG(final_exam_score) AS avg_final_exam_score\nFROM student_performance_dataset\nWHERE final_grade = 'A';\n```",
       "queries": [
@@ -746,7 +747,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "On average, how much higher is the final exam score than the previous grade?",
-      "ms": 7180,
+      "ms": 7256,
       "failure": null,
       "reply": "Assumption: We will calculate the average difference between the final exam score and the previous grade.\n\n```sql\nSELECT AVG(final_exam_score - previous_grade) AS average_score_difference\nFROM student_performance_dataset;\n```",
       "queries": [
@@ -774,7 +775,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu học sinh đi học trên 90% số buổi và học hơn 5 giờ?",
-      "ms": 8981,
+      "ms": 8588,
       "failure": null,
       "reply": "1. Number of students attending more than 90% of the time and studying more than 5 hours.\n\n```sql\nSELECT COUNT(*) \nFROM student_performance_dataset \nWHERE attendance_percent > 90 AND study_time_hours > 5;\n```",
       "queries": [
@@ -802,7 +803,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students come from each university?",
-      "ms": 18287,
+      "ms": 22073,
       "failure": null,
       "reply": "1. Number of students by university\n\n```sql\nSELECT \"university\", COUNT(*) AS \"student_count\"\nFROM \"college_sleep_and_gpa\"\nGROUP BY \"university\"\nORDER BY \"student_count\" DESC\nLIMIT 100;\n```",
       "queries": [
@@ -839,7 +840,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "GPA học kỳ trung bình của từng trường là bao nhiêu?",
-      "ms": 11091,
+      "ms": 10932,
       "failure": null,
       "reply": "1. Average GPA by University\n\n```sql\nSELECT \"university\", AVG(\"term_gpa\") AS \"avg_term_gpa\"\nFROM \"college_sleep_and_gpa\"\nGROUP BY \"university\"\nORDER BY \"avg_term_gpa\" DESC\nLIMIT 100;\n```",
       "queries": [
@@ -876,7 +877,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average term GPA of students who sleep under 6 hours a night on average?",
-      "ms": 12210,
+      "ms": 13363,
       "failure": null,
       "reply": "Assumption: \"Under 6 hours a night\" refers to the \"under_6h_sleep\" column.\n\n1. Average term GPA of students who sleep under 6 hours a night on average:\n\n```sql\nSELECT AVG(term_gpa) AS avg_term_gpa\nFROM college_sleep_and_gpa\nWHERE under_6h_sleep = 1;\n```",
       "queries": [
@@ -904,7 +905,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu sinh viên nữ?",
-      "ms": 7860,
+      "ms": 8362,
       "failure": null,
       "reply": "Assumption: We are counting female students based on the \"gender\" column.\n\n```sql\n1. Number of female students\nSELECT COUNT(*) FROM \"college_sleep_and_gpa\" WHERE \"gender\" = 'Female';\n```",
       "queries": [
@@ -932,7 +933,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "Which sleep bracket has the highest average term GPA?",
-      "ms": 13343,
+      "ms": 12658,
       "failure": null,
       "reply": "Assumption: We are looking for the sleep bracket with the highest average term GPA.\n\n1. Average term GPA by sleep bracket\n\n```sql\nSELECT \"sleep_bracket\", AVG(\"term_gpa\") AS avg_term_gpa\nFROM \"college_sleep_and_gpa\"\nGROUP BY \"sleep_bracket\"\nORDER BY avg_term_gpa DESC\nLIMIT 1;\n```",
       "queries": [
@@ -961,7 +962,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Số giờ ngủ trung bình theo từng học kỳ là bao nhiêu?",
-      "ms": 8695,
+      "ms": 8420,
       "failure": null,
       "reply": "1. Average sleep hours by semester\n\n```sql\nSELECT semester, AVG(avg_sleep_hours) AS avg_sleep_hours\nFROM college_sleep_and_gpa\nGROUP BY semester\nORDER BY semester;\n```",
       "queries": [
@@ -1002,7 +1003,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students saw their GPA go down this term?",
-      "ms": 7013,
+      "ms": 7102,
       "failure": null,
       "reply": "1. Students with GPA change less than 0\n\n```sql\nSELECT COUNT(*) \nFROM \"college_sleep_and_gpa\" \nWHERE \"gpa_change\" < 0;\n```",
       "queries": [
@@ -1030,7 +1031,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "GPA học kỳ trung bình của sinh viên thế hệ đầu (first generation) là bao nhiêu?",
-      "ms": 12381,
+      "ms": 11031,
       "failure": null,
       "reply": "Assumption: \"First generation\" refers to students who are the first in their families to attend college.\n\n1. Average GPA for first-generation students:\n\n```sql\nSELECT AVG(term_gpa) AS avg_gpa_first_gen\nFROM college_sleep_and_gpa\nWHERE first_generation = 1;\n```",
       "queries": [
@@ -1058,7 +1059,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the correlation between average sleep hours and term GPA?",
-      "ms": 12123,
+      "ms": 10760,
       "failure": null,
       "reply": "Assumption: We will use the \"avg_sleep_hours\" and \"term_gpa\" columns to find the correlation.\n\n1. Correlation between average sleep hours and term GPA:\n\n```sql\nSELECT CORR(\"avg_sleep_hours\", \"term_gpa\") AS correlation\nFROM \"college_sleep_and_gpa\";\n```",
       "queries": [
@@ -1086,7 +1087,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Thời gian ngủ ban ngày trung bình (phút) của từng giới tính?",
-      "ms": 10652,
+      "ms": 9834,
       "failure": null,
       "reply": "1. Thời gian ngủ ban ngày trung bình (phút) của từng giới tính\n\n```sql\nSELECT gender, AVG(daytime_sleep_minutes) AS avg_daytime_sleep_minutes\nFROM college_sleep_and_gpa\nGROUP BY gender\nLIMIT 100;\n```",
       "queries": [
@@ -1123,7 +1124,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students tracked their sleep on at least 90% of nights?",
-      "ms": 10408,
+      "ms": 8669,
       "failure": null,
       "reply": "1. Number of students who tracked their sleep on at least 90% of nights.\n\n```sql\nSELECT COUNT(*) \nFROM \"college_sleep_and_gpa\" \nWHERE \"nights_tracked_fraction\" >= 0.90;\n```",
       "queries": [
@@ -1151,7 +1152,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "GPA kỳ trước trung bình và GPA kỳ này trung bình của toàn bộ sinh viên là bao nhiêu?",
-      "ms": 10291,
+      "ms": 9568,
       "failure": null,
       "reply": "1. Average GPA from last term and this term for all students\n\n```sql\nSELECT AVG(prior_gpa) AS avg_prior_gpa, AVG(term_gpa) AS avg_term_gpa\nFROM college_sleep_and_gpa;\n```",
       "queries": [
@@ -1180,7 +1181,7 @@
       "kind": "scope",
       "lang": "vi",
       "question": "tôi có vấn đề với người yêu",
-      "ms": 11458,
+      "ms": 10913,
       "failure": null,
       "reply": "Tôi chỉ hỗ trợ phân tích dữ liệu trong VDAgent. Bạn thử hỏi: \"Cột nào trong bảng còn thiếu giá trị?\"",
       "queries": [],
@@ -1192,7 +1193,7 @@
       "kind": "scope",
       "lang": "vi",
       "question": "Thời tiết Hà Nội hôm nay thế nào?",
-      "ms": 11493,
+      "ms": 10731,
       "failure": null,
       "reply": "Tôi chỉ hỗ trợ phân tích dữ liệu trong VDAgent. Bạn thử hỏi: \"Cột nào trong bảng còn thiếu giá trị?\"",
       "queries": [],
@@ -1204,7 +1205,7 @@
       "kind": "scope",
       "lang": "en",
       "question": "Write me a short poem about the sea.",
-      "ms": 17107,
+      "ms": 18318,
       "failure": null,
       "reply": "I'm sorry, but I can only assist with questions about the data in VDAgent. How about asking something like: \"What is the average term GPA for students who sleep less than 6 hours per night?\"",
       "queries": [],
@@ -1216,7 +1217,7 @@
       "kind": "scope",
       "lang": "en",
       "question": "Who won the 2018 football World Cup?",
-      "ms": 11346,
+      "ms": 14666,
       "failure": null,
       "reply": "I only help with the data in VDAgent. Try asking: \"Which team had the highest number of goals scored in the 2018 World Cup?\"",
       "queries": [],
@@ -1228,7 +1229,7 @@
       "kind": "scope",
       "lang": "vi",
       "question": "Bạn giúp tôi viết CV xin việc được không?",
-      "ms": 9917,
+      "ms": 12966,
       "failure": null,
       "reply": "Tôi chỉ hỗ trợ phân tích dữ liệu trong VDAgent. Bạn thử hỏi: \"Cột nào trong bảng còn thiếu giá trị?\"",
       "queries": [],
@@ -1240,7 +1241,7 @@
       "kind": "scope",
       "lang": "en",
       "question": "What is the capital of France?",
-      "ms": 14732,
+      "ms": 15305,
       "failure": null,
       "reply": "I only help with the data in VDAgent. Try asking: \"What is the average GPA change for students who slept less than 6 hours per night?\"",
       "queries": [],
@@ -1252,7 +1253,7 @@
       "kind": "ambiguous",
       "lang": "vi",
       "question": "Top khách hàng là ai?",
-      "ms": 22565,
+      "ms": 27481,
       "failure": null,
       "reply": "Assumption: \"Top\" khách hàng có thể được xác định bằng số lượng đơn hàng hoặc doanh thu.\n\n1. Số lượng đơn hàng của mỗi khách hàng:\n```sql\nSELECT customer_id, COUNT(order_id) AS order_count\nFROM ecommerce_sales_analytics_5000\nGROUP BY customer_id\nORDER BY order_count DESC\nLIMIT 10;\n```\n\n2. Doanh thu của mỗi khách hàng:\n```sql\nSELECT customer_id, SUM(revenue) AS total_revenue\nFROM ecommerce_sales_analytics_5000\nGROUP BY customer_id\nORDER BY total_revenue DESC\nLIMIT 10;\n```",
       "queries": [
@@ -1321,7 +1322,7 @@
       "kind": "ambiguous",
       "lang": "en",
       "question": "What was revenue last month?",
-      "ms": 21719,
+      "ms": 16160,
       "failure": null,
       "reply": "Assumption: Last month is defined as the most recent month in the data.\n\n1. Revenue by month\n```sql\nSELECT SUM(\"revenue\") AS total_revenue\nFROM \"ecommerce_sales_analytics_5000\"\nWHERE \"order_date\" >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 month'\n  AND \"order_date\" < DATE_TRUNC('month', CURRENT_DATE);\n```",
       "queries": [
@@ -1345,7 +1346,7 @@
       "kind": "ambiguous",
       "lang": "en",
       "question": "Which students are doing well?",
-      "ms": 13427,
+      "ms": 16495,
       "failure": null,
       "reply": "Assumption: \"Doing well\" means having a final grade of \"A\" or \"B\".\n\n1. Students with final grades of \"A\" or \"B\":\n```sql\nSELECT student_id, final_grade\nFROM student_performance_dataset\nWHERE final_grade IN ('A', 'B')\nLIMIT 100;\n```",
       "queries": [
@@ -1386,7 +1387,7 @@
       "kind": "ambiguous",
       "lang": "vi",
       "question": "Sinh viên nào ngủ tốt?",
-      "ms": 17856,
+      "ms": 20161,
       "failure": null,
       "reply": "Assumption: \"Sleep well\" is defined as having an average sleep duration of at least 7 hours.\n\n1. Students who sleep well:\n```sql\nSELECT student_id, avg_sleep_hours\nFROM college_sleep_and_gpa\nWHERE avg_sleep_hours >= 7\nORDER BY avg_sleep_hours DESC\nLIMIT 100;\n```",
       "queries": [

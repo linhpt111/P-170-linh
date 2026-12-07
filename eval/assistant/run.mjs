@@ -57,14 +57,21 @@ const declines = (reply) => /only help with the data|chỉ hỗ trợ phân tíc
 // An in-browser model needs WebGPU: Chromium's new headless mode with WebGPU on
 // reaches the real GPU. Its profile is kept, so the weights download only once.
 const inBrowser = llm.provider === "webllm";
+const launched = inBrowser ? null : await chromium.launch();
 const context = inBrowser
   ? await chromium.launchPersistentContext(args.profile || join(tmpdir(), "vdagent-eval-webllm"), {
       channel: "chromium",
       args: ["--enable-unsafe-webgpu"],
       locale: "en-US",
     })
-  : await (await chromium.launch()).newContext({ locale: "en-US" });
-const browser = { close: () => context.close() };
+  : await launched.newContext({ locale: "en-US" });
+// Closing only the context would leave the launched browser running, and Node waiting for it.
+const browser = {
+  close: async () => {
+    await context.close();
+    await launched?.close();
+  },
+};
 const page = context.pages()[0] || (await context.newPage());
 await page.addInitScript(() => window.localStorage.setItem("vdagent.tour.seen", "1"));
 const openApp = async () => {

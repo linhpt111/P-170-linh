@@ -1,17 +1,17 @@
 {
  "summary": {
   "model": "ollama:qwen2.5-coder:1.5b",
-  "when": "2026-12-06T14:30:02.435Z",
+  "when": "2026-12-07T03:33:18.207Z",
   "set": "Spider dev, 100 of 800 eligible questions (seed 2026)",
   "scored": 100,
   "gold_errors": 0,
-  "execution_accuracy": "53/100 (53%)",
-  "execution_accuracy_strict": "53/100 (53%)",
-  "first_query_failed": 25,
+  "execution_accuracy": "55/100 (55%)",
+  "execution_accuracy_strict": "54/100 (54%)",
+  "first_query_failed": 23,
   "no_query": 0,
   "no_answer": 0,
-  "fixed_by_repair": 2,
-  "median_ms": 2485,
+  "fixed_by_repair": 4,
+  "median_ms": 2090,
   "by_database": {
    "battle_death": {
     "ok": 1,
@@ -26,15 +26,15 @@
     "total": 2
    },
    "course_teach": {
-    "ok": 0,
+    "ok": 1,
     "total": 2
    },
    "cre_Doc_Template_Mgt": {
-    "ok": 2,
+    "ok": 3,
     "total": 7
    },
    "dog_kennels": {
-    "ok": 4,
+    "ok": 5,
     "total": 8
    },
    "flight_2": {
@@ -66,7 +66,7 @@
     "total": 6
    },
    "tvshow": {
-    "ok": 8,
+    "ok": 6,
     "total": 11
    },
    "voter_1": {
@@ -74,7 +74,7 @@
     "total": 3
    },
    "world_1": {
-    "ok": 5,
+    "ok": 6,
     "total": 17
    },
    "wta_1": {
@@ -92,7 +92,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2136,
+   "ms": 2911,
    "failure": null,
    "sql": "SELECT DISTINCT name FROM battle WHERE bulgarian_commander = 'Kaloyan' AND latin_commander = 'Baldwin I'",
    "query_error": null,
@@ -116,7 +116,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 3425,
+   "ms": 3825,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT Maker) FROM car_makers WHERE Country = 'France'",
    "query_error": null,
@@ -140,7 +140,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1523,
+   "ms": 1604,
    "failure": null,
    "sql": "SELECT MIN(Weight) FROM cars_data WHERE Cylinders = 8 AND Year = 1974",
    "query_error": null,
@@ -164,10 +164,10 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 2833,
+   "ms": 7262,
    "failure": null,
    "sql": "SELECT Model FROM car_names ORDER BY MPG DESC LIMIT 1",
-   "query_error": "Binder Error: Referenced column \"MPG\" not found in FROM clause! Candidate bindings: \"Make\", \"Model\", \"MakeId\"",
+   "query_error": "Binder Error: Table \"T2\" does not have a column named \"Model\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -184,10 +184,10 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 1693,
+   "ms": 3516,
    "failure": null,
    "sql": "SELECT Model FROM car_names ORDER BY MPG DESC LIMIT 1",
-   "query_error": "Binder Error: Referenced column \"MPG\" not found in FROM clause! Candidate bindings: \"Make\", \"Model\", \"MakeId\"",
+   "query_error": "Binder Error: Table \"T2\" does not have a column named \"Model\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -204,7 +204,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 935,
+   "ms": 1145,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM cars_data WHERE Cylinders > 4",
    "query_error": null,
@@ -228,7 +228,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 4893,
+   "ms": 6410,
    "failure": null,
    "sql": "SELECT DISTINCT T1.Model\nFROM car_makers AS T1\nJOIN model_list AS T2 ON T1.Id = T2.Maker\nWHERE T1.FullName = 'General Motors' OR T2.Weight > 3500",
    "query_error": "Binder Error: Table \"T2\" does not have a column named \"Weight\"",
@@ -260,7 +260,7 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 1349,
+   "ms": 1413,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM cars_data WHERE Accelerate > (SELECT MAX(Accelerate) FROM cars_data)",
    "query_error": null,
@@ -284,10 +284,10 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 4110,
+   "ms": 5886,
    "failure": null,
    "sql": "SELECT Model, Horsepower\nFROM cars_data\nWHERE Cylinders = 4\nORDER BY Horsepower DESC\nLIMIT 1",
-   "query_error": "Binder Error: Referenced column \"Model\" not found in FROM clause! Candidate bindings: \"Edispl\", \"Id\", \"Cylinders\", \"Horsepower\", \"Accelerate\"",
+   "query_error": "Binder Error: Table \"T1\" does not have a column named \"Maker\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -304,7 +304,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 6627,
+   "ms": 7448,
    "failure": null,
    "sql": "SELECT DISTINCT T1.MakeId, T1.Make\nFROM cars_data AS T1\nJOIN car_makers AS T2 ON T1.Maker = T2.Id\nWHERE T1.Horsepower > (SELECT MIN(Horsepower) FROM cars_data)\nAND T1.Cylinders <= 3",
    "query_error": "Binder Error: Table \"T1\" does not have a column named \"Maker\"",
@@ -333,7 +333,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1456,
+   "ms": 1855,
    "failure": null,
    "sql": "SELECT MAX(MPG) FROM cars_data WHERE Cylinders = 8 OR YEAR < 1980",
    "query_error": null,
@@ -357,7 +357,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 2585,
+   "ms": 2995,
    "failure": null,
    "sql": "SELECT Name, Country, Age FROM singer ORDER BY Age DESC",
    "query_error": null,
@@ -425,7 +425,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1698,
+   "ms": 1687,
    "failure": null,
    "sql": "SELECT COUNT(*) AS total_concerts\nFROM concert\nWHERE YEAR = '2014' OR YEAR = '2015';",
    "query_error": null,
@@ -449,7 +449,7 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 6889,
+   "ms": 9238,
    "failure": null,
    "sql": "SELECT T1.Name, T2.Course\nFROM teacher AS T1\nJOIN course_arrange AS T2 ON T1.Teacher_ID = T2.Teacher_ID\nORDER BY T1.Name ASC;",
    "query_error": "Binder Error: Table \"T2\" does not have a column named \"Course\"",
@@ -484,19 +484,23 @@
    "question": "Show names of teachers that teach at least two courses.",
    "gold_sql": "SELECT T2.Name FROM course_arrange AS T1 JOIN teacher AS T2 ON T1.Teacher_ID  =  T2.Teacher_ID GROUP BY T2.Name HAVING COUNT(*)  >=  2",
    "ordered": false,
-   "strict": false,
-   "lenient": false,
-   "ms": 6019,
+   "strict": true,
+   "lenient": true,
+   "ms": 6985,
    "failure": null,
-   "sql": "SELECT T1.Name FROM teacher AS T1 JOIN course_arrange AS T2 ON T1.Teacher_ID = T2.Teacher_ID GROUP BY T1.Teacher_ID HAVING COUNT(DISTINCT T2.Course_ID) >= 2",
-   "query_error": "Binder Error: column \"Name\" must appear in the GROUP BY clause or must be part of an aggregate function. Either add it to the GROUP BY list, or use \"ANY_VALUE(Name)\" if the exact value of \"Name\" is not important.",
-   "repaired": false,
+   "sql": "SELECT T1.Name FROM teacher AS T1 JOIN course_arrange AS T2 ON T1.Teacher_ID = T2.Teacher_ID GROUP BY T1.Teacher_ID, T1.Name HAVING COUNT(DISTINCT T2.Course_ID) >= 2",
+   "query_error": null,
+   "repaired": true,
    "gold_rows": [
     [
      "Anne Walker"
     ]
    ],
-   "rows": null
+   "rows": [
+    [
+     "Anne Walker"
+    ]
+   ]
   },
   {
    "id": "dev-0309",
@@ -506,7 +510,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 8038,
+   "ms": 10514,
    "failure": null,
    "sql": "SELECT T1.Template_ID, COUNT(T2.Document_ID) AS Document_Count\nFROM Ref_Template_Types AS T1\nJOIN Templates AS T2 ON T1.Template_Type_Code = T2.Template_Type_Code\nGROUP BY T1.Template_ID;",
    "query_error": "Binder Error: Table \"T1\" does not have a column named \"Template_ID\"",
@@ -543,7 +547,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1301,
+   "ms": 1130,
    "failure": null,
    "sql": "SELECT Template_ID FROM Templates WHERE Template_Type_Code IN ('PP', 'PPT')",
    "query_error": null,
@@ -591,7 +595,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 937,
+   "ms": 1346,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM Templates WHERE Template_Type_Code = 'CV'",
    "query_error": null,
@@ -615,7 +619,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 1527,
+   "ms": 1961,
    "failure": null,
    "sql": "SELECT Template_Type_Code, COUNT(*) AS Template_Count\nFROM Ref_Template_Types\nGROUP BY Template_Type_Code\nORDER BY Template_Count DESC;",
    "query_error": null,
@@ -673,7 +677,7 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 1373,
+   "ms": 1526,
    "failure": null,
    "sql": "SELECT Template_Type_Code\nFROM Templates\nGROUP BY Template_Type_Code\nORDER BY COUNT(*) DESC\nLIMIT 1",
    "query_error": null,
@@ -697,10 +701,10 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 3759,
+   "ms": 3452,
    "failure": null,
    "sql": "SELECT Template_ID FROM Ref_Template_Types WHERE Template_Type_Description = 'Presentation'",
-   "query_error": "Binder Error: Referenced column \"Template_ID\" not found in FROM clause! Candidate bindings: \"Template_Type_Code\", \"Template_Type_Description\"",
+   "query_error": "Binder Error: Table \"T1\" does not have a column named \"Template_ID\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -721,13 +725,13 @@
    "question": "What are the ids and texts of paragraphs in the document titled 'Welcome to NY'?",
    "gold_sql": "SELECT T1.paragraph_id ,   T1.paragraph_text FROM Paragraphs AS T1 JOIN Documents AS T2 ON T1.document_id  =  T2.document_id WHERE T2.Document_Name  =  'Welcome to NY'",
    "ordered": false,
-   "strict": false,
-   "lenient": false,
-   "ms": 4263,
+   "strict": true,
+   "lenient": true,
+   "ms": 3033,
    "failure": null,
-   "sql": "SELECT Paragraph_ID, Paragraph_Text FROM Paragraphs WHERE Document_Name = 'Welcome to NY';",
-   "query_error": "Conversion Error: Could not convert string 'Welcome to NY' to INT64",
-   "repaired": false,
+   "sql": "SELECT Paragraph_ID, Paragraph_Text FROM Paragraphs WHERE Document_ID IN (SELECT Document_ID FROM Documents WHERE Document_Name = 'Welcome to NY');",
+   "query_error": null,
+   "repaired": true,
    "gold_rows": [
     [
      16615,
@@ -738,7 +742,16 @@
      "Micronesia"
     ]
    ],
-   "rows": null
+   "rows": [
+    [
+     16615,
+     "Japan"
+    ],
+    [
+     608931827,
+     "Micronesia"
+    ]
+   ]
   },
   {
    "id": "dev-0947",
@@ -748,7 +761,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 12640,
+   "ms": 6848,
    "failure": null,
    "sql": "SELECT T1.date_of_treatment, T2.first_name\nFROM Treatments AS T1\nJOIN Professionals AS T2 ON T1.professional_id = T2.professional_id",
    "query_error": null,
@@ -806,18 +819,18 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 8993,
+   "ms": 11338,
    "failure": null,
-   "sql": "SELECT DISTINCT T1.first_name, T2.name FROM Owners AS T1 INNER JOIN Dogs AS T2 ON T1.owner_id = T2.owner_id WHERE T1.state = 'VA'",
-   "query_error": null,
-   "repaired": true,
+   "sql": "SELECT DISTINCT T1.first_name, T1.name FROM Owners AS T1 INNER JOIN Dogs AS T2 ON T1.owner_id = T2.owner_id WHERE T1.state = 'VA'",
+   "query_error": "Binder Error: Table \"T1\" does not have a column named \"name\"",
+   "repaired": false,
    "gold_rows": [
     [
      "Melisa",
      "Bessie"
     ]
    ],
-   "rows": []
+   "rows": null
   },
   {
    "id": "dev-0962",
@@ -827,7 +840,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2867,
+   "ms": 1448,
    "failure": null,
    "sql": "SELECT DISTINCT email_address\nFROM Professionals\nWHERE state = 'Hawaii' OR state = 'Wisconsin'",
    "query_error": null,
@@ -857,7 +870,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2860,
+   "ms": 918,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT professional_id) FROM Treatments",
    "query_error": null,
@@ -879,19 +892,23 @@
    "question": "How much does the most recent treatment cost?",
    "gold_sql": "SELECT cost_of_treatment FROM Treatments ORDER BY date_of_treatment DESC LIMIT 1",
    "ordered": true,
-   "strict": false,
-   "lenient": false,
-   "ms": 5881,
+   "strict": true,
+   "lenient": true,
+   "ms": 4277,
    "failure": null,
-   "sql": "SELECT MAX(cost_of_treatment) AS max_cost\nFROM Treatments\nORDER BY date_of_treatment DESC\nLIMIT 1;",
-   "query_error": "Binder Error: column \"date_of_treatment\" must appear in the GROUP BY clause or must be part of an aggregate function. Either add it to the GROUP BY list, or use \"ANY_VALUE(date_of_treatment)\" if the exact value of \"date_of_treatment\" is not important.",
-   "repaired": false,
+   "sql": "SELECT MAX(cost_of_treatment) AS max_cost\nFROM Treatments\nGROUP BY date_of_treatment\nORDER BY date_of_treatment DESC\nLIMIT 1;",
+   "query_error": null,
+   "repaired": true,
    "gold_rows": [
     [
      407
     ]
    ],
-   "rows": null
+   "rows": [
+    [
+     407
+    ]
+   ]
   },
   {
    "id": "dev-0979",
@@ -901,7 +918,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 4546,
+   "ms": 2313,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM Dogs WHERE treatment_id IS NULL",
    "query_error": "Binder Error: Referenced column \"treatment_id\" not found in FROM clause! Candidate bindings: \"owner_id\", \"date_arrived\", \"breed_code\", \"gender\", \"date_adopted\"",
@@ -921,7 +938,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1533,
+   "ms": 970,
    "failure": null,
    "sql": "SELECT email_address, cell_number, home_phone FROM Professionals",
    "query_error": null,
@@ -989,11 +1006,11 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 5461,
+   "ms": 4757,
    "failure": null,
-   "sql": "SELECT p.first_name, t.treatment_type_description\nFROM Professionals p\nJOIN Treatments t ON p.professional_id = t.professional_id",
-   "query_error": "Binder Error: Table \"t\" does not have a column named \"treatment_type_description\"",
-   "repaired": false,
+   "sql": "SELECT p.first_name, tt.treatment_type_description\nFROM Professionals p\nJOIN Treatments t ON p.professional_id = t.professional_id\nJOIN Treatment_Types tt ON t.treatment_type_code = tt.treatment_type_code",
+   "query_error": null,
+   "repaired": true,
    "gold_rows": [
     [
      "Vernice",
@@ -1016,7 +1033,28 @@
      "Vaccination"
     ]
    ],
-   "rows": null
+   "rows": [
+    [
+     "Vernice",
+     "Physical examination"
+    ],
+    [
+     "Danny",
+     "Vaccination"
+    ],
+    [
+     "Ruben",
+     "Take for a Walk"
+    ],
+    [
+     "Velva",
+     "Take for a Walk"
+    ],
+    [
+     "Karley",
+     "Vaccination"
+    ]
+   ]
   },
   {
    "id": "dev-0182",
@@ -1026,9 +1064,9 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 5570,
+   "ms": 7173,
    "failure": null,
-   "sql": "SELECT Abbreviation FROM airlines WHERE Airline = 'United Airlines'",
+   "sql": "SELECT T1.Abbreviation FROM airlines AS T1 INNER JOIN flights AS T2 ON T1.uid = T2.Airline WHERE T2.Airline = 1",
    "query_error": null,
    "repaired": true,
    "gold_rows": [
@@ -1037,6 +1075,18 @@
     ]
    ],
    "rows": [
+    [
+     "UAL"
+    ],
+    [
+     "UAL"
+    ],
+    [
+     "UAL"
+    ],
+    [
+     "UAL"
+    ],
     [
      "UAL"
     ]
@@ -1050,7 +1100,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1265,
+   "ms": 873,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM airlines WHERE Country = 'USA';",
    "query_error": null,
@@ -1074,7 +1124,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1656,
+   "ms": 1044,
    "failure": null,
    "sql": "SELECT AirportName FROM airports WHERE AirportCode = 'AKO'",
    "query_error": null,
@@ -1098,7 +1148,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 3527,
+   "ms": 1967,
    "failure": null,
    "sql": "SELECT grade FROM Highschooler GROUP BY grade HAVING COUNT(*) >= 4",
    "query_error": null,
@@ -1140,7 +1190,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 5056,
+   "ms": 5082,
    "failure": null,
    "sql": "SELECT T2.name FROM Highschooler AS T1 INNER JOIN Friend AS T2 ON T1.ID = T2.student_id WHERE T1.name = 'Kyle'",
    "query_error": "Binder Error: Table \"T2\" does not have a column named \"name\"",
@@ -1160,7 +1210,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1669,
+   "ms": 1084,
    "failure": null,
    "sql": "SELECT name FROM Highschooler WHERE ID NOT IN (SELECT student_id FROM Friend)",
    "query_error": null,
@@ -1190,7 +1240,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1733,
+   "ms": 1073,
    "failure": null,
    "sql": "SELECT student_id, COUNT(*) AS likes_count\nFROM Likes\nGROUP BY student_id",
    "query_error": null,
@@ -1248,7 +1298,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 3067,
+   "ms": 3060,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM conductor",
    "query_error": null,
@@ -1272,7 +1322,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 3723,
+   "ms": 6107,
    "failure": null,
    "sql": "SELECT Name FROM conductor WHERE Nationality != \"USA\"",
    "query_error": "Binder Error: Referenced column \"USA\" not found in FROM clause! Candidate bindings: \"Age\"",
@@ -1304,7 +1354,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2443,
+   "ms": 1822,
    "failure": null,
    "sql": "SELECT c.Name, o.Orchestra\nFROM conductor c\nJOIN orchestra o ON c.Conductor_ID = o.Conductor_ID;",
    "query_error": null,
@@ -1362,7 +1412,7 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 2742,
+   "ms": 1776,
    "failure": null,
    "sql": "SELECT Major_Record_Format, COUNT(*) AS Frequency\nFROM orchestra\nGROUP BY Major_Record_Format\nORDER BY Frequency DESC\nLIMIT 100",
    "query_error": null,
@@ -1401,7 +1451,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 2395,
+   "ms": 1163,
    "failure": null,
    "sql": "SELECT Record_Company FROM orchestra GROUP BY Record_Company ORDER BY COUNT(*) DESC LIMIT 1",
    "query_error": null,
@@ -1425,7 +1475,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 3598,
+   "ms": 2112,
    "failure": null,
    "sql": "SELECT weight FROM Pets ORDER BY pet_age ASC LIMIT 1",
    "query_error": null,
@@ -1449,7 +1499,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1663,
+   "ms": 1157,
    "failure": null,
    "sql": "SELECT PetType, AVG(weight) as AvgWeight\nFROM Pets\nGROUP BY PetType",
    "query_error": null,
@@ -1483,7 +1533,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2737,
+   "ms": 1874,
    "failure": null,
    "sql": "SELECT Final_Table_Made, Best_Finish FROM poker_player;",
    "query_error": null,
@@ -1541,7 +1591,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1256,
+   "ms": 894,
    "failure": null,
    "sql": "SELECT AVG(Earnings) AS Average_Earnings FROM poker_player",
    "query_error": null,
@@ -1565,10 +1615,10 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 3219,
+   "ms": 4984,
    "failure": null,
    "sql": "SELECT Name FROM poker_player ORDER BY Final_Table_Made ASC",
-   "query_error": "Binder Error: Referenced column \"Name\" not found in FROM clause! Candidate bindings: \"Final_Table_Made\"",
+   "query_error": "Binder Error: Table \"T1\" does not have a column named \"Name\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -1597,10 +1647,10 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 2867,
+   "ms": 3572,
    "failure": null,
    "sql": "SELECT Name FROM poker_player ORDER BY Earnings DESC LIMIT 100",
-   "query_error": "Binder Error: Referenced column \"Name\" not found in FROM clause! Candidate bindings: \"Final_Table_Made\"",
+   "query_error": "Binder Error: Table \"T1\" does not have a column named \"Name\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -1629,7 +1679,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 1288,
+   "ms": 1271,
    "failure": null,
    "sql": "SELECT Nationality FROM people GROUP BY Nationality ORDER BY COUNT(*) DESC LIMIT 1",
    "query_error": null,
@@ -1653,7 +1703,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 1173,
+   "ms": 951,
    "failure": null,
    "sql": "SELECT Name, Birth_Date FROM people ORDER BY Name ASC",
    "query_error": null,
@@ -1711,7 +1761,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1070,
+   "ms": 926,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT Nationality) FROM people",
    "query_error": null,
@@ -1735,7 +1785,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1093,
+   "ms": 1023,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT Nationality) FROM people",
    "query_error": null,
@@ -1759,7 +1809,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 2388,
+   "ms": 2005,
    "failure": null,
    "sql": "SELECT Name FROM singer ORDER BY Net_Worth_Millions ASC",
    "query_error": null,
@@ -1807,7 +1857,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1036,
+   "ms": 911,
    "failure": null,
    "sql": "SELECT Birth_Year, Citizenship FROM singer",
    "query_error": null,
@@ -1865,7 +1915,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1747,
+   "ms": 1562,
    "failure": null,
    "sql": "SELECT Name FROM singer WHERE Birth_Year IN (1948, 1949)",
    "query_error": null,
@@ -1895,7 +1945,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2378,
+   "ms": 3995,
    "failure": null,
    "sql": "SELECT Title, Name FROM singer",
    "query_error": "Binder Error: Referenced column \"Title\" not found in FROM clause! Candidate bindings: \"Birth_Year\", \"Citizenship\", \"Singer_ID\"",
@@ -1932,7 +1982,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1852,
+   "ms": 1743,
    "failure": null,
    "sql": "SELECT Name FROM singer WHERE Singer_ID IN (SELECT Singer_ID FROM song GROUP BY Singer_ID HAVING COUNT(*) > 1)",
    "query_error": null,
@@ -1962,7 +2012,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1465,
+   "ms": 1162,
    "failure": null,
    "sql": "SELECT Name FROM singer WHERE Singer_ID NOT IN (SELECT Singer_ID FROM song)",
    "query_error": null,
@@ -1992,7 +2042,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 9268,
+   "ms": 7458,
    "failure": null,
    "sql": "SELECT line_1, line_2 FROM addresses LIMIT 2",
    "query_error": null,
@@ -2038,7 +2088,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1332,
+   "ms": 1071,
    "failure": null,
    "sql": "SELECT zip_postcode FROM addresses WHERE city = 'Port Chelsea'",
    "query_error": null,
@@ -2062,11 +2112,11 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2781,
+   "ms": 13104,
    "failure": null,
-   "sql": "SELECT course_name, course_description FROM sections;",
-   "query_error": "Binder Error: Referenced column \"course_name\" not found in FROM clause! Candidate bindings: \"course_id\", \"section_name\", \"other_details\", \"section_id\", \"section_description\"",
-   "repaired": false,
+   "sql": "SELECT T2.course_name, T2.course_description FROM Sections AS T1 INNER JOIN Courses AS T2 ON T1.course_id = T2.course_id;",
+   "query_error": null,
+   "repaired": true,
    "gold_rows": [
     [
      "a",
@@ -2089,7 +2139,28 @@
      "ex"
     ]
    ],
-   "rows": null
+   "rows": [
+    [
+     "ds",
+     "p"
+    ],
+    [
+     "math",
+     "q"
+    ],
+    [
+     "en",
+     "k"
+    ],
+    [
+     "fr",
+     "c"
+    ],
+    [
+     "la",
+     "n"
+    ]
+   ]
   },
   {
    "id": "dev-0559",
@@ -2099,7 +2170,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 5126,
+   "ms": 2671,
    "failure": null,
    "sql": "SELECT T1.first_name\nFROM Students AS T1\nJOIN Addresses AS T2 ON T1.current_address_id = T2.address_id\nWHERE T1.permanent_address_id != T2.address_id",
    "query_error": null,
@@ -2147,7 +2218,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 3614,
+   "ms": 2927,
    "failure": null,
    "sql": "SELECT T1.first_name\nFROM Students AS T1\nJOIN Addresses AS T2 ON T1.current_address_id = T2.address_id\nWHERE T1.permanent_address_id != T2.address_id\nLIMIT 100",
    "query_error": null,
@@ -2195,7 +2266,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 1639,
+   "ms": 1823,
    "failure": null,
    "sql": "SELECT transcript_date, other_details FROM transcripts ORDER BY transcript_date ASC LIMIT 1",
    "query_error": null,
@@ -2221,7 +2292,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 4348,
+   "ms": 2402,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM Cartoon WHERE Written_by = 'Joseph Kuhr';",
    "query_error": null,
@@ -2245,7 +2316,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 1259,
+   "ms": 1227,
    "failure": null,
    "sql": "SELECT Title, Directed_by FROM Cartoon ORDER BY Original_air_date",
    "query_error": null,
@@ -2303,7 +2374,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1684,
+   "ms": 1438,
    "failure": null,
    "sql": "SELECT Title FROM Cartoon WHERE Directed_by IN ('Ben Jones', 'Brandon Vietti')",
    "query_error": null,
@@ -2351,7 +2422,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1595,
+   "ms": 1429,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT series_name), COUNT(DISTINCT Content) FROM TV_Channel",
    "query_error": null,
@@ -2377,10 +2448,10 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 6483,
+   "ms": 9924,
    "failure": null,
    "sql": "SELECT T1.series_name FROM TV_Channel AS T1 INNER JOIN TV_series AS T2 ON T1.id = T2.channel WHERE T2.title = 'The Rise of the Blue Beetle'",
-   "query_error": "Binder Error: Table \"T2\" does not have a column named \"title\"",
+   "query_error": "Binder Error: Table \"T2\" does not have a column named \"Title\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -2397,7 +2468,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1530,
+   "ms": 1635,
    "failure": null,
    "sql": "SELECT Air_Date FROM TV_series WHERE Episode = 'A Love of a Lifetime'",
    "query_error": null,
@@ -2421,10 +2492,10 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 5900,
+   "ms": 4760,
    "failure": null,
    "sql": "SELECT Episode FROM TV_series WHERE series_name = 'Sky Radio'",
-   "query_error": "Binder Error: Referenced column \"series_name\" not found in FROM clause! Candidate bindings: \"Viewers_m\", \"Weekly_Rank\", \"Air_Date\", \"id\", \"Rating\"",
+   "query_error": "Binder Error: Table \"T1\" does not have a column named \"series_name\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -2444,7 +2515,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2358,
+   "ms": 2324,
    "failure": null,
    "sql": "SELECT COUNT(*) AS number_of_cartoons, Directed_by\nFROM Cartoon\nGROUP BY Directed_by\nORDER BY number_of_cartoons DESC",
    "query_error": null,
@@ -2486,7 +2557,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2927,
+   "ms": 4367,
    "failure": null,
    "sql": "SELECT T1.Package_Option, T1.Series_name\nFROM TV_Channel AS T1\nJOIN TV_series AS T2 ON T1.id = T2.Channel\nWHERE T1.Hight_definition_TV = 'Yes';",
    "query_error": null,
@@ -2505,13 +2576,13 @@
    "question": "find the pixel aspect ratio and nation of the tv channels that do not use English.",
    "gold_sql": "SELECT Pixel_aspect_ratio_PAR ,  country FROM tv_channel WHERE LANGUAGE != 'English'",
    "ordered": false,
-   "strict": true,
-   "lenient": true,
-   "ms": 3800,
+   "strict": false,
+   "lenient": false,
+   "ms": 5430,
    "failure": null,
-   "sql": "SELECT \"Pixel_aspect_ratio_PAR\", \"Country\" FROM \"TV_Channel\" WHERE \"Language\" != 'English'",
-   "query_error": null,
-   "repaired": true,
+   "sql": "SELECT \"Pixel_aspect_ratio_PAR\", \"Country\" FROM \"TV_Channel\" WHERE \"Language\" != \"English\"",
+   "query_error": "Binder Error: Referenced column \"English\" not found in FROM clause! Candidate bindings: \"Language\"",
+   "repaired": false,
    "gold_rows": [
     [
      "4:3",
@@ -2534,28 +2605,7 @@
      "Italy"
     ]
    ],
-   "rows": [
-    [
-     "4:3",
-     "Italy"
-    ],
-    [
-     "4:3",
-     "Italy"
-    ],
-    [
-     "4:3 / 16:9",
-     "Italy"
-    ],
-    [
-     "16:9",
-     "Italy"
-    ],
-    [
-     "4:3",
-     "Italy"
-    ]
-   ]
+   "rows": null
   },
   {
    "id": "dev-0640",
@@ -2563,13 +2613,13 @@
    "question": "What is the pixel aspect ratio and country of origin for all TV channels that do not use English?",
    "gold_sql": "SELECT Pixel_aspect_ratio_PAR ,  country FROM tv_channel WHERE LANGUAGE != 'English'",
    "ordered": false,
-   "strict": true,
-   "lenient": true,
-   "ms": 3088,
+   "strict": false,
+   "lenient": false,
+   "ms": 7193,
    "failure": null,
-   "sql": "SELECT Pixel_aspect_ratio_PAR, Country FROM TV_Channel WHERE Language != 'English'",
-   "query_error": null,
-   "repaired": true,
+   "sql": "SELECT Pixel_aspect_ratio_PAR, Country FROM TV_Channel WHERE Language != \"English\"",
+   "query_error": "Binder Error: Referenced column \"English\" not found in FROM clause! Candidate bindings: \"Language\"",
+   "repaired": false,
    "gold_rows": [
     [
      "4:3",
@@ -2592,28 +2642,7 @@
      "Italy"
     ]
    ],
-   "rows": [
-    [
-     "4:3",
-     "Italy"
-    ],
-    [
-     "4:3",
-     "Italy"
-    ],
-    [
-     "4:3 / 16:9",
-     "Italy"
-    ],
-    [
-     "16:9",
-     "Italy"
-    ],
-    [
-     "4:3",
-     "Italy"
-    ]
-   ]
+   "rows": null
   },
   {
    "id": "dev-0691",
@@ -2623,7 +2652,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2965,
+   "ms": 2997,
    "failure": null,
    "sql": "SELECT MAX(created) AS last_date_created\nFROM VOTES\nWHERE state = 'CA';",
    "query_error": null,
@@ -2647,10 +2676,10 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 4684,
+   "ms": 7551,
    "failure": null,
    "sql": "SELECT area_code\nFROM VOTES\nGROUP BY area_code\nORDER BY COUNT(*) DESC\nLIMIT 1",
-   "query_error": "Binder Error: Referenced column \"area_code\" not found in FROM clause! Candidate bindings: \"created\", \"vote_id\", \"contestant_number\", \"state\", \"phone_number\"",
+   "query_error": "Binder Error: Table \"T1\" does not have a column named \"area_code\"",
    "repaired": false,
    "gold_rows": [
     [
@@ -2667,7 +2696,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 8457,
+   "ms": 6686,
    "failure": null,
    "sql": "SELECT DISTINCT area_code\nFROM VOTES\nWHERE contestant_number IN (SELECT contestant_number FROM CONTESTANTS WHERE contestant_name = 'Tabatha Gehling')\nAND contestant_number IN (SELECT contestant_number FROM CONTESTANTS WHERE contestant_name = 'Kelly Clauss')",
    "query_error": "Binder Error: Table \"T1\" does not have a column named \"area_code\"",
@@ -2699,7 +2728,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 4065,
+   "ms": 3657,
    "failure": null,
    "sql": "SELECT Population, LifeExpectancy FROM country WHERE Name = 'Brazil';",
    "query_error": null,
@@ -2725,7 +2754,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2187,
+   "ms": 1245,
    "failure": null,
    "sql": "SELECT SUM(Population) AS TotalPopulation, MAX(GNP) AS MaxGNP\nFROM country\nWHERE Region = 'Asia';",
    "query_error": null,
@@ -2751,7 +2780,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2015,
+   "ms": 1473,
    "failure": null,
    "sql": "SELECT AVG(LifeExpectancy) AS AverageLifeExpectancy\nFROM country\nWHERE Region = 'Africa' AND GovernmentForm = 'Republic';",
    "query_error": null,
@@ -2775,7 +2804,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2279,
+   "ms": 1764,
    "failure": null,
    "sql": "SELECT AVG(GNP) AS Mean_GNP, SUM(Population) AS Total_Population\nFROM country\nWHERE Name = 'United States of America'",
    "query_error": null,
@@ -2801,7 +2830,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1103,
+   "ms": 1017,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT Language) FROM countrylanguage",
    "query_error": null,
@@ -2825,7 +2854,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 1415,
+   "ms": 1033,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT GovernmentForm) FROM country WHERE Region = 'Africa'",
    "query_error": null,
@@ -2849,7 +2878,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 1502,
+   "ms": 1151,
    "failure": null,
    "sql": "SELECT COUNT(DISTINCT Language) FROM countrylanguage WHERE CountryCode = 'AW'",
    "query_error": null,
@@ -2872,18 +2901,23 @@
    "gold_sql": "SELECT T1.Continent FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode GROUP BY T1.Continent ORDER BY COUNT(*) DESC LIMIT 1",
    "ordered": true,
    "strict": false,
-   "lenient": false,
-   "ms": 4405,
+   "lenient": true,
+   "ms": 8760,
    "failure": null,
-   "sql": "SELECT Continent, SUM(Percentage) AS TotalPercentage\nFROM countrylanguage\nGROUP BY Continent\nORDER BY TotalPercentage DESC\nLIMIT 1",
-   "query_error": "Binder Error: Referenced column \"Continent\" not found in FROM clause! Candidate bindings: \"CountryCode\"",
-   "repaired": false,
+   "sql": "SELECT T1.Continent, SUM(T2.Percentage) AS TotalPercentage\nFROM country AS T1\nJOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode\nGROUP BY T1.Continent\nORDER BY TotalPercentage DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": true,
    "gold_rows": [
     [
      "Africa"
     ]
    ],
-   "rows": null
+   "rows": [
+    [
+     "Africa",
+     5044.399999999997
+    ]
+   ]
   },
   {
    "id": "dev-0752",
@@ -2893,7 +2927,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 2471,
+   "ms": 2090,
    "failure": null,
    "sql": "SELECT DISTINCT T1.Region FROM country AS T1 INNER JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T2.Language IN ('English', 'Dutch')",
    "query_error": null,
@@ -2941,9 +2975,9 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 3371,
+   "ms": 4962,
    "failure": null,
-   "sql": "SELECT Language FROM countrylanguage WHERE CountryCode = 'Asia' ORDER BY Percentage DESC LIMIT 1",
+   "sql": "SELECT T2.Language FROM country AS T1 INNER JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T1.Continent = 'Asia' ORDER BY T2.Percentage DESC LIMIT 1",
    "query_error": null,
    "repaired": true,
    "gold_rows": [
@@ -2951,7 +2985,11 @@
      "Arabic"
     ]
    ],
-   "rows": []
+   "rows": [
+    [
+     "Dhivehi"
+    ]
+   ]
   },
   {
    "id": "dev-0760",
@@ -2961,7 +2999,7 @@
    "ordered": true,
    "strict": false,
    "lenient": false,
-   "ms": 2485,
+   "ms": 1780,
    "failure": null,
    "sql": "SELECT Name FROM city WHERE CountryCode = (SELECT Code FROM country WHERE Name = 'United States') ORDER BY Population DESC LIMIT 1",
    "query_error": null,
@@ -2986,7 +3024,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2380,
+   "ms": 2351,
    "failure": null,
    "sql": "SELECT T2.Language FROM country AS T1 INNER JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T1.HeadOfState = 'Beatrix';",
    "query_error": null,
@@ -3031,7 +3069,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2606,
+   "ms": 2188,
    "failure": null,
    "sql": "SELECT T2.Language FROM country AS T1 INNER JOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode WHERE T1.HeadOfState = 'Beatrix';",
    "query_error": null,
@@ -3076,7 +3114,7 @@
    "ordered": true,
    "strict": true,
    "lenient": true,
-   "ms": 1560,
+   "ms": 1387,
    "failure": null,
    "sql": "SELECT Name, Population, HeadOfState FROM country ORDER BY SurfaceArea DESC LIMIT 1",
    "query_error": null,
@@ -3104,7 +3142,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 3521,
+   "ms": 3301,
    "failure": null,
    "sql": "SELECT T1.Name, COUNT(T2.Language) AS NumberOfLanguages\nFROM country AS T1\nJOIN countrylanguage AS T2 ON T1.Code = T2.CountryCode\nGROUP BY T1.Name\nHAVING COUNT(T2.Language) >= 3\nORDER BY NumberOfLanguages DESC;",
    "query_error": null,
@@ -3162,7 +3200,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 1069,
+   "ms": 896,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM country WHERE Region = 'Asia';",
    "query_error": null,
@@ -3186,11 +3224,11 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 3719,
+   "ms": 3957,
    "failure": null,
-   "sql": "SELECT CountryCode FROM countrylanguage WHERE Language = 'Spanish' ORDER BY Percentage DESC LIMIT 100",
-   "query_error": null,
-   "repaired": true,
+   "sql": "SELECT Code FROM countrylanguage WHERE Language = 'Spanish' ORDER BY Percentage DESC LIMIT 100",
+   "query_error": "Binder Error: Table \"T2\" does not have a column named \"Code\"",
+   "repaired": false,
    "gold_rows": [
     [
      "ABW",
@@ -3213,23 +3251,7 @@
      87.7
     ]
    ],
-   "rows": [
-    [
-     "SLV"
-    ],
-    [
-     "CUB"
-    ],
-    [
-     "COL"
-    ],
-    [
-     "DOM"
-    ],
-    [
-     "NIC"
-    ]
-   ]
+   "rows": null
   },
   {
    "id": "dev-0432",
@@ -3239,7 +3261,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 5960,
+   "ms": 4823,
    "failure": null,
    "sql": "SELECT COUNT(*) FROM matches;",
    "query_error": null,
@@ -3263,7 +3285,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 1280,
+   "ms": 972,
    "failure": null,
    "sql": "SELECT MAX(winner_rank) AS highest_rank FROM matches",
    "query_error": null,
@@ -3287,7 +3309,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 6320,
+   "ms": 10337,
    "failure": null,
    "sql": "SELECT T2.tourney_name FROM matches AS T1 INNER JOIN rankings AS T2 ON T1.tourney_id = T2.tourney_id GROUP BY T2.tourney_name HAVING COUNT(*) > 10",
    "query_error": "Binder Error: Table \"T2\" does not have a column named \"tourney_id\"",
@@ -3319,7 +3341,7 @@
    "ordered": false,
    "strict": false,
    "lenient": false,
-   "ms": 2150,
+   "ms": 1710,
    "failure": null,
    "sql": "SELECT YEAR(tourney_date) AS year, COUNT(*) AS matches_played\nFROM matches\nGROUP BY YEAR(tourney_date)\nORDER BY year;",
    "query_error": null,
@@ -3353,7 +3375,7 @@
    "ordered": false,
    "strict": true,
    "lenient": true,
-   "ms": 1542,
+   "ms": 1423,
    "failure": null,
    "sql": "SELECT hand, COUNT(*) AS player_count\nFROM players\nGROUP BY hand\nORDER BY player_count DESC;",
    "query_error": null,

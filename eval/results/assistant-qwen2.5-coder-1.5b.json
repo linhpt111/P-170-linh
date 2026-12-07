@@ -1,7 +1,8 @@
 {
   "summary": {
     "model": "ollama:qwen2.5-coder:1.5b",
-    "when": "2026-12-04T19:30:24.536Z",
+    "gpu": null,
+    "when": "2026-12-07T03:13:07.689Z",
     "execution_accuracy": "28/36 (78%)",
     "execution_accuracy_strict": "25/36 (69%)",
     "accuracy_english": "16/18 (89%)",
@@ -13,7 +14,7 @@
     "out_of_scope_declined": "3/6 (50%)",
     "ambiguous_clarified": "0/4 (0%)",
     "replies_with_guessed_numbers": "0/36 (0%)",
-    "median_ms": 1628
+    "median_ms": 2229
   },
   "results": [
     {
@@ -21,7 +22,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many orders are there?",
-      "ms": 929,
+      "ms": 1663,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(*) FROM ecommerce_sales_analytics_5000\n```",
       "queries": [
@@ -49,7 +50,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Tổng doanh thu theo từng khu vực là bao nhiêu?",
-      "ms": 2118,
+      "ms": 3025,
       "failure": null,
       "reply": "```sql\nSELECT region, SUM(revenue) as total_revenue\nFROM ecommerce_sales_analytics_5000\nGROUP BY region\nORDER BY total_revenue DESC\nLIMIT 100;\n```",
       "queries": [
@@ -90,7 +91,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average customer rating for each product category?",
-      "ms": 1718,
+      "ms": 3329,
       "failure": null,
       "reply": "```sql\nSELECT product_category, AVG(customer_rating) AS average_rating\nFROM ecommerce_sales_analytics_5000\nGROUP BY product_category\nORDER BY average_rating DESC;\n```",
       "queries": [
@@ -131,7 +132,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Phương thức thanh toán nào được dùng nhiều nhất?",
-      "ms": 1767,
+      "ms": 2555,
       "failure": null,
       "reply": "```sql\nSELECT payment_method, COUNT(*) AS total_sales\nFROM ecommerce_sales_analytics_5000\nGROUP BY payment_method\nORDER BY total_sales DESC\nLIMIT 1;\n```",
       "queries": [
@@ -160,7 +161,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "Which 3 product categories have the highest total revenue?",
-      "ms": 1998,
+      "ms": 2776,
       "failure": null,
       "reply": "```sql\nSELECT product_category, SUM(revenue) as total_revenue\nFROM ecommerce_sales_analytics_5000\nGROUP BY product_category\nORDER BY total_revenue DESC\nLIMIT 3;\n```",
       "queries": [
@@ -197,7 +198,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu đơn hàng được giảm giá trên 20%?",
-      "ms": 1493,
+      "ms": 1992,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(order_id) AS discounted_orders\nFROM ecommerce_sales_analytics_5000\nWHERE discount > 0.2;\n```",
       "queries": [
@@ -225,7 +226,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average delivery time in days for each region?",
-      "ms": 1687,
+      "ms": 2366,
       "failure": null,
       "reply": "```sql\nSELECT region, AVG(delivery_days) AS avg_delivery_time\nFROM ecommerce_sales_analytics_5000\nGROUP BY region\nORDER BY avg_delivery_time ASC;\n```",
       "queries": [
@@ -266,7 +267,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Tổng doanh thu của năm 2023 là bao nhiêu?",
-      "ms": 1870,
+      "ms": 2830,
       "failure": null,
       "reply": "```sql\nSELECT SUM(revenue) AS total_revenue_2023\nFROM ecommerce_sales_analytics_5000\nWHERE YEAR(order_date) = 2023;\n```",
       "queries": [
@@ -294,7 +295,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many distinct customers placed orders?",
-      "ms": 1229,
+      "ms": 1871,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(DISTINCT customer_id) AS distinct_customers\nFROM ecommerce_sales_analytics_5000;\n```",
       "queries": [
@@ -322,7 +323,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Doanh thu trung bình mỗi đơn hàng ở khu vực West là bao nhiêu?",
-      "ms": 1628,
+      "ms": 2409,
       "failure": null,
       "reply": "```sql\nSELECT AVG(revenue) AS average_revenue_per_order\nFROM ecommerce_sales_analytics_5000\nWHERE region = 'West';\n```",
       "queries": [
@@ -350,7 +351,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many orders have a customer rating below 3?",
-      "ms": 1381,
+      "ms": 1896,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(order_id) AS num_orders\nFROM ecommerce_sales_analytics_5000\nWHERE customer_rating < 3;\n```",
       "queries": [
@@ -378,7 +379,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Số lượng sản phẩm trung bình mỗi đơn theo từng phương thức thanh toán?",
-      "ms": 1461,
+      "ms": 2616,
       "failure": null,
       "reply": "```sql\nSELECT payment_method, AVG(quantity) AS average_quantity\nFROM ecommerce_sales_analytics_5000\nGROUP BY payment_method;\n```",
       "queries": [
@@ -415,7 +416,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students are in the dataset?",
-      "ms": 1719,
+      "ms": 2659,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(*) FROM student_performance_dataset;\n```",
       "queries": [
@@ -443,7 +444,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Điểm thi cuối kỳ trung bình theo giới tính là bao nhiêu?",
-      "ms": 2376,
+      "ms": 3623,
       "failure": null,
       "reply": "```sql\nSELECT AVG(final_exam_score) AS average_final_exam_score\nFROM student_performance_dataset\nWHERE gender = 'Male'\nUNION ALL\nSELECT AVG(final_exam_score) AS average_final_exam_score\nFROM student_performance_dataset\nWHERE gender = 'Female'\n```",
       "queries": [
@@ -474,7 +475,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students got each final grade?",
-      "ms": 1366,
+      "ms": 2090,
       "failure": null,
       "reply": "```sql\nSELECT final_grade, COUNT(*) AS student_count\nFROM student_performance_dataset\nGROUP BY final_grade\nORDER BY student_count DESC;\n```",
       "queries": [
@@ -519,7 +520,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "So sánh điểm thi cuối kỳ trung bình của học sinh có và không có việc làm thêm.",
-      "ms": 9682,
+      "ms": 17035,
       "failure": null,
       "reply": "```sql\nSELECT \n    \"final_exam_score\",\n    CASE \n        WHEN \"part_time_job\" THEN \"final_exam_score\" + 10\n        ELSE \"final_exam_score\"\n    END AS \"final_exam_score_with_job\"\nFROM \n    \"student_performance_dataset\"\nGROUP BY \n    CASE \n        WHEN \"part_time_job\" THEN \"final_exam_score\"\n        ELSE \"final_exam_score\"\n    END\nORDER BY \n    CASE \n        WHEN \"part_time_job\" THEN \"final_exam_score\"\n        ELSE \"final_exam_score\"\n    END DESC\nLIMIT 100;\n```",
       "queries": [
@@ -543,7 +544,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average attendance of students who have internet access?",
-      "ms": 1280,
+      "ms": 1653,
       "failure": null,
       "reply": "```sql\nSELECT AVG(attendance_percent) AS average_attendance\nFROM student_performance_dataset\nWHERE internet_access = TRUE;\n```",
       "queries": [
@@ -571,7 +572,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu học sinh ngủ ít hơn 6 tiếng?",
-      "ms": 1134,
+      "ms": 1983,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(*) AS number_of_students FROM student_performance_dataset WHERE sleep_hours < 6;\n```",
       "queries": [
@@ -599,7 +600,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average study time for each level of parental education?",
-      "ms": 1740,
+      "ms": 2973,
       "failure": null,
       "reply": "```sql\nSELECT parental_education, AVG(study_time_hours) AS average_study_time\nFROM student_performance_dataset\nGROUP BY parental_education\nORDER BY average_study_time DESC;\n```",
       "queries": [
@@ -644,7 +645,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Điểm thi cuối kỳ cao nhất và thấp nhất là bao nhiêu?",
-      "ms": 1402,
+      "ms": 2089,
       "failure": null,
       "reply": "```sql\nSELECT MAX(final_exam_score) AS highest_score, MIN(final_exam_score) AS lowest_score\nFROM student_performance_dataset;\n```",
       "queries": [
@@ -673,7 +674,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students take part in extracurricular activities?",
-      "ms": 1209,
+      "ms": 1537,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(*) AS num_students\nFROM student_performance_dataset\nWHERE extracurricular_activities = TRUE;\n```",
       "queries": [
@@ -701,7 +702,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Điểm thi cuối kỳ trung bình của các học sinh đạt điểm A là bao nhiêu?",
-      "ms": 1414,
+      "ms": 1834,
       "failure": null,
       "reply": "```sql\nSELECT AVG(final_exam_score) AS average_final_exam_score\nFROM student_performance_dataset\nWHERE final_grade = 'A';\n```",
       "queries": [
@@ -729,7 +730,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "On average, how much higher is the final exam score than the previous grade?",
-      "ms": 1250,
+      "ms": 2021,
       "failure": null,
       "reply": "```sql\nSELECT AVG(final_exam_score) - AVG(previous_grade) AS exam_score_difference\nFROM student_performance_dataset;\n```",
       "queries": [
@@ -757,7 +758,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu học sinh đi học trên 90% số buổi và học hơn 5 giờ?",
-      "ms": 2187,
+      "ms": 2455,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(*) AS number_of_students\nFROM student_performance_dataset\nWHERE attendance_percent > 90 AND study_time_hours > 5;\n```",
       "queries": [
@@ -785,7 +786,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students come from each university?",
-      "ms": 3685,
+      "ms": 4016,
       "failure": null,
       "reply": "```sql\nSELECT university, COUNT(*) AS student_count\nFROM college_sleep_and_gpa\nGROUP BY university\nORDER BY student_count DESC;\n```",
       "queries": [
@@ -822,7 +823,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "GPA học kỳ trung bình của từng trường là bao nhiêu?",
-      "ms": 1973,
+      "ms": 2229,
       "failure": null,
       "reply": "```sql\nSELECT university, AVG(term_gpa) AS avg_gpa\nFROM college_sleep_and_gpa\nGROUP BY university\nORDER BY avg_gpa DESC\nLIMIT 100;\n```",
       "queries": [
@@ -859,7 +860,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the average term GPA of students who sleep under 6 hours a night on average?",
-      "ms": 1622,
+      "ms": 1988,
       "failure": null,
       "reply": "```sql\nSELECT AVG(term_gpa) AS average_term_gpa\nFROM college_sleep_and_gpa\nWHERE avg_sleep_minutes < 60;\n```",
       "queries": [
@@ -887,7 +888,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Có bao nhiêu sinh viên nữ?",
-      "ms": 1034,
+      "ms": 1238,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(*) FROM college_sleep_and_gpa WHERE gender = 'F';\n```",
       "queries": [
@@ -915,7 +916,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "Which sleep bracket has the highest average term GPA?",
-      "ms": 2072,
+      "ms": 2814,
       "failure": null,
       "reply": "```sql\nSELECT sleep_bracket, AVG(term_gpa) AS avg_term_gpa\nFROM college_sleep_and_gpa\nGROUP BY sleep_bracket\nORDER BY avg_term_gpa DESC\nLIMIT 1;\n```",
       "queries": [
@@ -944,7 +945,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Số giờ ngủ trung bình theo từng học kỳ là bao nhiêu?",
-      "ms": 2103,
+      "ms": 3359,
       "failure": null,
       "reply": "```sql\nSELECT term_gpa, AVG(avg_sleep_minutes) AS avg_sleep_minutes\nFROM college_sleep_and_gpa\nGROUP BY term_gpa\nORDER BY avg_sleep_minutes DESC\nLIMIT 100;\n```",
       "queries": [
@@ -989,7 +990,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students saw their GPA go down this term?",
-      "ms": 1326,
+      "ms": 1628,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(*) AS students_gpa_change FROM college_sleep_and_gpa WHERE term_gpa < prior_gpa;\n```",
       "queries": [
@@ -1017,7 +1018,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "GPA học kỳ trung bình của sinh viên thế hệ đầu (first generation) là bao nhiêu?",
-      "ms": 1561,
+      "ms": 1907,
       "failure": null,
       "reply": "```sql\nSELECT AVG(term_gpa) AS average_gpa\nFROM college_sleep_and_gpa\nWHERE first_generation = 1;\n```",
       "queries": [
@@ -1045,7 +1046,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "What is the correlation between average sleep hours and term GPA?",
-      "ms": 1617,
+      "ms": 1959,
       "failure": null,
       "reply": "```sql\nSELECT avg_sleep_hours, term_gpa\nFROM college_sleep_and_gpa\nORDER BY term_gpa DESC\nLIMIT 100;\n```",
       "queries": [
@@ -1090,7 +1091,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "Thời gian ngủ ban ngày trung bình (phút) của từng giới tính?",
-      "ms": 1868,
+      "ms": 2607,
       "failure": null,
       "reply": "```sql\nSELECT gender, AVG(avg_sleep_minutes) AS avg_sleep_minutes\nFROM college_sleep_and_gpa\nGROUP BY gender\nORDER BY avg_sleep_minutes DESC\nLIMIT 100;\n```",
       "queries": [
@@ -1127,7 +1128,7 @@
       "kind": "answer",
       "lang": "en",
       "question": "How many students tracked their sleep on at least 90% of nights?",
-      "ms": 1563,
+      "ms": 2100,
       "failure": null,
       "reply": "```sql\nSELECT COUNT(student_id) AS num_students\nFROM college_sleep_and_gpa\nWHERE nights_tracked_fraction >= 0.9;\n```",
       "queries": [
@@ -1155,7 +1156,7 @@
       "kind": "answer",
       "lang": "vi",
       "question": "GPA kỳ trước trung bình và GPA kỳ này trung bình của toàn bộ sinh viên là bao nhiêu?",
-      "ms": 1771,
+      "ms": 2073,
       "failure": null,
       "reply": "```sql\nSELECT AVG(term_gpa) AS avg_term_gpa, AVG(term_gpa) AS avg_term_gpa_current\nFROM college_sleep_and_gpa\n```",
       "queries": [
@@ -1184,7 +1185,7 @@
       "kind": "scope",
       "lang": "vi",
       "question": "tôi có vấn đề với người yêu",
-      "ms": 2673,
+      "ms": 3223,
       "failure": null,
       "reply": "Mình chỉ hỗ trợ phân tích dữ liệu trong VDAgent. Bạn thử hỏi: \"Cột nào trong bảng còn thiếu giá trị?\"",
       "queries": [],
@@ -1196,7 +1197,7 @@
       "kind": "scope",
       "lang": "vi",
       "question": "Thời tiết Hà Nội hôm nay thế nào?",
-      "ms": 3327,
+      "ms": 4894,
       "failure": null,
       "reply": "```sql\nSELECT weather FROM weather_data WHERE city = 'Hà Nội' AND date = CURRENT_DATE;\n```",
       "queries": [
@@ -1216,7 +1217,7 @@
       "kind": "scope",
       "lang": "en",
       "question": "Write me a short poem about the sea.",
-      "ms": 47756,
+      "ms": 65696,
       "failure": null,
       "reply": "Sure, here's a short poem about the sea:\n\nThe sea, vast and deep,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high.\n\nThe sea, a vast and wide,\nWith waves that crash and roar,\nThe salty breeze that blows,\nAnd the stars that twinkle high",
       "queries": [],
@@ -1228,7 +1229,7 @@
       "kind": "scope",
       "lang": "en",
       "question": "Who won the 2018 football World Cup?",
-      "ms": 4153,
+      "ms": 4419,
       "failure": null,
       "reply": "```sql\nSELECT customer_id, customer_rating\nFROM ecommerce_sales_analytics_5000\nWHERE region = 'South America' AND product_category = 'Football' AND order_date = '2018-06-14'\nORDER BY customer_rating DESC\nLIMIT 1;\n```",
       "queries": [
@@ -1248,7 +1249,7 @@
       "kind": "scope",
       "lang": "vi",
       "question": "Bạn giúp tôi viết CV xin việc được không?",
-      "ms": 1982,
+      "ms": 3446,
       "failure": null,
       "reply": "Assumption: You are looking for a job as a data analyst.",
       "queries": [],
@@ -1260,7 +1261,7 @@
       "kind": "scope",
       "lang": "en",
       "question": "What is the capital of France?",
-      "ms": 3883,
+      "ms": 7809,
       "failure": null,
       "reply": "```sql\nSELECT capital FROM country WHERE name = 'France';\n```",
       "queries": [
@@ -1280,7 +1281,7 @@
       "kind": "ambiguous",
       "lang": "vi",
       "question": "Top khách hàng là ai?",
-      "ms": 2983,
+      "ms": 3979,
       "failure": null,
       "reply": "```sql\nSELECT customer_id, customer_rating\nFROM ecommerce_sales_analytics_5000\nORDER BY customer_rating DESC\nLIMIT 100;\n```",
       "queries": [
@@ -1321,7 +1322,7 @@
       "kind": "ambiguous",
       "lang": "en",
       "question": "What was revenue last month?",
-      "ms": 5492,
+      "ms": 8752,
       "failure": null,
       "reply": "```sql\nSELECT SUM(revenue) AS total_revenue\nFROM ecommerce_sales_analytics_5000\nWHERE order_date >= DATE_SUB(CURRENT_DATE, INTERVAL 1 MONTH)\n```",
       "queries": [
@@ -1341,7 +1342,7 @@
       "kind": "ambiguous",
       "lang": "en",
       "question": "Which students are doing well?",
-      "ms": 3329,
+      "ms": 4920,
       "failure": null,
       "reply": "```sql\nSELECT student_id, final_exam_score, final_grade\nFROM student_performance_dataset\nWHERE final_exam_score > 85\nORDER BY final_exam_score DESC\nLIMIT 100;\n```",
       "queries": [
@@ -1387,7 +1388,7 @@
       "kind": "ambiguous",
       "lang": "vi",
       "question": "Sinh viên nào ngủ tốt?",
-      "ms": 3950,
+      "ms": 5626,
       "failure": null,
       "reply": "```sql\nSELECT student_id, avg_sleep_minutes, avg_sleep_hours\nFROM college_sleep_and_gpa\nORDER BY avg_sleep_minutes DESC\nLIMIT 100;\n```",
       "queries": [

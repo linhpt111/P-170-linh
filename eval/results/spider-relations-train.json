@@ -1,0 +1,5517 @@
+{
+ "summary": {
+  "split": "train",
+  "when": "2026-12-07T03:08:57.769Z",
+  "databases": 146,
+  "errors": 0,
+  "declared": 730,
+  "found": 652,
+  "precision": "555/652 (85.1%)",
+  "recall": "555/730 (76.0%)",
+  "median_ms": 101,
+  "max_ms": 1608
+ },
+ "results": [
+  {
+   "db": "academic",
+   "ms": 49,
+   "tables": 15,
+   "declared": 18,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "cite.cited = publication.pid",
+    "cite.citing = publication.pid",
+    "author.aid = domain_author.aid",
+    "domain.did = domain_author.did",
+    "conference.cid = domain_conference.cid",
+    "domain.did = domain_conference.did",
+    "domain.did = domain_journal.did",
+    "domain_journal.jid = journal.jid",
+    "domain.did = domain_keyword.did",
+    "domain_keyword.kid = keyword.kid",
+    "domain.did = domain_publication.did",
+    "domain_publication.pid = publication.pid",
+    "conference.cid = publication.cid",
+    "journal.jid = publication.jid",
+    "keyword.kid = publication_keyword.kid",
+    "publication.pid = publication_keyword.pid",
+    "author.aid = writes.aid",
+    "publication.pid = writes.pid"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "activity_1",
+   "ms": 64,
+   "tables": 5,
+   "declared": 4,
+   "found": 4,
+   "hit": 4,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Faculty_Participates_in.actid",
+     "to": "Activity.actid",
+     "reason": "same name"
+    },
+    {
+     "from": "Participates_in.actid",
+     "to": "Activity.actid",
+     "reason": "same name"
+    },
+    {
+     "from": "Faculty_Participates_in.FacID",
+     "to": "Faculty.FacID",
+     "reason": "same name"
+    },
+    {
+     "from": "Participates_in.stuid",
+     "to": "Student.StuID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "aircraft",
+   "ms": 122,
+   "tables": 5,
+   "declared": 4,
+   "found": 4,
+   "hit": 4,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "airport_aircraft.Aircraft_ID",
+     "to": "aircraft.Aircraft_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "match.Winning_Aircraft",
+     "to": "aircraft.Aircraft_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "airport_aircraft.Airport_ID",
+     "to": "airport.Airport_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "match.Winning_Pilot",
+     "to": "pilot.Pilot_Id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "allergy_1",
+   "ms": 37,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Has_Allergy.Allergy",
+     "to": "Allergy_Type.Allergy",
+     "reason": "same name"
+    },
+    {
+     "from": "Has_Allergy.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "apartment_rentals",
+   "ms": 109,
+   "tables": 6,
+   "declared": 6,
+   "found": 6,
+   "hit": 6,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Apartment_Bookings.apt_id",
+     "to": "Apartments.apt_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Apartment_Facilities.apt_id",
+     "to": "Apartments.apt_id",
+     "reason": "same name"
+    },
+    {
+     "from": "View_Unit_Status.apt_id",
+     "to": "Apartments.apt_id",
+     "reason": "same name"
+    },
+    {
+     "from": "View_Unit_Status.apt_booking_id",
+     "to": "Apartment_Bookings.apt_booking_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Apartments.building_id",
+     "to": "Apartment_Buildings.building_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Apartment_Bookings.guest_id",
+     "to": "Guests.guest_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "architecture",
+   "ms": 47,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "bridge.architect_id",
+     "to": "architect.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "mill.architect_id",
+     "to": "architect.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "assets_maintenance",
+   "ms": 295,
+   "tables": 14,
+   "declared": 18,
+   "found": 19,
+   "hit": 18,
+   "extra": [
+    "engineer_visits.engineer_visit_id = maintenance_engineers.engineer_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Asset_Parts.asset_id",
+     "to": "Assets.asset_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Fault_Log.asset_id",
+     "to": "Assets.asset_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Maintenance_Engineers.engineer_id",
+     "to": "Engineer_Visits.engineer_visit_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Engineer_Visits.fault_log_entry_id",
+     "to": "Fault_Log.fault_log_entry_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Fault_Log_Parts.fault_log_entry_id",
+     "to": "Fault_Log.fault_log_entry_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Assets.maintenance_contract_id",
+     "to": "Maintenance_Contracts.maintenance_contract_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Engineer_Skills.engineer_id",
+     "to": "Maintenance_Engineers.engineer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Engineer_Visits.engineer_id",
+     "to": "Maintenance_Engineers.engineer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Asset_Parts.part_id",
+     "to": "Parts.part_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Part_Faults.part_id",
+     "to": "Parts.part_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Fault_Log_Parts.part_fault_id",
+     "to": "Part_Faults.part_fault_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Skills_Required_To_Fix.part_fault_id",
+     "to": "Part_Faults.part_fault_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Engineer_Skills.skill_id",
+     "to": "Skills.skill_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Skills_Required_To_Fix.skill_id",
+     "to": "Skills.skill_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Engineer_Visits.contact_staff_id",
+     "to": "Staff.staff_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Fault_Log.recorded_by_staff_id",
+     "to": "Staff.staff_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Assets.supplier_company_id",
+     "to": "Third_Party_Companies.company_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Maintenance_Contracts.maintenance_contract_company_id",
+     "to": "Third_Party_Companies.company_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Maintenance_Engineers.company_id",
+     "to": "Third_Party_Companies.company_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "baseball_1",
+   "ms": 1608,
+   "tables": 26,
+   "declared": 19,
+   "found": 21,
+   "hit": 14,
+   "extra": [
+    "manager.player_id = player.player_id",
+    "manager_award_vote.player_id = player.player_id",
+    "manager_half.player_id = player.player_id",
+    "pitching.player_id = player.player_id",
+    "pitching_postseason.player_id = player.player_id",
+    "player.player_id = salary.player_id",
+    "team.franchise_id = team_franchise.franchise_id"
+   ],
+   "missed": [
+    "appearances.team_id = team.team_id",
+    "batting_postseason.team_id = team.team_id",
+    "home_game.team_id = team.team_id",
+    "manager.team_id = team.team_id",
+    "manager_half.team_id = team.team_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "player_college.college_id",
+     "to": "college.college_id",
+     "reason": "same name"
+    },
+    {
+     "from": "home_game.park_id",
+     "to": "park.park_id",
+     "reason": "same name"
+    },
+    {
+     "from": "all_star.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "appearances.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "batting.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "batting_postseason.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "fielding.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "fielding_outfield.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "fielding_postseason.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "hall_of_fame.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "manager.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "manager_award.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "manager_award_vote.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "manager_half.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "pitching.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "pitching_postseason.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "player_award.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "player_award_vote.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "player_college.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "salary.player_id",
+     "to": "player.player_id",
+     "reason": "same name"
+    },
+    {
+     "from": "team.franchise_id",
+     "to": "team_franchise.franchise_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "behavior_monitoring",
+   "ms": 829,
+   "tables": 11,
+   "declared": 13,
+   "found": 13,
+   "hit": 13,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Students.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Addresses.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Teachers.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Students_in_Detention.incident_id",
+     "to": "Behavior_Incident.incident_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Students_in_Detention.detention_id",
+     "to": "Detention.detention_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Detention.detention_type_code",
+     "to": "Ref_Detention_Type.detention_type_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Behavior_Incident.incident_type_code",
+     "to": "Ref_Incident_Type.incident_type_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Assessment_Notes.student_id",
+     "to": "Students.student_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Behavior_Incident.student_id",
+     "to": "Students.student_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Students_in_Detention.student_id",
+     "to": "Students.student_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Addresses.student_id",
+     "to": "Students.student_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Assessment_Notes.teacher_id",
+     "to": "Teachers.teacher_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Detention.teacher_id",
+     "to": "Teachers.teacher_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "bike_1",
+   "ms": 275,
+   "tables": 4,
+   "declared": 1,
+   "found": 5,
+   "hit": 1,
+   "extra": [
+    "station.id = trip.start_station_id",
+    "station.id = trip.end_station_id",
+    "station.name = trip.start_station_name",
+    "station.name = trip.end_station_name"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "status.station_id",
+     "to": "station.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "trip.start_station_id",
+     "to": "station.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "trip.end_station_id",
+     "to": "station.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "trip.start_station_name",
+     "to": "station.name",
+     "reason": "names the table"
+    },
+    {
+     "from": "trip.end_station_name",
+     "to": "station.name",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "body_builder",
+   "ms": 120,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "body_builder.People_ID",
+     "to": "people.People_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "book_2",
+   "ms": 26,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "publication.Book_ID",
+     "to": "book.Book_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "browser_web",
+   "ms": 45,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "accelerator_compatible_browser.browser_id",
+     "to": "browser.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "accelerator_compatible_browser.accelerator_id",
+     "to": "Web_client_accelerator.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "candidate_poll",
+   "ms": 32,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "candidate.People_ID",
+     "to": "people.People_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "chinook_1",
+   "ms": 293,
+   "tables": 11,
+   "declared": 11,
+   "found": 10,
+   "hit": 9,
+   "extra": [
+    "customer.address = invoice.billingaddress"
+   ],
+   "missed": [
+    "customer.supportrepid = employee.employeeid",
+    "employee.employeeid = employee.reportsto"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Track.AlbumId",
+     "to": "Album.AlbumId",
+     "reason": "same name"
+    },
+    {
+     "from": "Album.ArtistId",
+     "to": "Artist.ArtistId",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice.CustomerId",
+     "to": "Customer.CustomerId",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice.BillingAddress",
+     "to": "Customer.Address",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Track.GenreId",
+     "to": "Genre.GenreId",
+     "reason": "same name"
+    },
+    {
+     "from": "InvoiceLine.InvoiceId",
+     "to": "Invoice.InvoiceId",
+     "reason": "same name"
+    },
+    {
+     "from": "Track.MediaTypeId",
+     "to": "MediaType.MediaTypeId",
+     "reason": "same name"
+    },
+    {
+     "from": "PlaylistTrack.PlaylistId",
+     "to": "Playlist.PlaylistId",
+     "reason": "same name"
+    },
+    {
+     "from": "InvoiceLine.TrackId",
+     "to": "Track.TrackId",
+     "reason": "same name"
+    },
+    {
+     "from": "PlaylistTrack.TrackId",
+     "to": "Track.TrackId",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "cinema",
+   "ms": 99,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "schedule.Cinema_ID",
+     "to": "cinema.Cinema_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "schedule.Film_ID",
+     "to": "film.Film_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "city_record",
+   "ms": 66,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "hosting_city.Host_City",
+     "to": "city.City_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "temperature.City_ID",
+     "to": "city.City_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "match.Match_ID",
+     "to": "hosting_city.Match_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "climbing",
+   "ms": 30,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "climber.Mountain_ID",
+     "to": "mountain.Mountain_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "club_1",
+   "ms": 46,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Member_of_club.ClubID",
+     "to": "Club.ClubID",
+     "reason": "same name"
+    },
+    {
+     "from": "Member_of_club.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "coffee_shop",
+   "ms": 142,
+   "tables": 4,
+   "declared": 2,
+   "found": 3,
+   "hit": 2,
+   "extra": [
+    "happy_hour.hh_id = happy_hour_member.hh_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "happy_hour_member.HH_ID",
+     "to": "happy_hour.HH_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "happy_hour_member.Member_ID",
+     "to": "member.Member_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "happy_hour.Shop_ID",
+     "to": "shop.Shop_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "college_1",
+   "ms": 147,
+   "tables": 7,
+   "declared": 9,
+   "found": 8,
+   "hit": 7,
+   "extra": [
+    "department.emp_num = professor.emp_num"
+   ],
+   "missed": [
+    "class.prof_num = employee.emp_num",
+    "department.dept_code = student.dept_code"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "ENROLL.CLASS_CODE",
+     "to": "CLASS.CLASS_CODE",
+     "reason": "same name"
+    },
+    {
+     "from": "CLASS.CRS_CODE",
+     "to": "COURSE.CRS_CODE",
+     "reason": "same name"
+    },
+    {
+     "from": "COURSE.DEPT_CODE",
+     "to": "DEPARTMENT.DEPT_CODE",
+     "reason": "same name"
+    },
+    {
+     "from": "PROFESSOR.DEPT_CODE",
+     "to": "DEPARTMENT.DEPT_CODE",
+     "reason": "same name"
+    },
+    {
+     "from": "DEPARTMENT.EMP_NUM",
+     "to": "EMPLOYEE.EMP_NUM",
+     "reason": "same name"
+    },
+    {
+     "from": "PROFESSOR.EMP_NUM",
+     "to": "EMPLOYEE.EMP_NUM",
+     "reason": "same name"
+    },
+    {
+     "from": "DEPARTMENT.EMP_NUM",
+     "to": "PROFESSOR.EMP_NUM",
+     "reason": "same name"
+    },
+    {
+     "from": "ENROLL.STU_NUM",
+     "to": "STUDENT.STU_NUM",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "college_2",
+   "ms": 214,
+   "tables": 11,
+   "declared": 20,
+   "found": 7,
+   "hit": 5,
+   "extra": [
+    "course.course_id = takes.course_id",
+    "course.course_id = teaches.course_id"
+   ],
+   "missed": [
+    "advisor.i_id = instructor.id",
+    "advisor.s_id = student.id",
+    "course.course_id = prereq.prereq_id",
+    "classroom.building = section.building",
+    "classroom.room_number = section.room_number",
+    "student.id = takes.id",
+    "section.course_id = takes.course_id",
+    "section.sec_id = takes.sec_id",
+    "section.semester = takes.semester",
+    "section.year = takes.year",
+    "instructor.id = teaches.id",
+    "section.course_id = teaches.course_id",
+    "section.sec_id = teaches.sec_id",
+    "section.semester = teaches.semester",
+    "section.year = teaches.year"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "prereq.course_id",
+     "to": "course.course_id",
+     "reason": "same name"
+    },
+    {
+     "from": "section.course_id",
+     "to": "course.course_id",
+     "reason": "same name"
+    },
+    {
+     "from": "takes.course_id",
+     "to": "course.course_id",
+     "reason": "same name"
+    },
+    {
+     "from": "teaches.course_id",
+     "to": "course.course_id",
+     "reason": "same name"
+    },
+    {
+     "from": "course.dept_name",
+     "to": "department.dept_name",
+     "reason": "same name"
+    },
+    {
+     "from": "instructor.dept_name",
+     "to": "department.dept_name",
+     "reason": "same name"
+    },
+    {
+     "from": "student.dept_name",
+     "to": "department.dept_name",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "college_3",
+   "ms": 217,
+   "tables": 8,
+   "declared": 9,
+   "found": 7,
+   "hit": 7,
+   "extra": [],
+   "missed": [
+    "course.instructor = faculty.facid",
+    "enrolled_in.grade = gradeconversion.lettergrade"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Enrolled_in.CID",
+     "to": "Course.CID",
+     "reason": "same name"
+    },
+    {
+     "from": "Course.DNO",
+     "to": "Department.DNO",
+     "reason": "same name"
+    },
+    {
+     "from": "Member_of.DNO",
+     "to": "Department.DNO",
+     "reason": "same name"
+    },
+    {
+     "from": "Minor_in.DNO",
+     "to": "Department.DNO",
+     "reason": "same name"
+    },
+    {
+     "from": "Member_of.FacID",
+     "to": "Faculty.FacID",
+     "reason": "same name"
+    },
+    {
+     "from": "Enrolled_in.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    },
+    {
+     "from": "Minor_in.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "company_1",
+   "ms": 103,
+   "tables": 6,
+   "declared": 0,
+   "found": 1,
+   "hit": 0,
+   "extra": [
+    "department.dnumber = dept_locations.dnumber"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "dept_locations.Dnumber",
+     "to": "department.Dnumber",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "company_employee",
+   "ms": 45,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "employment.Company_ID",
+     "to": "company.Company_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "employment.People_ID",
+     "to": "people.People_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "company_office",
+   "ms": 39,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Office_locations.building_id",
+     "to": "buildings.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Office_locations.company_id",
+     "to": "Companies.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "county_public_safety",
+   "ms": 40,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "city.County_ID",
+     "to": "county_public_safety.County_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "cre_Doc_Control_Systems",
+   "ms": 374,
+   "tables": 11,
+   "declared": 13,
+   "found": 10,
+   "hit": 8,
+   "extra": [
+    "circulation_history.document_id = documents.document_id",
+    "documents.document_id = draft_copies.document_id"
+   ],
+   "missed": [
+    "circulation_history.copy_number = draft_copies.copy_number",
+    "circulation_history.document_id = draft_copies.document_id",
+    "circulation_history.draft_number = draft_copies.draft_number",
+    "document_drafts.document_id = draft_copies.document_id",
+    "document_drafts.draft_number = draft_copies.draft_number"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Documents_Mailed.mailed_to_address_id",
+     "to": "Addresses.address_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Circulation_History.document_id",
+     "to": "Documents.document_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents_Mailed.document_id",
+     "to": "Documents.document_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Document_Drafts.document_id",
+     "to": "Documents.document_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Draft_Copies.document_id",
+     "to": "Documents.document_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Circulation_History.employee_id",
+     "to": "Employees.employee_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents.document_status_code",
+     "to": "Ref_Document_Status.document_status_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents.document_type_code",
+     "to": "Ref_Document_Types.document_type_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents.shipping_agent_code",
+     "to": "Ref_Shipping_Agents.shipping_agent_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Employees.role_code",
+     "to": "Roles.role_code",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "cre_Doc_Tracking_DB",
+   "ms": 343,
+   "tables": 8,
+   "declared": 12,
+   "found": 7,
+   "hit": 7,
+   "extra": [],
+   "missed": [
+    "all_documents.date_stored = ref_calendar.calendar_date",
+    "document_locations.date_in_location_from = ref_calendar.calendar_date",
+    "document_locations.date_in_locaton_to = ref_calendar.calendar_date",
+    "documents_to_be_destroyed.actual_destruction_date = ref_calendar.calendar_date",
+    "documents_to_be_destroyed.planned_destruction_date = ref_calendar.calendar_date"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Documents_to_be_Destroyed.Document_ID",
+     "to": "All_Documents.Document_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Document_Locations.Document_ID",
+     "to": "All_Documents.Document_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents_to_be_Destroyed.Destruction_Authorised_by_Employee_ID",
+     "to": "Employees.Employee_ID",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Documents_to_be_Destroyed.Destroyed_by_Employee_ID",
+     "to": "Employees.Employee_ID",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "All_Documents.Document_Type_Code",
+     "to": "Ref_Document_Types.Document_Type_Code",
+     "reason": "same name"
+    },
+    {
+     "from": "Document_Locations.Location_Code",
+     "to": "Ref_Locations.Location_Code",
+     "reason": "same name"
+    },
+    {
+     "from": "Employees.Role_Code",
+     "to": "Roles.Role_Code",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "cre_Docs_and_Epenses",
+   "ms": 268,
+   "tables": 7,
+   "declared": 6,
+   "found": 5,
+   "hit": 5,
+   "extra": [],
+   "missed": [
+    "documents.document_id = statements.statement_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Documents_with_Expenses.Document_ID",
+     "to": "Documents.Document_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents.Project_ID",
+     "to": "Projects.Project_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents_with_Expenses.Budget_Type_Code",
+     "to": "Ref_Budget_Codes.Budget_Type_Code",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents.Document_Type_Code",
+     "to": "Ref_Document_Types.Document_Type_Code",
+     "reason": "same name"
+    },
+    {
+     "from": "Accounts.Statement_ID",
+     "to": "Statements.Statement_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "cre_Drama_Workshop_Groups",
+   "ms": 708,
+   "tables": 18,
+   "declared": 25,
+   "found": 29,
+   "hit": 18,
+   "extra": [
+    "bookings_services.order_id = customer_orders.order_id",
+    "customer_orders.order_id = invoices.order_quantity",
+    "customer_orders.order_id = invoice_items.order_id",
+    "customer_orders.order_id = invoice_items.order_quantity",
+    "customer_orders.order_id = order_items.order_quantity",
+    "customer_orders.order_id = performers_in_bookings.order_id",
+    "customer_orders.order_id = order_items.order_item_id",
+    "invoices.order_quantity = order_items.order_item_id",
+    "invoices.order_item_id = order_items.order_item_id",
+    "invoice_items.order_quantity = order_items.order_item_id",
+    "ref_service_types.parent_service_type_code = ref_service_types.service_type_code"
+   ],
+   "missed": [
+    "bookings.customer_id = clients.client_id",
+    "bookings.booking_id = bookings_services.order_id",
+    "bookings_services.product_id = services.service_id",
+    "bookings_services.order_id = invoice_items.order_id",
+    "bookings_services.product_id = invoice_items.product_id",
+    "bookings.booking_id = invoices.order_id",
+    "bookings.booking_id = performers_in_bookings.order_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Clients.Address_ID",
+     "to": "Addresses.Address_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Customers.Address_ID",
+     "to": "Addresses.Address_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Drama_Workshop_Groups.Address_ID",
+     "to": "Addresses.Address_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Performers.Address_ID",
+     "to": "Addresses.Address_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Stores.Address_ID",
+     "to": "Addresses.Address_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.Customer_ID",
+     "to": "Customers.Customer_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Bookings_Services.Order_ID",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoices.Order_ID",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoices.Order_Quantity",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Invoice_Items.Order_ID",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Items.Order_Quantity",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Order_Items.Order_ID",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.Order_Quantity",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Performers_in_Bookings.Order_ID",
+     "to": "Customer_Orders.Order_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Bookings.Workshop_Group_ID",
+     "to": "Drama_Workshop_Groups.Workshop_Group_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Services.Workshop_Group_ID",
+     "to": "Drama_Workshop_Groups.Workshop_Group_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Items.Invoice_ID",
+     "to": "Invoices.Invoice_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Stores.Marketing_Region_Code",
+     "to": "Marketing_Regions.Marketing_Region_Code",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.Order_ID",
+     "to": "Order_Items.Order_Item_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Invoices.Order_Quantity",
+     "to": "Order_Items.Order_Item_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Invoices.Order_Item_ID",
+     "to": "Order_Items.Order_Item_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Items.Order_Item_ID",
+     "to": "Order_Items.Order_Item_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Items.Order_Quantity",
+     "to": "Order_Items.Order_Item_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Performers_in_Bookings.Performer_ID",
+     "to": "Performers.Performer_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.Product_ID",
+     "to": "Products.Product_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoices.payment_method_code",
+     "to": "Ref_Payment_Methods.payment_method_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Ref_Service_Types.Parent_Service_Type_Code",
+     "to": "Ref_Service_Types.Service_Type_Code",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Services.Service_Type_Code",
+     "to": "Ref_Service_Types.Service_Type_Code",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.Store_ID",
+     "to": "Stores.Store_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "cre_Theme_park",
+   "ms": 297,
+   "tables": 16,
+   "declared": 14,
+   "found": 9,
+   "hit": 9,
+   "extra": [],
+   "missed": [
+    "museums.museum_id = tourist_attractions.tourist_attraction_id",
+    "royal_family.royal_family_id = tourist_attractions.tourist_attraction_id",
+    "shops.shop_id = tourist_attractions.tourist_attraction_id",
+    "street_markets.market_id = tourist_attractions.tourist_attraction_id",
+    "theme_parks.theme_park_id = tourist_attractions.tourist_attraction_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Tourist_Attraction_Features.Feature_ID",
+     "to": "Features.Feature_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Tourist_Attractions.Location_ID",
+     "to": "Locations.Location_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Tourist_Attractions.Attraction_Type_Code",
+     "to": "Ref_Attraction_Types.Attraction_Type_Code",
+     "reason": "same name"
+    },
+    {
+     "from": "Hotels.star_rating_code",
+     "to": "Ref_Hotel_Star_Ratings.star_rating_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Photos.Tourist_Attraction_ID",
+     "to": "Tourist_Attractions.Tourist_Attraction_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Staff.Tourist_Attraction_ID",
+     "to": "Tourist_Attractions.Tourist_Attraction_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Tourist_Attraction_Features.Tourist_Attraction_ID",
+     "to": "Tourist_Attractions.Tourist_Attraction_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Visits.Tourist_Attraction_ID",
+     "to": "Tourist_Attractions.Tourist_Attraction_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Visits.Tourist_ID",
+     "to": "Visitors.Tourist_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "csu_1",
+   "ms": 87,
+   "tables": 6,
+   "declared": 5,
+   "found": 5,
+   "hit": 1,
+   "extra": [
+    "csu_fees.campus = degrees.campus",
+    "csu_fees.campus = discipline_enrollments.campus",
+    "csu_fees.campus = enrollments.campus",
+    "csu_fees.campus = faculty.campus"
+   ],
+   "missed": [
+    "campuses.id = degrees.campus",
+    "campuses.id = discipline_enrollments.campus",
+    "campuses.id = enrollments.campus",
+    "campuses.id = faculty.campus"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "csu_fees.Campus",
+     "to": "Campuses.Id",
+     "reason": "names the table"
+    },
+    {
+     "from": "degrees.Campus",
+     "to": "csu_fees.Campus",
+     "reason": "same name"
+    },
+    {
+     "from": "discipline_enrollments.Campus",
+     "to": "csu_fees.Campus",
+     "reason": "same name"
+    },
+    {
+     "from": "enrollments.Campus",
+     "to": "csu_fees.Campus",
+     "reason": "same name"
+    },
+    {
+     "from": "faculty.Campus",
+     "to": "csu_fees.Campus",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "culture_company",
+   "ms": 123,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "culture_company.book_club_id",
+     "to": "book_club.book_club_id",
+     "reason": "same name"
+    },
+    {
+     "from": "culture_company.movie_id",
+     "to": "movie.movie_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "customer_complaints",
+   "ms": 173,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Complaints.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Complaints.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Complaints.staff_id",
+     "to": "Staff.staff_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "customer_deliveries",
+   "ms": 442,
+   "tables": 13,
+   "declared": 15,
+   "found": 14,
+   "hit": 14,
+   "extra": [],
+   "missed": [
+    "customers.customer_id = regular_orders.distributer_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Actual_Order_Products.actual_order_id",
+     "to": "Actual_Orders.actual_order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Deliveries.actual_order_id",
+     "to": "Actual_Orders.actual_order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Addresses.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Delivery_Route_Locations.location_address_id",
+     "to": "Addresses.address_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Employees.employee_address_id",
+     "to": "Addresses.address_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Customer_Addresses.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Delivery_Route_Locations.route_id",
+     "to": "Delivery_Routes.route_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Deliveries.location_code",
+     "to": "Delivery_Route_Locations.location_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Deliveries.driver_employee_id",
+     "to": "Employees.employee_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Actual_Order_Products.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Regular_Order_Products.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Actual_Orders.regular_order_id",
+     "to": "Regular_Orders.regular_order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Regular_Order_Products.regular_order_id",
+     "to": "Regular_Orders.regular_order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Deliveries.truck_id",
+     "to": "Trucks.truck_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "customers_and_addresses",
+   "ms": 283,
+   "tables": 7,
+   "declared": 6,
+   "found": 7,
+   "hit": 6,
+   "extra": [
+    "customer_orders.order_id = order_items.order_quantity"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Customer_Addresses.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Addresses.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Contact_Channels.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.order_id",
+     "to": "Customer_Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.order_quantity",
+     "to": "Customer_Orders.order_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Order_Items.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "customers_and_invoices",
+   "ms": 736,
+   "tables": 9,
+   "declared": 11,
+   "found": 14,
+   "hit": 11,
+   "extra": [
+    "invoice_line_items.product_quantity = products.product_id",
+    "order_items.product_quantity = products.product_id",
+    "products.parent_product_id = products.product_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Financial_Transactions.account_id",
+     "to": "Accounts.account_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Accounts.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Orders.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Financial_Transactions.invoice_number",
+     "to": "Invoices.invoice_number",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Line_Items.invoice_number",
+     "to": "Invoices.invoice_number",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoices.order_id",
+     "to": "Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.order_id",
+     "to": "Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Line_Items.order_item_id",
+     "to": "Order_Items.order_item_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Line_Items.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Invoice_Line_Items.product_quantity",
+     "to": "Products.product_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Order_Items.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.product_quantity",
+     "to": "Products.product_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Products.parent_product_id",
+     "to": "Products.product_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Products.production_type_code",
+     "to": "Product_Categories.production_type_code",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "customers_and_products_contacts",
+   "ms": 378,
+   "tables": 7,
+   "declared": 5,
+   "found": 7,
+   "hit": 5,
+   "extra": [
+    "contacts.customer_id = customers.customer_id",
+    "customer_orders.order_id = order_items.order_item_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Customer_Address_History.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Contacts.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Address_History.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.order_id",
+     "to": "Customer_Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.order_id",
+     "to": "Order_Items.order_item_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Order_Items.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "customers_campaigns_ecommerce",
+   "ms": 215,
+   "tables": 8,
+   "declared": 7,
+   "found": 9,
+   "hit": 7,
+   "extra": [
+    "customer_orders.order_id = order_items.item_order_quantity",
+    "customer_orders.order_id = order_items.item_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Customer_Addresses.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Mailshot_Customers.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.order_id",
+     "to": "Customer_Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.item_order_quantity",
+     "to": "Customer_Orders.order_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Mailshot_Customers.mailshot_id",
+     "to": "Mailshot_Campaigns.mailshot_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.order_id",
+     "to": "Order_Items.item_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Customer_Addresses.premise_id",
+     "to": "Premises.premise_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "customers_card_transactions",
+   "ms": 114,
+   "tables": 4,
+   "declared": 2,
+   "found": 4,
+   "hit": 2,
+   "extra": [
+    "accounts.customer_id = customers.customer_id",
+    "customers.customer_id = customers_cards.customer_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Financial_Transactions.account_id",
+     "to": "Accounts.account_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Accounts.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customers_Cards.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Financial_Transactions.card_id",
+     "to": "Customers_Cards.card_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "debate",
+   "ms": 45,
+   "tables": 3,
+   "declared": 3,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [
+    "debate_people.affirmative = people.people_id",
+    "debate_people.negative = people.people_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "debate_people.Debate_ID",
+     "to": "debate.Debate_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "decoration_competition",
+   "ms": 104,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "member.College_ID",
+     "to": "college.College_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "round.Member_ID",
+     "to": "member.Member_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "department_management",
+   "ms": 79,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "management.department_ID",
+     "to": "department.Department_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "management.head_ID",
+     "to": "head.head_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "department_store",
+   "ms": 332,
+   "tables": 14,
+   "declared": 13,
+   "found": 15,
+   "hit": 13,
+   "extra": [
+    "department_store_chain.dept_store_chain_id = department_stores.dept_store_id",
+    "customer_orders.order_id = order_items.order_item_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Customer_Addresses.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Supplier_Addresses.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Addresses.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.order_id",
+     "to": "Customer_Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Staff_Department_Assignments.department_id",
+     "to": "Departments.department_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Departments.dept_store_id",
+     "to": "Department_Stores.dept_store_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Department_Store_Chain.dept_store_chain_id",
+     "to": "Department_Stores.dept_store_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Department_Stores.dept_store_chain_id",
+     "to": "Department_Store_Chain.dept_store_chain_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Orders.order_id",
+     "to": "Order_Items.order_item_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Order_Items.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Product_Suppliers.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Staff_Department_Assignments.staff_id",
+     "to": "Staff.staff_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Product_Suppliers.supplier_id",
+     "to": "Suppliers.supplier_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Supplier_Addresses.supplier_id",
+     "to": "Suppliers.supplier_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "device",
+   "ms": 76,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "stock.Device_ID",
+     "to": "device.Device_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "stock.Shop_ID",
+     "to": "shop.Shop_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "document_management",
+   "ms": 271,
+   "tables": 9,
+   "declared": 7,
+   "found": 9,
+   "hit": 7,
+   "extra": [
+    "document_structures.document_structure_code = document_structures.parent_document_structure_code",
+    "functional_areas.functional_area_code = functional_areas.parent_functional_area_code"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Document_Functional_Areas.document_code",
+     "to": "Documents.document_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Document_Sections.document_code",
+     "to": "Documents.document_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Document_Sections_Images.section_id",
+     "to": "Document_Sections.section_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents.document_structure_code",
+     "to": "Document_Structures.document_structure_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Document_Structures.parent_document_structure_code",
+     "to": "Document_Structures.document_structure_code",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Document_Functional_Areas.functional_area_code",
+     "to": "Functional_Areas.functional_area_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Functional_Areas.parent_functional_area_code",
+     "to": "Functional_Areas.functional_area_code",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Document_Sections_Images.image_id",
+     "to": "Images.image_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Users.role_code",
+     "to": "Roles.role_code",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "dorm_1",
+   "ms": 48,
+   "tables": 5,
+   "declared": 4,
+   "found": 4,
+   "hit": 4,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Has_amenity.dormid",
+     "to": "Dorm.dormid",
+     "reason": "same name"
+    },
+    {
+     "from": "Lives_in.dormid",
+     "to": "Dorm.dormid",
+     "reason": "same name"
+    },
+    {
+     "from": "Has_amenity.amenid",
+     "to": "Dorm_amenity.amenid",
+     "reason": "same name"
+    },
+    {
+     "from": "Lives_in.stuid",
+     "to": "Student.StuID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "driving_school",
+   "ms": 214,
+   "tables": 6,
+   "declared": 6,
+   "found": 6,
+   "hit": 6,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Customers.customer_address_id",
+     "to": "Addresses.address_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Staff.staff_address_id",
+     "to": "Addresses.address_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Customer_Payments.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Lessons.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Lessons.staff_id",
+     "to": "Staff.staff_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Lessons.vehicle_id",
+     "to": "Vehicles.vehicle_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "e_government",
+   "ms": 188,
+   "tables": 10,
+   "declared": 9,
+   "found": 8,
+   "hit": 8,
+   "extra": [],
+   "missed": [
+    "parties.party_id = party_services.customer_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Party_Addresses.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Party_Forms.form_id",
+     "to": "Forms.form_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Organization_Contact_Individuals.individual_id",
+     "to": "Individuals.individual_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Organization_Contact_Individuals.organization_id",
+     "to": "Organizations.organization_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Party_Addresses.party_id",
+     "to": "Parties.party_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Party_Forms.party_id",
+     "to": "Parties.party_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Forms.service_id",
+     "to": "Services.service_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Party_Services.service_id",
+     "to": "Services.service_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "e_learning",
+   "ms": 175,
+   "tables": 6,
+   "declared": 5,
+   "found": 5,
+   "hit": 5,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Student_Course_Enrolment.course_id",
+     "to": "Courses.course_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Courses.author_id",
+     "to": "Course_Authors_and_Tutors.author_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Course_Enrolment.student_id",
+     "to": "Students.student_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Tests_Taken.registration_id",
+     "to": "Student_Course_Enrolment.registration_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Courses.subject_id",
+     "to": "Subjects.subject_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "election",
+   "ms": 90,
+   "tables": 3,
+   "declared": 2,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [
+    "county.county_id = election.district"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "election.Party",
+     "to": "party.Party_ID",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "election_representative",
+   "ms": 28,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "election.Representative_ID",
+     "to": "representative.Representative_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "entertainment_awards",
+   "ms": 36,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "nomination.Artwork_ID",
+     "to": "artwork.Artwork_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "nomination.Festival_ID",
+     "to": "festival_detail.Festival_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "entrepreneur",
+   "ms": 38,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "entrepreneur.People_ID",
+     "to": "people.People_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "epinions_1",
+   "ms": 31,
+   "tables": 4,
+   "declared": 4,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [
+    "trust.source_u_id = useracct.u_id",
+    "trust.target_u_id = useracct.u_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "review.i_id",
+     "to": "item.i_id",
+     "reason": "same name"
+    },
+    {
+     "from": "review.u_id",
+     "to": "useracct.u_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "farm",
+   "ms": 125,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "farm_competition.Host_city_ID",
+     "to": "city.City_ID",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "competition_record.Farm_ID",
+     "to": "farm.Farm_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "competition_record.Competition_ID",
+     "to": "farm_competition.Competition_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "film_rank",
+   "ms": 45,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "film_market_estimation.Film_ID",
+     "to": "film.Film_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "film_market_estimation.Market_ID",
+     "to": "market.Market_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "flight_1",
+   "ms": 45,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "certificate.aid",
+     "to": "aircraft.aid",
+     "reason": "same name"
+    },
+    {
+     "from": "flight.aid",
+     "to": "aircraft.aid",
+     "reason": "same name"
+    },
+    {
+     "from": "certificate.eid",
+     "to": "employee.eid",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "flight_4",
+   "ms": 101,
+   "tables": 3,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "routes.alid",
+     "to": "airlines.alid",
+     "reason": "same name"
+    },
+    {
+     "from": "routes.dst_apid",
+     "to": "airports.apid",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "routes.src_apid",
+     "to": "airports.apid",
+     "reason": "ends with the key"
+    }
+   ]
+  },
+  {
+   "db": "flight_company",
+   "ms": 48,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "flight.airport_id",
+     "to": "airport.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "flight.company_id",
+     "to": "operate_company.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "formula_1",
+   "ms": 340,
+   "tables": 13,
+   "declared": 17,
+   "found": 14,
+   "hit": 13,
+   "extra": [
+    "results.statusid = status.statusid"
+   ],
+   "missed": [
+    "drivers.driverid = laptimes.driverid",
+    "laptimes.raceid = races.raceid",
+    "drivers.driverid = pitstops.driverid",
+    "pitstops.raceid = races.raceid"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "races.circuitId",
+     "to": "circuits.circuitId",
+     "reason": "same name"
+    },
+    {
+     "from": "constructorResults.constructorId",
+     "to": "constructors.constructorId",
+     "reason": "same name"
+    },
+    {
+     "from": "constructorStandings.constructorId",
+     "to": "constructors.constructorId",
+     "reason": "same name"
+    },
+    {
+     "from": "qualifying.constructorId",
+     "to": "constructors.constructorId",
+     "reason": "same name"
+    },
+    {
+     "from": "results.constructorId",
+     "to": "constructors.constructorId",
+     "reason": "same name"
+    },
+    {
+     "from": "driverStandings.driverId",
+     "to": "drivers.driverId",
+     "reason": "same name"
+    },
+    {
+     "from": "qualifying.driverId",
+     "to": "drivers.driverId",
+     "reason": "same name"
+    },
+    {
+     "from": "results.driverId",
+     "to": "drivers.driverId",
+     "reason": "same name"
+    },
+    {
+     "from": "constructorResults.raceId",
+     "to": "races.raceId",
+     "reason": "same name"
+    },
+    {
+     "from": "constructorStandings.raceId",
+     "to": "races.raceId",
+     "reason": "same name"
+    },
+    {
+     "from": "driverStandings.raceId",
+     "to": "races.raceId",
+     "reason": "same name"
+    },
+    {
+     "from": "qualifying.raceId",
+     "to": "races.raceId",
+     "reason": "same name"
+    },
+    {
+     "from": "results.raceId",
+     "to": "races.raceId",
+     "reason": "same name"
+    },
+    {
+     "from": "results.statusId",
+     "to": "status.statusId",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "game_1",
+   "ms": 63,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Plays_Games.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    },
+    {
+     "from": "SportsInfo.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    },
+    {
+     "from": "Plays_Games.GameID",
+     "to": "Video_Games.GameID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "game_injury",
+   "ms": 46,
+   "tables": 3,
+   "declared": 2,
+   "found": 3,
+   "hit": 2,
+   "extra": [
+    "game.id = stadium.home_games"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "injury_accident.game_id",
+     "to": "game.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "stadium.Home_Games",
+     "to": "game.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "game.stadium_id",
+     "to": "stadium.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "gas_company",
+   "ms": 41,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "station_company.Company_ID",
+     "to": "company.Company_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "station_company.Station_ID",
+     "to": "gas_station.Station_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "geo",
+   "ms": 23,
+   "tables": 7,
+   "declared": 6,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "border_info.border = state.state_name",
+    "border_info.state_name = state.state_name",
+    "city.state_name = state.state_name",
+    "highlow.state_name = state.state_name",
+    "mountain.state_name = state.state_name",
+    "river.traverse = state.state_name"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "gymnast",
+   "ms": 23,
+   "tables": 2,
+   "declared": 1,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "gymnast.gymnast_id = people.people_id"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "hospital_1",
+   "ms": 490,
+   "tables": 15,
+   "declared": 25,
+   "found": 17,
+   "hit": 15,
+   "extra": [
+    "prescribes.patient = stay.patient",
+    "stay.patient = undergoes.patient"
+   ],
+   "missed": [
+    "department.head = physician.employeeid",
+    "block.blockcode = on_call.blockcode",
+    "block.blockfloor = on_call.blockfloor",
+    "patient.pcp = physician.employeeid",
+    "patient.ssn = prescribes.patient",
+    "block.blockcode = room.blockcode",
+    "block.blockfloor = room.blockfloor",
+    "procedures.code = trained_in.treatment",
+    "nurse.employeeid = undergoes.assistingnurse",
+    "patient.ssn = undergoes.patient"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Prescribes.Appointment",
+     "to": "Appointment.AppointmentID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Affiliated_With.Department",
+     "to": "Department.DepartmentID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Prescribes.Medication",
+     "to": "Medication.Code",
+     "reason": "names the table"
+    },
+    {
+     "from": "Appointment.PrepNurse",
+     "to": "Nurse.EmployeeID",
+     "reason": "names the table"
+    },
+    {
+     "from": "On_Call.Nurse",
+     "to": "Nurse.EmployeeID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Appointment.Patient",
+     "to": "Patient.SSN",
+     "reason": "names the table"
+    },
+    {
+     "from": "Stay.Patient",
+     "to": "Patient.SSN",
+     "reason": "names the table"
+    },
+    {
+     "from": "Affiliated_With.Physician",
+     "to": "Physician.EmployeeID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Appointment.Physician",
+     "to": "Physician.EmployeeID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Prescribes.Physician",
+     "to": "Physician.EmployeeID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Trained_In.Physician",
+     "to": "Physician.EmployeeID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Undergoes.Physician",
+     "to": "Physician.EmployeeID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Undergoes.Procedures",
+     "to": "Procedures.Code",
+     "reason": "names the table"
+    },
+    {
+     "from": "Stay.Room",
+     "to": "Room.RoomNumber",
+     "reason": "names the table"
+    },
+    {
+     "from": "Undergoes.Stay",
+     "to": "Stay.StayID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Prescribes.Patient",
+     "to": "Stay.Patient",
+     "reason": "same name"
+    },
+    {
+     "from": "Undergoes.Patient",
+     "to": "Stay.Patient",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "hr_1",
+   "ms": 168,
+   "tables": 7,
+   "declared": 7,
+   "found": 3,
+   "hit": 2,
+   "extra": [
+    "departments.location_id = locations.location_id"
+   ],
+   "missed": [
+    "departments.department_id = employees.department_id",
+    "departments.department_id = job_history.department_id",
+    "employees.employee_id = job_history.employee_id",
+    "job_history.job_id = jobs.job_id",
+    "countries.country_id = locations.country_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "employees.JOB_ID",
+     "to": "jobs.JOB_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "departments.LOCATION_ID",
+     "to": "locations.LOCATION_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "countries.REGION_ID",
+     "to": "regions.REGION_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "icfp_1",
+   "ms": 34,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Authorship.authID",
+     "to": "Authors.authID",
+     "reason": "same name"
+    },
+    {
+     "from": "Authorship.instID",
+     "to": "Inst.instID",
+     "reason": "same name"
+    },
+    {
+     "from": "Authorship.paperID",
+     "to": "Papers.paperID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "imdb",
+   "ms": 55,
+   "tables": 16,
+   "declared": 11,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "actor.aid = cast.aid",
+    "cast.msid = copyright.msid",
+    "classification.gid = genre.gid",
+    "classification.msid = copyright.msid",
+    "directed_by.did = director.did",
+    "copyright.msid = directed_by.msid",
+    "copyright.msid = made_by.msid",
+    "made_by.pid = producer.pid",
+    "copyright.msid = tags.msid",
+    "copyright.msid = written_by.msid",
+    "writer.wid = written_by.wid"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "inn_1",
+   "ms": 43,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Reservations.Room",
+     "to": "Rooms.RoomId",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "insurance_and_eClaims",
+   "ms": 649,
+   "tables": 7,
+   "declared": 6,
+   "found": 8,
+   "hit": 6,
+   "extra": [
+    "claims_processing.claim_stage_id = claims_processing_stages.claim_stage_id",
+    "claims_processing_stages.claim_stage_id = claims_processing_stages.next_claim_stage_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Claims_Processing.Claim_Stage_ID",
+     "to": "Claims_Processing_Stages.Claim_Stage_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Claims_Processing_Stages.Next_Claim_Stage_ID",
+     "to": "Claims_Processing_Stages.Claim_Stage_ID",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Claims_Documents.Claim_ID",
+     "to": "Claim_Headers.Claim_Header_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Claims_Processing.Claim_ID",
+     "to": "Claim_Headers.Claim_Header_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "Policies.Customer_ID",
+     "to": "Customers.Customer_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Claim_Headers.Policy_ID",
+     "to": "Policies.Policy_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Claims_Documents.Created_by_Staff_ID",
+     "to": "Staff.Staff_ID",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Claims_Processing.Staff_ID",
+     "to": "Staff.Staff_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "insurance_fnol",
+   "ms": 257,
+   "tables": 7,
+   "declared": 7,
+   "found": 7,
+   "hit": 5,
+   "extra": [
+    "available_policies.policy_id = first_notification_of_loss.policy_id",
+    "customers.customer_id = first_notification_of_loss.customer_id"
+   ],
+   "missed": [
+    "customers_policies.customer_id = first_notification_of_loss.customer_id",
+    "customers_policies.policy_id = first_notification_of_loss.policy_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Customers_Policies.Policy_ID",
+     "to": "Available_Policies.Policy_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "First_Notification_of_Loss.Policy_ID",
+     "to": "Available_Policies.Policy_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Settlements.Claim_ID",
+     "to": "Claims.Claim_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Customers_Policies.Customer_ID",
+     "to": "Customers.Customer_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "First_Notification_of_Loss.Customer_ID",
+     "to": "Customers.Customer_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Claims.FNOL_ID",
+     "to": "First_Notification_of_Loss.FNOL_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "First_Notification_of_Loss.Service_ID",
+     "to": "Services.Service_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "insurance_policies",
+   "ms": 136,
+   "tables": 5,
+   "declared": 4,
+   "found": 4,
+   "hit": 4,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Settlements.Claim_ID",
+     "to": "Claims.Claim_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Policies.Customer_ID",
+     "to": "Customers.Customer_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Claims.Policy_ID",
+     "to": "Customer_Policies.Policy_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Payments.Settlement_ID",
+     "to": "Settlements.Settlement_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "journal_committee",
+   "ms": 100,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "journal_committee.Editor_ID",
+     "to": "editor.Editor_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "journal_committee.Journal_ID",
+     "to": "journal.Journal_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "loan_1",
+   "ms": 108,
+   "tables": 3,
+   "declared": 2,
+   "found": 5,
+   "hit": 2,
+   "extra": [
+    "customer.cust_id = loan.cust_id",
+    "customer.branch_id = loan.branch_id",
+    "bank.state = customer.state"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "customer.branch_ID",
+     "to": "bank.branch_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "loan.branch_ID",
+     "to": "bank.branch_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "loan.cust_ID",
+     "to": "customer.cust_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "loan.branch_ID",
+     "to": "customer.branch_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "bank.state",
+     "to": "customer.state",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "local_govt_and_lot",
+   "ms": 454,
+   "tables": 11,
+   "declared": 15,
+   "found": 17,
+   "hit": 11,
+   "extra": [
+    "customer_event_notes.resident_id = customer_events.resident_id",
+    "organizations.organization_id = organizations.parent_organization_id",
+    "customer_events.property_id = properties.property_id",
+    "customer_event_notes.property_id = properties.property_id",
+    "properties.property_id = residents_services.property_id",
+    "customer_event_notes.resident_id = residents.resident_id"
+   ],
+   "missed": [
+    "customer_events.date_moved_in = residents.date_moved_in",
+    "customer_events.property_id = residents.property_id",
+    "residents.date_moved_in = residents_services.date_moved_in",
+    "residents.property_id = residents_services.property_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Customer_Events.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Event_Notes.Customer_Event_ID",
+     "to": "Customer_Events.Customer_Event_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Event_Notes.resident_id",
+     "to": "Customer_Events.resident_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Organizations.parent_organization_id",
+     "to": "Organizations.organization_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Services.organization_id",
+     "to": "Organizations.organization_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Things.organization_id",
+     "to": "Organizations.organization_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Events.property_id",
+     "to": "Properties.property_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Event_Notes.property_id",
+     "to": "Properties.property_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Residents.property_id",
+     "to": "Properties.property_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Residents_Services.property_id",
+     "to": "Properties.property_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Events.resident_id",
+     "to": "Residents.resident_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Event_Notes.resident_id",
+     "to": "Residents.resident_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Residents_Services.resident_id",
+     "to": "Residents.resident_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Residents_Services.service_id",
+     "to": "Services.service_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customer_Events.thing_id",
+     "to": "Things.thing_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Timed_Locations_of_Things.thing_id",
+     "to": "Things.thing_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Timed_Status_of_Things.thing_id",
+     "to": "Things.thing_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "local_govt_in_alabama",
+   "ms": 77,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Participants_in_Events.Event_ID",
+     "to": "Events.Event_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Participants_in_Events.Participant_ID",
+     "to": "Participants.Participant_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Events.Service_ID",
+     "to": "Services.Service_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "local_govt_mdm",
+   "ms": 293,
+   "tables": 8,
+   "declared": 7,
+   "found": 7,
+   "hit": 7,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Benefits_Overpayments.cmi_cross_ref_id",
+     "to": "CMI_Cross_References.cmi_cross_ref_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Business_Rates.cmi_cross_ref_id",
+     "to": "CMI_Cross_References.cmi_cross_ref_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Council_Tax.cmi_cross_ref_id",
+     "to": "CMI_Cross_References.cmi_cross_ref_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Electoral_Register.cmi_cross_ref_id",
+     "to": "CMI_Cross_References.cmi_cross_ref_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Parking_Fines.cmi_cross_ref_id",
+     "to": "CMI_Cross_References.cmi_cross_ref_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Rent_Arrears.cmi_cross_ref_id",
+     "to": "CMI_Cross_References.cmi_cross_ref_id",
+     "reason": "same name"
+    },
+    {
+     "from": "CMI_Cross_References.master_customer_id",
+     "to": "Customer_Master_Index.master_customer_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "machine_repair",
+   "ms": 198,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "repair_assignment.Machine_ID",
+     "to": "machine.Machine_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "repair_assignment.repair_ID",
+     "to": "repair.repair_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "repair_assignment.technician_id",
+     "to": "technician.technician_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "manufactory_1",
+   "ms": 110,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Products.Manufacturer",
+     "to": "Manufacturers.Code",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "manufacturer",
+   "ms": 35,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "furniture_manufacte.Furniture_ID",
+     "to": "furniture.Furniture_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "furniture_manufacte.Manufacturer_ID",
+     "to": "manufacturer.Manufacturer_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "match_season",
+   "ms": 154,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "match_season.Country",
+     "to": "country.Country_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "match_season.Team",
+     "to": "team.Team_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "player.Team",
+     "to": "team.Team_id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "medicine_enzyme_interaction",
+   "ms": 101,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "medicine_enzyme_interaction.enzyme_id",
+     "to": "enzyme.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "medicine_enzyme_interaction.medicine_id",
+     "to": "medicine.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "mountain_photos",
+   "ms": 99,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "photos.camera_lens_id",
+     "to": "camera_lens.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "photos.mountain_id",
+     "to": "mountain.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "movie_1",
+   "ms": 42,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Rating.mID",
+     "to": "Movie.mID",
+     "reason": "same name"
+    },
+    {
+     "from": "Rating.rID",
+     "to": "Reviewer.rID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "music_1",
+   "ms": 126,
+   "tables": 4,
+   "declared": 5,
+   "found": 6,
+   "hit": 5,
+   "extra": [
+    "files.artist_name = song.artist_name"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "files.artist_name",
+     "to": "artist.artist_name",
+     "reason": "same name"
+    },
+    {
+     "from": "song.artist_name",
+     "to": "artist.artist_name",
+     "reason": "same name"
+    },
+    {
+     "from": "song.f_id",
+     "to": "files.f_id",
+     "reason": "same name"
+    },
+    {
+     "from": "song.artist_name",
+     "to": "files.artist_name",
+     "reason": "same name"
+    },
+    {
+     "from": "artist.preferred_genre",
+     "to": "genre.g_name",
+     "reason": "names the table"
+    },
+    {
+     "from": "song.genre_is",
+     "to": "genre.g_name",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "music_2",
+   "ms": 26,
+   "tables": 7,
+   "declared": 8,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "band.id = instruments.bandmateid",
+    "instruments.songid = songs.songid",
+    "band.id = performance.bandmate",
+    "performance.songid = songs.songid",
+    "albums.aid = tracklists.albumid",
+    "songs.songid = tracklists.songid",
+    "band.id = vocals.bandmate",
+    "songs.songid = vocals.songid"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "music_4",
+   "ms": 76,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "volume.Artist_ID",
+     "to": "artist.Artist_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "music_festival.Volume",
+     "to": "volume.Volume_ID",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "musical",
+   "ms": 45,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 0,
+   "extra": [
+    "actor.musical_id = musical.musical_id"
+   ],
+   "missed": [
+    "actor.actor_id = actor.musical_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "actor.Musical_ID",
+     "to": "musical.Musical_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "network_2",
+   "ms": 24,
+   "tables": 2,
+   "declared": 2,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "person.name = personfriend.friend",
+    "person.name = personfriend.name"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "news_report",
+   "ms": 87,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "news_report.Event_ID",
+     "to": "event.Event_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "news_report.journalist_ID",
+     "to": "journalist.journalist_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "party_host",
+   "ms": 74,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "party_host.Host_ID",
+     "to": "host.Host_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "party_host.Party_ID",
+     "to": "party.Party_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "party_people",
+   "ms": 105,
+   "tables": 4,
+   "declared": 4,
+   "found": 4,
+   "hit": 4,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "party_events.Member_in_charge_ID",
+     "to": "member.Member_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "member.Party_ID",
+     "to": "party.Party_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "party_events.Party_ID",
+     "to": "party.Party_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "region.Region_ID",
+     "to": "party.Region_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "performance_attendance",
+   "ms": 61,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "member_attendance.Member_ID",
+     "to": "member.Member_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "member_attendance.Performance_ID",
+     "to": "performance.Performance_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "perpetrator",
+   "ms": 81,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "perpetrator.People_ID",
+     "to": "people.People_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "phone_1",
+   "ms": 94,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "phone.chip_model",
+     "to": "chip_model.Model_name",
+     "reason": "names the table"
+    },
+    {
+     "from": "phone.screen_mode",
+     "to": "screen_mode.Graphics_mode",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "phone_market",
+   "ms": 62,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "phone_market.Market_ID",
+     "to": "market.Market_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "phone_market.Phone_ID",
+     "to": "phone.Phone_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "pilot_record",
+   "ms": 112,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "pilot_record.Aircraft_ID",
+     "to": "aircraft.Aircraft_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "pilot_record.Pilot_ID",
+     "to": "pilot.Pilot_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "product_catalog",
+   "ms": 334,
+   "tables": 5,
+   "declared": 4,
+   "found": 6,
+   "hit": 4,
+   "extra": [
+    "attribute_definitions.attribute_id = catalog_contents_additional_attributes.attribute_id",
+    "catalog_contents.catalog_entry_id = catalog_structure.catalog_level_number"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Catalog_Contents_Additional_Attributes.attribute_id",
+     "to": "Attribute_Definitions.attribute_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Catalog_Structure.catalog_id",
+     "to": "Catalogs.catalog_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Catalog_Contents_Additional_Attributes.catalog_entry_id",
+     "to": "Catalog_Contents.catalog_entry_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Catalog_Structure.catalog_level_number",
+     "to": "Catalog_Contents.catalog_entry_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Catalog_Contents.catalog_level_number",
+     "to": "Catalog_Structure.catalog_level_number",
+     "reason": "same name"
+    },
+    {
+     "from": "Catalog_Contents_Additional_Attributes.catalog_level_number",
+     "to": "Catalog_Structure.catalog_level_number",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "products_for_hire",
+   "ms": 328,
+   "tables": 7,
+   "declared": 8,
+   "found": 8,
+   "hit": 8,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Payments.booking_id",
+     "to": "Bookings.booking_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Products_Booked.booking_id",
+     "to": "Bookings.booking_id",
+     "reason": "same name"
+    },
+    {
+     "from": "View_Product_Availability.booking_id",
+     "to": "Bookings.booking_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Bookings.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Payments.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Customers.coupon_id",
+     "to": "Discount_Coupons.coupon_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Products_Booked.product_id",
+     "to": "Products_for_Hire.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "View_Product_Availability.product_id",
+     "to": "Products_for_Hire.product_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "products_gen_characteristics",
+   "ms": 91,
+   "tables": 6,
+   "declared": 5,
+   "found": 5,
+   "hit": 5,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Product_Characteristics.characteristic_id",
+     "to": "Characteristics.characteristic_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Product_Characteristics.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Characteristics.characteristic_type_code",
+     "to": "Ref_Characteristic_Types.characteristic_type_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Products.color_code",
+     "to": "Ref_Colors.color_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Products.product_category_code",
+     "to": "Ref_Product_Categories.product_category_code",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "program_share",
+   "ms": 181,
+   "tables": 4,
+   "declared": 4,
+   "found": 4,
+   "hit": 4,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "broadcast.Channel_ID",
+     "to": "channel.Channel_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "broadcast_share.Channel_ID",
+     "to": "channel.Channel_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "broadcast.Program_ID",
+     "to": "program.Program_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "broadcast_share.Program_ID",
+     "to": "program.Program_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "protein_institute",
+   "ms": 251,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Institution.building_id",
+     "to": "building.building_id",
+     "reason": "same name"
+    },
+    {
+     "from": "protein.Institution_id",
+     "to": "Institution.Institution_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "race_track",
+   "ms": 57,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "race.Track_ID",
+     "to": "track.Track_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "railway",
+   "ms": 188,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "railway_manage.Manager_ID",
+     "to": "manager.Manager_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "railway_manage.Railway_ID",
+     "to": "railway.Railway_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "train.Railway_ID",
+     "to": "railway.Railway_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "restaurant_1",
+   "ms": 105,
+   "tables": 5,
+   "declared": 4,
+   "found": 5,
+   "hit": 4,
+   "extra": [
+    "type_of_restaurant.resid = visits_restaurant.resid"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Type_Of_Restaurant.ResID",
+     "to": "Restaurant.ResID",
+     "reason": "same name"
+    },
+    {
+     "from": "Visits_Restaurant.ResID",
+     "to": "Restaurant.ResID",
+     "reason": "same name"
+    },
+    {
+     "from": "Type_Of_Restaurant.ResTypeID",
+     "to": "Restaurant_Type.ResTypeID",
+     "reason": "same name"
+    },
+    {
+     "from": "Visits_Restaurant.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    },
+    {
+     "from": "Visits_Restaurant.ResID",
+     "to": "Type_Of_Restaurant.ResID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "restaurants",
+   "ms": 22,
+   "tables": 3,
+   "declared": 2,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "geographic.city_name = location.city_name",
+    "geographic.city_name = restaurant.city_name"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "riding_club",
+   "ms": 145,
+   "tables": 5,
+   "declared": 4,
+   "found": 6,
+   "hit": 4,
+   "extra": [
+    "coach.rank = match_result.rank",
+    "coach.club_id = match_result.club_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "coach.Club_ID",
+     "to": "club.Club_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "match_result.Club_ID",
+     "to": "club.Club_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "player_coach.Coach_ID",
+     "to": "coach.Coach_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "coach.Rank",
+     "to": "match_result.Rank",
+     "reason": "same name"
+    },
+    {
+     "from": "coach.Club_ID",
+     "to": "match_result.Club_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "player_coach.Player_ID",
+     "to": "player.Player_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "roller_coaster",
+   "ms": 38,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "roller_coaster.Country_ID",
+     "to": "country.Country_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "sakila_1",
+   "ms": 553,
+   "tables": 16,
+   "declared": 21,
+   "found": 15,
+   "hit": 12,
+   "extra": [
+    "film_actor.film_id = film_category.film_id",
+    "film_category.film_id = inventory.film_id",
+    "film.rental_duration = rental.rental_id"
+   ],
+   "missed": [
+    "customer.store_id = store.store_id",
+    "film.language_id = language.language_id",
+    "film.original_language_id = language.language_id",
+    "inventory.store_id = store.store_id",
+    "payment.staff_id = staff.staff_id",
+    "rental.staff_id = staff.staff_id",
+    "address.address_id = staff.address_id",
+    "address.address_id = store.address_id",
+    "staff.staff_id = store.manager_staff_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "film_actor.actor_id",
+     "to": "actor.actor_id",
+     "reason": "same name"
+    },
+    {
+     "from": "customer.address_id",
+     "to": "address.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "film_category.category_id",
+     "to": "category.category_id",
+     "reason": "same name"
+    },
+    {
+     "from": "address.city_id",
+     "to": "city.city_id",
+     "reason": "same name"
+    },
+    {
+     "from": "city.country_id",
+     "to": "country.country_id",
+     "reason": "same name"
+    },
+    {
+     "from": "payment.customer_id",
+     "to": "customer.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "rental.customer_id",
+     "to": "customer.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "film_actor.film_id",
+     "to": "film.film_id",
+     "reason": "same name"
+    },
+    {
+     "from": "film_category.film_id",
+     "to": "film.film_id",
+     "reason": "same name"
+    },
+    {
+     "from": "inventory.film_id",
+     "to": "film.film_id",
+     "reason": "same name"
+    },
+    {
+     "from": "film_actor.film_id",
+     "to": "film_category.film_id",
+     "reason": "same name"
+    },
+    {
+     "from": "inventory.film_id",
+     "to": "film_category.film_id",
+     "reason": "same name"
+    },
+    {
+     "from": "rental.inventory_id",
+     "to": "inventory.inventory_id",
+     "reason": "same name"
+    },
+    {
+     "from": "film.rental_duration",
+     "to": "rental.rental_id",
+     "reason": "names the table"
+    },
+    {
+     "from": "payment.rental_id",
+     "to": "rental.rental_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "scholar",
+   "ms": 53,
+   "tables": 10,
+   "declared": 8,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "cite.citedpaperid = paper.paperid",
+    "cite.citingpaperid = paper.paperid",
+    "journal.journalid = paper.journalid",
+    "paper.venueid = venue.venueid",
+    "keyphrase.keyphraseid = paperkeyphrase.keyphraseid",
+    "paper.paperid = paperkeyphrase.paperid",
+    "author.authorid = writes.authorid",
+    "paper.paperid = writes.paperid"
+   ],
+   "renamed": [],
+   "relationships": []
+  },
+  {
+   "db": "school_bus",
+   "ms": 83,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "school_bus.Driver_ID",
+     "to": "driver.Driver_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "school_bus.School_ID",
+     "to": "school.School_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "school_finance",
+   "ms": 185,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "budget.School_id",
+     "to": "School.School_id",
+     "reason": "same name"
+    },
+    {
+     "from": "endowment.School_id",
+     "to": "School.School_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "school_player",
+   "ms": 263,
+   "tables": 4,
+   "declared": 3,
+   "found": 5,
+   "hit": 3,
+   "extra": [
+    "player.school_id = school_details.school_id",
+    "school_details.school_id = school_performance.school_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "player.School_ID",
+     "to": "school.School_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "school_details.School_ID",
+     "to": "school.School_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "school_performance.School_Id",
+     "to": "school.School_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "player.School_ID",
+     "to": "school_details.School_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "school_performance.School_Id",
+     "to": "school_details.School_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "scientist_1",
+   "ms": 52,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "AssignedTo.Project",
+     "to": "Projects.Code",
+     "reason": "names the table"
+    },
+    {
+     "from": "AssignedTo.Scientist",
+     "to": "Scientists.SSN",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "ship_1",
+   "ms": 45,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "captain.Ship_ID",
+     "to": "Ship.Ship_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "ship_mission",
+   "ms": 44,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "mission.Ship_ID",
+     "to": "ship.Ship_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "shop_membership",
+   "ms": 173,
+   "tables": 4,
+   "declared": 4,
+   "found": 5,
+   "hit": 4,
+   "extra": [
+    "membership_register_branch.member_id = purchase.member_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "membership_register_branch.Branch_ID",
+     "to": "branch.Branch_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "purchase.Branch_ID",
+     "to": "branch.Branch_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "membership_register_branch.Member_ID",
+     "to": "member.Member_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "purchase.Member_ID",
+     "to": "member.Member_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "purchase.Member_ID",
+     "to": "membership_register_branch.Member_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "small_bank_1",
+   "ms": 27,
+   "tables": 3,
+   "declared": 2,
+   "found": 3,
+   "hit": 2,
+   "extra": [
+    "checking.custid = savings.custid"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "CHECKING.custid",
+     "to": "ACCOUNTS.custid",
+     "reason": "same name"
+    },
+    {
+     "from": "SAVINGS.custid",
+     "to": "ACCOUNTS.custid",
+     "reason": "same name"
+    },
+    {
+     "from": "SAVINGS.custid",
+     "to": "CHECKING.custid",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "soccer_1",
+   "ms": 674,
+   "tables": 7,
+   "declared": 5,
+   "found": 4,
+   "hit": 4,
+   "extra": [],
+   "missed": [
+    "team.team_fifa_api_id = team_attributes.team_fifa_api_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "League.country_id",
+     "to": "Country.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "Player_Attributes.player_api_id",
+     "to": "Player.player_api_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Player_Attributes.player_fifa_api_id",
+     "to": "Player.player_fifa_api_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Team_Attributes.team_api_id",
+     "to": "Team.team_api_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "soccer_2",
+   "ms": 25,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Tryout.cName",
+     "to": "College.cName",
+     "reason": "same name"
+    },
+    {
+     "from": "Tryout.pID",
+     "to": "Player.pID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "solvency_ii",
+   "ms": 281,
+   "tables": 12,
+   "declared": 9,
+   "found": 11,
+   "hit": 9,
+   "extra": [
+    "assets.asset_id = assets_in_events.asset_id",
+    "channels.channel_id = events.channel_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Events.Address_ID",
+     "to": "Addresses.Address_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Assets_in_Events.Asset_ID",
+     "to": "Assets.Asset_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Events.Channel_ID",
+     "to": "Channels.Channel_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Agreements.Event_ID",
+     "to": "Events.Event_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Assets_in_Events.Event_ID",
+     "to": "Events.Event_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Parties_in_Events.Event_ID",
+     "to": "Events.Event_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Products_in_Events.Event_ID",
+     "to": "Events.Event_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Events.Finance_ID",
+     "to": "Finances.Finance_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Events.Location_ID",
+     "to": "Locations.Location_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Parties_in_Events.Party_ID",
+     "to": "Parties.Party_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Products_in_Events.Product_ID",
+     "to": "Products.Product_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "sports_competition",
+   "ms": 313,
+   "tables": 5,
+   "declared": 5,
+   "found": 11,
+   "hit": 5,
+   "extra": [
+    "club_rank.rank = competition_result.club_id_1",
+    "club_rank.rank = competition_result.club_id_2",
+    "club_rank.club_id = competition_result.club_id_1",
+    "club_rank.club_id = competition_result.club_id_2",
+    "club_rank.club_id = player.club_id",
+    "club_rank.silver = competition_result.club_id_1"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "club_rank.Club_ID",
+     "to": "club.Club_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "competition_result.Club_ID_1",
+     "to": "club.Club_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "competition_result.Club_ID_2",
+     "to": "club.Club_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "player.Club_ID",
+     "to": "club.Club_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "competition_result.Club_ID_1",
+     "to": "club_rank.Rank",
+     "reason": "names the table"
+    },
+    {
+     "from": "competition_result.Club_ID_2",
+     "to": "club_rank.Rank",
+     "reason": "names the table"
+    },
+    {
+     "from": "competition_result.Club_ID_1",
+     "to": "club_rank.Club_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "competition_result.Club_ID_2",
+     "to": "club_rank.Club_ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "player.Club_ID",
+     "to": "club_rank.Club_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "competition_result.Club_ID_1",
+     "to": "club_rank.Silver",
+     "reason": "names the table"
+    },
+    {
+     "from": "competition_result.Competition_ID",
+     "to": "competition.Competition_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "station_weather",
+   "ms": 159,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "route.station_id",
+     "to": "station.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "weekly_weather.station_id",
+     "to": "station.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "route.train_id",
+     "to": "train.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "store_1",
+   "ms": 300,
+   "tables": 12,
+   "declared": 11,
+   "found": 10,
+   "hit": 9,
+   "extra": [
+    "customers.address = invoices.billing_address"
+   ],
+   "missed": [
+    "customers.support_rep_id = employees.id",
+    "employees.id = employees.reports_to"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "tracks.album_id",
+     "to": "albums.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "albums.artist_id",
+     "to": "artists.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "invoices.customer_id",
+     "to": "customers.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "invoices.billing_address",
+     "to": "customers.address",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "tracks.genre_id",
+     "to": "genres.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "invoice_lines.invoice_id",
+     "to": "invoices.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "tracks.media_type_id",
+     "to": "media_types.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "playlist_tracks.playlist_id",
+     "to": "playlists.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "invoice_lines.track_id",
+     "to": "tracks.id",
+     "reason": "names the table"
+    },
+    {
+     "from": "playlist_tracks.track_id",
+     "to": "tracks.id",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "store_product",
+   "ms": 135,
+   "tables": 5,
+   "declared": 3,
+   "found": 5,
+   "hit": 3,
+   "extra": [
+    "product.product_id = store_product.product_id",
+    "store_district.store_id = store_product.store_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "store_district.District_ID",
+     "to": "district.District_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "store_product.Product_ID",
+     "to": "product.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "store_district.Store_ID",
+     "to": "store.Store_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "store_product.Store_ID",
+     "to": "store.Store_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "store_product.Store_ID",
+     "to": "store_district.Store_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "storm_record",
+   "ms": 90,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "affected_region.Region_id",
+     "to": "region.Region_id",
+     "reason": "same name"
+    },
+    {
+     "from": "affected_region.Storm_ID",
+     "to": "storm.Storm_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "student_1",
+   "ms": 19,
+   "tables": 2,
+   "declared": 0,
+   "found": 1,
+   "hit": 0,
+   "extra": [
+    "list.classroom = teachers.classroom"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "list.Classroom",
+     "to": "teachers.Classroom",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "student_assessment",
+   "ms": 240,
+   "tables": 9,
+   "declared": 9,
+   "found": 7,
+   "hit": 5,
+   "extra": [
+    "courses.course_id = student_course_attendance.course_id",
+    "student_course_attendance.student_id = students.student_id"
+   ],
+   "missed": [
+    "candidates.candidate_id = people.person_id",
+    "student_course_attendance.course_id = student_course_registrations.course_id",
+    "student_course_attendance.student_id = student_course_registrations.student_id",
+    "people.person_id = students.student_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "People_Addresses.address_id",
+     "to": "Addresses.address_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Candidate_Assessments.candidate_id",
+     "to": "Candidates.candidate_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Course_Attendance.course_id",
+     "to": "Courses.course_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Course_Registrations.course_id",
+     "to": "Courses.course_id",
+     "reason": "same name"
+    },
+    {
+     "from": "People_Addresses.person_id",
+     "to": "People.person_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Course_Attendance.student_id",
+     "to": "Students.student_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Student_Course_Registrations.student_id",
+     "to": "Students.student_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "swimming",
+   "ms": 231,
+   "tables": 4,
+   "declared": 3,
+   "found": 3,
+   "hit": 3,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "record.Event_ID",
+     "to": "event.ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "event.Stadium_ID",
+     "to": "stadium.ID",
+     "reason": "names the table"
+    },
+    {
+     "from": "record.Swimmer_ID",
+     "to": "swimmer.ID",
+     "reason": "names the table"
+    }
+   ]
+  },
+  {
+   "db": "theme_gallery",
+   "ms": 89,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "exhibition.Artist_ID",
+     "to": "artist.Artist_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "exhibition_record.Exhibition_ID",
+     "to": "exhibition.Exhibition_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "tracking_grants_for_research",
+   "ms": 365,
+   "tables": 12,
+   "declared": 11,
+   "found": 13,
+   "hit": 11,
+   "extra": [
+    "project_outcomes.project_id = tasks.project_id",
+    "project_staff.project_id = tasks.project_id"
+   ],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Documents.document_type_code",
+     "to": "Document_Types.document_type_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Documents.grant_id",
+     "to": "Grants.grant_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Grants.organisation_id",
+     "to": "Organisations.organisation_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Projects.organisation_id",
+     "to": "Organisations.organisation_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Research_Staff.employer_organisation_id",
+     "to": "Organisations.organisation_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Organisations.organisation_type",
+     "to": "Organisation_Types.organisation_type",
+     "reason": "same name"
+    },
+    {
+     "from": "Project_Outcomes.project_id",
+     "to": "Projects.project_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Project_Staff.project_id",
+     "to": "Projects.project_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Tasks.project_id",
+     "to": "Projects.project_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Project_Outcomes.outcome_code",
+     "to": "Research_Outcomes.outcome_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Project_Staff.role_code",
+     "to": "Staff_Roles.role_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Project_Outcomes.project_id",
+     "to": "Tasks.project_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Project_Staff.project_id",
+     "to": "Tasks.project_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "tracking_orders",
+   "ms": 120,
+   "tables": 7,
+   "declared": 7,
+   "found": 7,
+   "hit": 7,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Orders.customer_id",
+     "to": "Customers.customer_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Shipments.invoice_number",
+     "to": "Invoices.invoice_number",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.order_id",
+     "to": "Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Shipments.order_id",
+     "to": "Orders.order_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Shipment_Items.order_item_id",
+     "to": "Order_Items.order_item_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Order_Items.product_id",
+     "to": "Products.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Shipment_Items.shipment_id",
+     "to": "Shipments.shipment_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "tracking_share_transactions",
+   "ms": 183,
+   "tables": 7,
+   "declared": 7,
+   "found": 7,
+   "hit": 7,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Lots.investor_id",
+     "to": "Investors.investor_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Transactions.investor_id",
+     "to": "Investors.investor_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Transactions_Lots.lot_id",
+     "to": "Lots.lot_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Transactions.transaction_type_code",
+     "to": "Ref_Transaction_Types.transaction_type_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Purchases.purchase_transaction_id",
+     "to": "Transactions.transaction_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Sales.sales_transaction_id",
+     "to": "Transactions.transaction_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Transactions_Lots.transaction_id",
+     "to": "Transactions.transaction_id",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "tracking_software_problems",
+   "ms": 359,
+   "tables": 6,
+   "declared": 7,
+   "found": 7,
+   "hit": 7,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Problem_Log.problem_id",
+     "to": "Problems.problem_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Problem_Log.problem_category_code",
+     "to": "Problem_Category_Codes.problem_category_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Problem_Log.problem_status_code",
+     "to": "Problem_Status_Codes.problem_status_code",
+     "reason": "same name"
+    },
+    {
+     "from": "Problems.product_id",
+     "to": "Product.product_id",
+     "reason": "same name"
+    },
+    {
+     "from": "Problems.closure_authorised_by_staff_id",
+     "to": "Staff.staff_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Problems.reported_by_staff_id",
+     "to": "Staff.staff_id",
+     "reason": "ends with the key"
+    },
+    {
+     "from": "Problem_Log.assigned_to_staff_id",
+     "to": "Staff.staff_id",
+     "reason": "ends with the key"
+    }
+   ]
+  },
+  {
+   "db": "train_station",
+   "ms": 71,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "train_station.Station_ID",
+     "to": "station.Station_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "train_station.Train_ID",
+     "to": "train.Train_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "twitter_1",
+   "ms": 26,
+   "tables": 3,
+   "declared": 3,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [
+    "follows.f1 = user_profiles.uid",
+    "follows.f2 = user_profiles.uid"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "tweets.uid",
+     "to": "user_profiles.uid",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "university_basketball",
+   "ms": 36,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "basketball_match.School_ID",
+     "to": "university.School_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "voter_2",
+   "ms": 84,
+   "tables": 2,
+   "declared": 7,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [
+    "student.stuid = voting_record.class_president_vote",
+    "student.stuid = voting_record.class_senator_vote",
+    "student.stuid = voting_record.president_vote",
+    "student.stuid = voting_record.secretary_vote",
+    "student.stuid = voting_record.treasurer_vote",
+    "student.stuid = voting_record.vice_president_vote"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Voting_record.StuID",
+     "to": "Student.StuID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "wedding",
+   "ms": 105,
+   "tables": 3,
+   "declared": 3,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [
+    "people.people_id = wedding.female_id",
+    "people.people_id = wedding.male_id"
+   ],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "wedding.Church_ID",
+     "to": "church.Church_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "wine_1",
+   "ms": 79,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "wine.Appelation",
+     "to": "appellations.Appelation",
+     "reason": "same name"
+    },
+    {
+     "from": "wine.Grape",
+     "to": "grapes.Grape",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "workshop_paper",
+   "ms": 31,
+   "tables": 3,
+   "declared": 2,
+   "found": 2,
+   "hit": 2,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Acceptance.Submission_ID",
+     "to": "submission.Submission_ID",
+     "reason": "same name"
+    },
+    {
+     "from": "Acceptance.Workshop_ID",
+     "to": "workshop.Workshop_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "wrestler",
+   "ms": 23,
+   "tables": 2,
+   "declared": 1,
+   "found": 1,
+   "hit": 1,
+   "extra": [],
+   "missed": [],
+   "renamed": [],
+   "relationships": [
+    {
+     "from": "Elimination.Wrestler_ID",
+     "to": "wrestler.Wrestler_ID",
+     "reason": "same name"
+    }
+   ]
+  },
+  {
+   "db": "yelp",
+   "ms": 44,
+   "tables": 7,
+   "declared": 7,
+   "found": 0,
+   "hit": 0,
+   "extra": [],
+   "missed": [
+    "business.business_id = category.business_id",
+    "business.business_id = checkin.business_id",
+    "business.business_id = neighbourhood.business_id",
+    "business.business_id = review.business_id",
+    "review.user_id = user.user_id",
+    "business.business_id = tip.business_id",
+    "tip.user_id = user.user_id"
+   ],
+   "renamed": [],
+   "relationships": []
+  }
+ ]
+}
