@@ -6,6 +6,7 @@ Text-to-SQL, nền tảng của trợ lý. Sau đó, chương mô tả các côn
 cứu liên quan và khảo sát các công cụ tương tự.
 
 \section{Phân tích dữ liệu khám phá và lập hồ sơ dữ liệu}
+\label{sec:eda}
 
 Phân tích dữ liệu khám phá (Exploratory Data Analysis -- EDA) là khái niệm do Tukey đưa ra~\cite{tukey1977}. Thay vì đặt giả
 thuyết trước rồi dùng phép kiểm định để chấp nhận hay bác bỏ như thống kê truyền thống, Tukey cho rằng người phân tích cần
@@ -21,7 +22,9 @@ Gắn liền với EDA là lập hồ sơ dữ liệu (data profiling), tức l�
 sự~\cite{abedjan2015} chia các tác vụ này thành ba nhóm: tác vụ trên từng cột (số giá trị, số giá trị rỗng, số giá trị phân
 biệt, kiểu và phân bố), tác vụ trên nhiều cột (tương quan, ngoại lai nhiều chiều) và phát hiện phụ thuộc (khoá ứng viên, phụ
 thuộc hàm, khoá ngoại). Tác vụ trên từng cột chỉ cần quét dữ liệu một lần, nên có thể chạy ngay sau khi nạp. Vì vậy, VDAgent
-tập trung vào nhóm này và bổ sung việc phát hiện dòng trùng lặp.
+tập trung vào nhóm này và bổ sung việc phát hiện dòng trùng lặp. Từ nhóm thứ ba, VDAgent dùng \textit{phụ thuộc bao hàm}:
+cột $A$ bao hàm trong cột $B$ khi mọi giá trị của $A$ đều có trong $B$. Nếu $B$ là khoá, $A$ nhiều khả năng là khoá ngoại tới
+$B$, nên phụ thuộc này cho biết cách nối các bảng nhập từ tệp, vốn không mang khoá ngoại.
 
 \section{Chất lượng dữ liệu}
 
@@ -128,7 +131,7 @@ Hạn chế quan trọng của mô hình ngôn ngữ là hiện tượng \textit
 chẳng hạn một con số doanh thu không có trong dữ liệu. Để hạn chế điều này và bảo vệ dữ liệu, đồ án đặt ra ba nguyên tắc
 cho trợ lý. Thứ nhất, mô hình chỉ nhận lược đồ của bảng, không bao giờ nhận giá trị. Thứ hai, mọi con số trong câu trả lời
 phải đến từ kết quả thực thi SQL, được hiển thị nguyên vẹn dưới câu lệnh. Thứ ba, khi câu lệnh lỗi, hệ thống gửi thông báo
-lỗi cho mô hình sửa đúng một lần. Hình~\ref{fig:t2sql} mô tả quy trình theo ba nguyên tắc này, là cơ sở cho thiết kế trợ lý ở
+lỗi cho mô hình sửa đúng một lần, kèm những gì cần để sửa nhưng vẫn không có giá trị nào. Hình~\ref{fig:t2sql} mô tả quy trình theo ba nguyên tắc này, là cơ sở cho thiết kế trợ lý ở
 Chương~4.
 
 \begin{figure}[htbp]{Quy trình Text-to-SQL có thực thi và tự sửa lỗi}

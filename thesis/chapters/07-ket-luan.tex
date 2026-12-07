@@ -13,12 +13,14 @@ làm sạch bảng, chấm điểm chất lượng bằng Inspector, chạy SQL 
 trợ lý trả lời bằng SQL đã chạy, trong đó mô hình chỉ thấy lược đồ. So với phiên bản xử lí ở máy chủ, dữ liệu không còn phải
 tải lên, mô hình chỉ nhận lược đồ, và mã máy chủ giảm từ khoảng 4.900 xuống khoảng 2.100 dòng.
 
-Về chất lượng, hệ thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với cơ sở dữ liệu thật, 13 ca kiểm thử động cơ và 23
+Về chất lượng, hệ thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với cơ sở dữ liệu thật, 14 ca kiểm thử động cơ và 23
 kịch bản đầu-cuối, và mọi hành vi tấn công được thử đều bị chặn. Với bảng một triệu dòng, theo trung vị của ba phiên đo, tệp
 55 MB được nhập trong khoảng 1,7 giây, mỗi trang trả về trong khoảng 17 ms, tìm kiếm mất khoảng 0,1 giây và Inspector khoảng 2,4
 giây. Riêng thống kê đầu cột mất khoảng 1,1 giây, hơi vượt mục tiêu 1 giây khi máy nóng. Trợ lý trả lời đúng 97\% câu hỏi của
 bộ đánh giá với Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy ngay trong trình duyệt. Trên 100 câu hỏi của
-bộ dữ liệu công khai Spider, bản 7B đúng 68\%, ngang các kết quả đã công bố của GPT-4.
+bộ dữ liệu công khai Spider, bản 7B đúng 71\%, ngang các kết quả đã công bố của GPT-4. Vòng sửa lỗi gửi kèm lược đồ và các
+quan hệ giữa bảng mà hệ thống tự tìm từ dữ liệu. Trên 146 cơ sở dữ liệu Spider không dùng khi xây dựng luật, 85\% quan hệ tìm được
+trùng với khoá ngoại khai báo.
 
 Về so sánh, VDAgent sắp xếp và gom nhóm nhanh hơn pandas chạy trong trình duyệt khoảng 3 đến 8 lần và nhanh hơn pandas bản
 gốc khoảng 2 đến 4 lần, nhưng chậm hơn DuckDB bản gốc khoảng 4 lần. VDAgent tốt hơn các công cụ khác ở bốn tình huống
@@ -36,7 +38,8 @@ cùng một thao tác chênh nhau hơn hai lần.
 \item \textbf{Đánh giá trợ lý còn hẹp}: bộ câu hỏi riêng có 46 câu trên ba bộ dữ liệu mẫu, Spider mới được đo trên 100 câu,
 WebLLM mới được đo trên một GPU tích hợp, mô hình dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
 \item \textbf{Trợ lý yếu với cơ sở dữ liệu nhiều bảng}: trên Spider, mô hình hay lấy cột từ nhầm bảng và phải đoán giá trị vì
-chỉ thấy lược đồ. Cho phép người dùng chọn gửi kèm một vài giá trị mẫu hay khoá ngoại có thể giảm các lỗi này.
+chỉ thấy lược đồ. Vòng sửa lỗi có lược đồ và quan hệ giữa các bảng chỉ giúp bản 7B đúng thêm 3 câu và bản 1.5B thêm 2 câu, vì
+mô hình nhỏ vẫn gán cột cho nhầm bảng. Quan hệ chỉ được tìm khi tên cột gợi ý, nên khoảng một phần tư khoá ngoại bị bỏ sót.
 \item \textbf{Thống kê đầu cột còn chậm}: với bảng một triệu dòng, thao tác này mất khoảng 1,1 giây khi máy nóng, hơi vượt mục
 tiêu 1 giây.
 \item \textbf{Mô hình nhỏ còn nhiều lỗi}: bản 1.5B vẫn chọn nhầm cột, đoán sai giá trị cột phân loại, trả lời kém hơn với câu
@@ -51,8 +54,8 @@ số phần như nhập từ MotherDuck, kiểm tra từng bước chuyển hư�
 
 \begin{enumerate}
 \item \textbf{Nâng cao độ chính xác của trợ lý}: đưa danh sách giá trị của các cột phân loại ít giá trị vào lời nhắc để mô hình
-viết đúng \code{'Female'} thay vì \code{'F'}, chỉ đưa vào lời nhắc những bảng và cột liên quan, và mở rộng bộ đánh giá sang mô
-hình dịch vụ và các GPU khác.
+viết đúng \code{'Female'} thay vì \code{'F'}, đưa quan hệ giữa các bảng vào ngay lời nhắc đầu tiên thay vì chỉ ở vòng sửa lỗi,
+chỉ đưa vào lời nhắc những bảng và cột liên quan, và mở rộng bộ đánh giá sang mô hình dịch vụ và các GPU khác.
 \item \textbf{Dùng DuckDB-WASM đa luồng}: trang đã được cách ly nguồn gốc chéo, là điều kiện để dùng bản đa luồng nhằm tăng tốc
 tìm kiếm và Inspector trên bảng lớn.
 \item \textbf{Mở rộng kiểm thử}: đưa bộ kiểm thử tích hợp vào quy trình tích hợp liên tục và bổ sung kiểm thử cho các phần còn

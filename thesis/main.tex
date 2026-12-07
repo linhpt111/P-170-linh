@@ -68,6 +68,14 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \renewcommand{\arraystretch}{1.25}
 
+% Bảng và hình lớn được đặt chung trang với chữ thay vì chiếm một trang riêng còn trống nửa trang.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
 % Sơ đồ: kiểu khối dùng chung.
 \tikzset{
   box/.style={draw, rounded corners=3pt, align=center, minimum height=0.9cm, inner sep=5pt, fill=white},

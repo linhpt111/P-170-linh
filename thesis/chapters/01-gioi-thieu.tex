@@ -103,8 +103,9 @@ sử dụng các mô hình mở có sẵn và các dịch vụ có giao diện t
 lưu bền trong OPFS, là nguồn dữ liệu chung cho mọi khung nhìn và cho trợ lý. Máy chủ chỉ còn là một cầu nối nhỏ, có cơ chế
 chống SSRF, kiểm tra quyền chỉ đọc với PostgreSQL, MySQL, MariaDB và chuyển tiếp yêu cầu tới mô hình ngôn ngữ.
 \item Xây dựng một quy trình trợ lý trả lời bằng câu lệnh SQL đã được chạy và vẫn giữ được tính riêng tư của dữ liệu. Mô
-hình chỉ thấy lược đồ, câu lệnh được kiểm tra là chỉ đọc trước khi chạy trong trình duyệt, và câu lệnh lỗi chỉ được gửi lại
-mô hình để sửa đúng một lần, kèm thông báo lỗi.
+hình chỉ thấy lược đồ, câu lệnh được kiểm tra là chỉ đọc trước khi chạy trong trình duyệt, và câu lệnh lỗi được gửi lại
+mô hình sửa đúng một lần, kèm lược đồ, các quan hệ giữa bảng mà hệ thống tự tìm ra từ dữ liệu và thông báo lỗi đã lọc hết
+giá trị.
 \item Đề xuất một cách chấm điểm sức khoẻ dữ liệu đơn giản và giải thích được, trong đó mỗi vấn đề được gắn với một câu lệnh
 SQL chỉ ra các dòng liên quan.
 \item Xây dựng một bộ kiểm thử tự động, bao gồm cả kiểm thử với cơ sở dữ liệu thật, và một bộ đánh giá độ chính xác của trợ

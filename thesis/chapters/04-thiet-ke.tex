@@ -91,7 +91,7 @@ tạo bảng và lúc ghi siêu dữ liệu, khiến bảng mới bị ghi nhậ
 \code{engine/duckdb.js} & Khởi tạo DuckDB-WASM, mở cơ sở dữ liệu trên OPFS (dự phòng bằng bộ nhớ) và chuyển kết quả Arrow sang JSON \\ \hline
 \code{engine/ingest.js}, \code{xlsx.js} & Đặt tên bảng an toàn, đọc CSV, JSON, Parquet với các cách đọc dự phòng, đọc và ghi Excel \\ \hline
 \code{engine/catalog.js}, \code{workspace.js} & Tài liệu siêu dữ liệu, đối soát, nhập dữ liệu, xem trang, chạy SQL, lịch sử, thư mục và xuất tệp \\ \hline
-\code{engine/stats.js}, \code{sql/tips.js} & Thống kê đầu cột, Inspector và gợi ý tối ưu truy vấn \\ \hline
+\code{engine/stats.js}, \code{relations.js}, \code{sql/tips.js} & Thống kê đầu cột, Inspector, quan hệ giữa các bảng và gợi ý tối ưu truy vấn \\ \hline
 \code{assistant/llm.js}, \code{agent.js} & Gọi các nhà cung cấp mô hình có truyền dần và vòng xử lí của trợ lý \\ \hline
 \code{notebook/kernel.js}, \code{pyodide.worker.js} & Kernel Python trong Web Worker và cầu nối RPC tới lớp dữ liệu \\ \hline
 \code{src/api/} (máy chủ) & Ba nhóm điểm cuối \code{/remote}, \code{/connections} và \code{/ai} \\ \hline
@@ -218,7 +218,7 @@ chỉ viết câu lệnh đọc, đặt mỗi câu lệnh trong một khối có
 \item \textbf{Gọi mô hình}: lời nhắc được gửi tới WebLLM, Ollama hoặc mô hình dịch vụ, và câu trả lời hiển thị dần.
 \item \textbf{Kiểm tra câu lệnh}: hệ thống trích tối đa ba khối SQL và chặn khối nào chứa câu lệnh không phải câu lệnh đọc.
 \item \textbf{Chạy câu lệnh}: các khối hợp lệ chạy trên DuckDB-WASM, mỗi câu lệnh trả tối đa 200 dòng. Câu lệnh lỗi được gửi
-lại mô hình sửa đúng một lần, chỉ kèm câu lệnh và thông báo lỗi. Mỗi câu lệnh dừng sau 30 giây hoặc khi người dùng bấm dừng.
+lại mô hình sửa đúng một lần (xem dưới đây). Mỗi câu lệnh dừng sau 30 giây hoặc khi người dùng bấm dừng.
 \item \textbf{Hiển thị kết quả}: ngay dưới mỗi câu lệnh là bảng kết quả thật của nó.
 \end{enumerate}
 
@@ -234,7 +234,7 @@ lại mô hình sửa đúng một lần, chỉ kèm câu lệnh và thông báo
   \node[box, below=0.6cm of ollama] (stream) {Câu trả lời hiện dần\\$\leq$ 3 khối SQL};
   \node[box, below=of stream] (run) {Chạy chỉ đọc trên\\DuckDB-WASM, $\leq$ 200 dòng};
   \node[draw, diamond, aspect=2.2, below=0.45cm of run, inner sep=1pt] (ok) {Lỗi?};
-  \node[box, right=0.8cm of ok] (fix) {Gửi SQL + lỗi,\\sửa 1 lần};
+  \node[box, right=0.8cm of ok] (fix) {SQL, lỗi đã lọc,\\lược đồ, quan hệ;\\sửa 1 lần};
   \node[soft, below=0.55cm of ok] (resp) {Lời đáp, SQL, kết quả\\ngay dưới mỗi câu lệnh};
   \draw[flow] (req) -- (prompt);
   \draw[flow] (prompt) -- (prov);
@@ -260,6 +260,21 @@ thành một dòng ``Assumption:'' hoặc hỏi lại khi câu hỏi chưa rõ. 
 hai cơ chế không phụ thuộc mô hình: giới hạn câu trả lời ở 1.024 token, và gắn cảnh báo cho con số trong phần chữ không xuất
 hiện trong câu hỏi hay lược đồ. Với WebLLM, nếu mô hình chưa có trong bộ nhớ đệm, giao diện hỏi ý kiến và nêu dung lượng
 (1,1 đến 5,1 GB) trước khi tải.
+
+\textbf{Vòng sửa lỗi.} Trên cơ sở dữ liệu nhiều bảng, lỗi thường gặp nhất của mô hình là lấy cột từ nhầm bảng
+(Mục~\ref{sec:spider-eval}). Để sửa được lỗi này, mô hình cần biết cột nằm ở bảng nào và hai bảng nối với nhau qua cột nào.
+Vì vậy, vòng sửa lỗi gửi kèm lược đồ các bảng trong ngữ cảnh và các \textit{quan hệ} giữa chúng, viết sẵn thành điều kiện nối
+như \code{"city"."CountryCode" = "country"."Code"}. Bảng nhập từ tệp không mang khoá ngoại, nên quan hệ được tìm từ dữ liệu
+theo phụ thuộc bao hàm (Mục~\ref{sec:eda}). Cột $A$ của bảng $X$ được coi là tham chiếu tới cột $B$ của bảng $Y$ khi thoả
+ba điều kiện: $B$ là khoá (không rỗng, không trùng), mọi giá trị của $A$ đều có trong $B$, và tên cột gợi ý quan hệ. Điều kiện
+về tên đòi hỏi $A$ trùng tên $B$, hoặc tên $A$ kết thúc bằng tên $B$, hoặc tên $A$ chứa tên bảng $Y$ (\code{customer\_id}
+với \code{customers}). Các tên chung chung như \code{id} hay \code{name} không được tính. Điều kiện về tên loại bỏ những
+trường hợp trùng giá trị ngẫu nhiên, chẳng hạn một cột số lượng có giá trị từ 1 đến 5 nằm lọt trong dãy mã khách hàng.
+Vì dữ liệu thực tế thường bẩn, cột có từ 20 giá trị khác nhau trở lên được phép có tới 5\% giá trị không có trong $B$. Cột
+chữ chứa số được so với cột số bằng cách ép kiểu, và điều kiện nối gửi cho mô hình cũng kèm phép ép kiểu đó. Quan hệ chỉ được
+tìm khi có câu lệnh lỗi và được ghi nhớ cho đến khi các bảng thay đổi. Thông báo lỗi cũng được lọc trước khi gửi, vì DuckDB
+có khi trích nguyên giá trị trong bảng, chẳng hạn \code{Could not convert string 'North' to INT32}. Nhờ vậy, mô hình
+vẫn chỉ nhận tên bảng, tên cột và kiểu, ở cả vòng sửa lỗi.
 
 \section{Thiết kế bảng kiểm tra chất lượng (Inspector)}
 
@@ -366,7 +381,7 @@ credentialless} để được cách ly nguồn gốc chéo, điều kiện củ
 \hline
 \textbf{Mối đe doạ} & \textbf{Biện pháp} \\ \hline
 Dữ liệu người dùng lộ ra ngoài & Bảng nằm trong DuckDB-WASM trên OPFS, máy chủ không có điểm cuối nhận bảng hay tệp \\ \hline
-Mô hình ngôn ngữ thấy dữ liệu & Lời nhắc chỉ chứa lược đồ, vòng sửa lỗi chỉ gửi câu lệnh và lỗi, có thể dùng mô hình chạy trên máy \\ \hline
+Mô hình ngôn ngữ thấy dữ liệu & Lời nhắc chỉ chứa lược đồ, vòng sửa lỗi thêm quan hệ giữa các bảng và lọc giá trị khỏi thông báo lỗi, có thể dùng mô hình chạy trên máy \\ \hline
 Mã SQL, Python tuỳ ý & Chạy trong hộp cát của trình duyệt trên dữ liệu của chính người dùng, máy chủ không thực thi mã người dùng \\ \hline
 Trợ lý phá huỷ dữ liệu & Chỉ chạy khối mà mọi câu lệnh đều là câu lệnh đọc \\ \hline
 SSRF qua tải từ xa & Chỉ nhận \code{http}, \code{https}, từ chối địa chỉ không công cộng, kiểm tra lại từng bước chuyển hướng (tối đa 5), giới hạn 300 MB và 60 giây \\ \hline

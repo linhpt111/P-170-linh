@@ -40,30 +40,14 @@ mình. Trường
 
 \section{Biến cấu hình}
 
-Máy chủ cầu nối đọc cấu hình từ biến môi trường hoặc tệp \code{.env} (Bảng~\ref{tab:config}). Giao diện chỉ có một biến
-lúc đóng gói là \code{VITE\_API\_BASE\_URL}, và địa chỉ máy chủ cũng có thể đổi trong trang cài đặt. Giao diện vẫn chạy
-khi không có máy chủ, khi đó chỉ các chức năng ở Bảng~\ref{tab:api-bridge} không dùng được.
-
-\begin{table}[htbp]{Các biến cấu hình của máy chủ cầu nối}
-\centering
-\small
-\begin{tabular}{|L{5.4cm}|L{2.6cm}|L{6.5cm}|}
-\hline
-\textbf{Biến} & \textbf{Mặc định} & \textbf{Ý nghĩa} \\ \hline
-\code{APP\_ENV} & development & Môi trường: development, production, test \\ \hline
-\code{CORS\_ORIGINS} & các cổng 3000, 5173, 5174 cục bộ & Danh sách nguồn trình duyệt được phép, phân tách bằng dấu phẩy \\ \hline
-\code{DATABASE\_URL} & SQLite trong \code{./data} & SQLite hoặc PostgreSQL, chỉ chứa các kết nối đã lưu \\ \hline
-\code{APP\_DATA\_PATH} & \code{./data} & Thư mục dữ liệu của máy chủ \\ \hline
-\code{CONNECTION\_SECRET\_KEY} & (trống) & Khoá mã hoá mật khẩu CSDL nguồn. Nếu để trống, máy chủ không lưu mật khẩu \\ \hline
-\code{OPENAI\_API\_KEY}, \code{OPENAI\_BASE\_URL} & (trống) & Khoá OpenAI dùng khi trình duyệt không gửi khoá, và địa chỉ thay thế nếu cần \\ \hline
-\code{ANTHROPIC\_API\_KEY} & (trống) & Khoá Anthropic \\ \hline
-\code{GROQ\_API\_KEY} & (trống) & Khoá Groq \\ \hline
-\code{DEEPSEEK\_API\_KEY}, \code{DEEPSEEK\_BASE\_URL} & (trống), \code{api.}\allowbreak\code{deepseek.com} & Khoá và địa chỉ DeepSeek \\ \hline
-\code{ALLOW\_CUSTOM\_LLM\_ENDPOINTS} & false & Cho phép trình duyệt chỉ định một điểm cuối tương thích OpenAI tuỳ ý \\ \hline
-\code{DATA\_ALLOW\_PRIVATE\_URLS} & false & Cho phép tải tệp từ địa chỉ nội bộ (chỉ dùng cục bộ) \\ \hline
-\end{tabular}
-\label{tab:config}
-\end{table}
+Máy chủ cầu nối đọc cấu hình từ biến môi trường hoặc tệp \code{.env}. Các biến chính là \code{DATABASE\_URL} (SQLite
+cục bộ hoặc PostgreSQL, chỉ chứa các kết nối đã lưu), \code{CORS\_ORIGINS} (các nguồn trình duyệt được phép),
+\code{CONNECTION\_SECRET\_KEY} (khoá mã hoá mật khẩu nguồn, nếu để trống thì máy chủ không lưu mật khẩu) và khoá API của các nhà
+cung cấp mô hình (\code{OPENAI\_API\_KEY}, \code{ANTHROPIC\_API\_KEY}, \code{GROQ\_API\_KEY}, \code{DEEPSEEK\_API\_KEY}). Hai
+biến \code{ALLOW\_CUSTOM\_LLM\_ENDPOINTS} và \code{DATA\_ALLOW\_PRIVATE\_URLS} mặc định tắt, vì chúng cho phép trình duyệt
+chọn một điểm cuối mô hình tuỳ ý và tải tệp từ địa chỉ nội bộ. Giao diện chỉ có một biến lúc đóng gói là
+\code{VITE\_API\_BASE\_URL}, và địa chỉ máy chủ cũng có thể đổi trong trang cài đặt. Giao diện vẫn chạy khi không có máy
+chủ, khi đó chỉ các chức năng ở Bảng~\ref{tab:api-bridge} không dùng được.
 
 Mô hình mở không cần cấu hình nào ở máy chủ. WebLLM tải mô hình thẳng về trình duyệt ở lần dùng đầu và giữ trong bộ nhớ
 đệm của trình duyệt. Ollama được trình duyệt gọi trực tiếp tại \code{http://localhost:11434}. Theo mặc định, Ollama chỉ trả

@@ -65,10 +65,10 @@ bảng mà không nhận giá trị nào, câu lệnh được kiểm tra là ch
 chạy ngay trong trình duyệt. Máy chủ chỉ còn là một cầu nối nhỏ cho ba việc mà trình duyệt không tự làm được, và mỗi việc
 đều có biện pháp an toàn riêng.
 
-Hệ thống được kiểm thử bằng 26 ca kiểm thử máy chủ, 36 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 13 ca kiểm thử
-động cơ dữ liệu và 23 kịch bản đầu-cuối trên giao diện máy tính và điện thoại, tất cả đều đạt. Trên bộ đánh giá 36 câu
+Hệ thống được kiểm thử bằng 26 ca kiểm thử máy chủ, 36 ca tích hợp với PostgreSQL, MySQL, MariaDB thật, 14 ca kiểm thử
+động cơ dữ liệu và 23 kịch bản đầu-cuối trên giao diện, tất cả đều đạt. Trên bộ đánh giá 36 câu
 hỏi có đáp án, trợ lý trả lời đúng 97\% với mô hình mở Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy
-ngay trong trình duyệt trên GPU. Trên 100 câu hỏi của bộ dữ liệu công khai Spider, bản 7B đúng 68\%, ngang các
+ngay trong trình duyệt trên GPU. Trên 100 câu hỏi của bộ dữ liệu công khai Spider, bản 7B đúng 71\%, ngang các
 kết quả đã công bố của GPT-4. Với bảng một triệu dòng được xử lí hoàn toàn trong trình duyệt, theo trung vị của ba phiên đo,
 tệp 55 MB được nhập trong khoảng 1,7 giây, mỗi trang 1.000 dòng được trả về trong khoảng 17 ms và Inspector kiểm tra toàn bảng
 trong khoảng 2,4 giây. Trên cùng một máy, VDAgent sắp xếp và gom nhóm nhanh hơn pandas chạy trong trình duyệt khoảng 3 đến 8
@@ -93,11 +93,11 @@ it has actually run: the model sees only the table schema, never the values, eac
 before it runs, and the model can be an open model running inside the browser. The server is reduced to a small bridge
 for the three things a browser cannot do on its own, each with its own safeguards.
 
-The system is covered by 26 server tests, 36 integration tests on real PostgreSQL, MySQL and MariaDB servers, 13
-data-engine tests and 23 end-to-end scenarios on desktop and mobile layouts, all of which pass. On an evaluation set of 36 questions with
+The system is covered by 26 server tests, 36 integration tests on real PostgreSQL, MySQL and MariaDB servers, 14
+data-engine tests and 23 end-to-end scenarios on the user interface, all of which pass. On an evaluation set of 36 questions with
 gold answers, the assistant answers 97\% correctly with the open Qwen2.5-Coder 7B model and 78\% with its 1.5B version, also when
 the 1.5B model runs inside the browser on the GPU. On 100 questions from the public Spider benchmark, the 7B model
-answers 68\% correctly, on par with published GPT-4 results. On a one-million-row table processed entirely in the browser, with
+answers 71\% correctly, on par with published GPT-4 results. On a one-million-row table processed entirely in the browser, with
 medians over three measurement sessions, a 55 MB file imports in about 1.7 seconds, a page of 1,000 rows returns in about 17 ms
 and the Inspector checks the whole table in about 2.4 seconds. On the same machine, VDAgent sorts and aggregates about 3--8 times
 faster than pandas running in the browser and about 2--4 times faster than native pandas, while native DuckDB is about 4 times

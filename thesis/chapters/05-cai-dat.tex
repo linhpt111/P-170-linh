@@ -53,47 +53,12 @@ chuỗi để không mất độ chính xác. Giá trị \code{DECIMAL} được
 qua, giá trị 1,5 sẽ hiển thị thành 15. Ngày và giờ được chuyển thành chuỗi theo chuẩn ISO.
 
 Bộ nhận diện của DuckDB đọc đúng phần lớn các tệp, nhưng dữ liệu thực tế có ngoại lệ, chẳng hạn kiểu dữ liệu chỉ thay đổi ở
-cuối tệp, cột lẫn số với chữ, hoặc tệp mã hoá Latin-1. Vì vậy, hàm \code{createTableFrom} trong tệp \code{ingest.js} (Mã
-nguồn~\ref{lst:create-table}) thử lần lượt các cách đọc từ chặt đến lỏng: nhận diện trên một phần dữ liệu, nhận diện trên
+cuối tệp, cột lẫn số với chữ, hoặc tệp mã hoá Latin-1. Vì vậy, hàm \code{createTableFrom} trong tệp \code{ingest.js} thử lần lượt các cách đọc từ chặt đến lỏng: nhận diện trên một phần dữ liệu, nhận diện trên
 toàn bộ tệp, đọc mọi cột dưới dạng văn bản, và đọc với bảng mã Latin-1. Nếu tất cả đều thất bại, hàm báo lỗi của
 \textit{lần đọc đầu tiên}, vì đó thường là lỗi mô tả đúng nhất vấn đề của tệp. Tệp được đăng kí bằng
 \code{registerFileHandle}, nên DuckDB đọc dần từng khối thay vì nạp cả tệp vào bộ nhớ. Tệp Excel được đọc và ghi bằng một
 mô-đun nhỏ dùng \code{DecompressionStream} và \code{DOMParser} có sẵn của trình duyệt, nhờ đó tránh phải dùng gói \code{xlsx}
 trên npm vốn có lỗ hổng đã công bố.
-
-\begin{codelisting}[htbp]{Hàm tạo bảng từ tệp với các cách đọc dự phòng}
-\begin{lstlisting}[language=JavaScript]
-export async function createTableFrom(table, path, fileName) {
-  const source = literal(path);
-  let readers;
-  if (JSON_FILE.test(fileName)) {
-    readers = [`read_json_auto(${source})`,
-               `read_json_auto(${source}, format='newline_delimited')`];
-  } else if (/\.parquet$/i.test(fileName)) {
-    readers = [`read_parquet(${source})`];
-  } else {
-    readers = [
-      `read_csv(${source}, auto_detect=true)`,
-      `read_csv(${source}, auto_detect=true, sample_size=-1)`,
-      `read_csv(${source}, auto_detect=true, all_varchar=true)`,
-      `read_csv(${source}, auto_detect=true, encoding='latin-1')`,
-    ];
-  }
-  let firstError = null;
-  for (const reader of readers) {
-    try {
-      await exec(`CREATE TABLE ${quote(table)} AS SELECT * FROM ${reader}`);
-      return;
-    } catch (error) {
-      firstError = firstError || error;
-      await exec(`DROP TABLE IF EXISTS ${quote(table)}`).catch(() => {});
-    }
-  }
-  throw new Error(`Could not read ${fileName}: ${cleanError(firstError)}`);
-}
-\end{lstlisting}
-\label{lst:create-table}
-\end{codelisting}
 
 Tài liệu siêu dữ liệu được ghi bằng câu lệnh chuẩn bị sẵn (prepared statement), nên nội dung JSON không bị ghép trực tiếp
 vào chuỗi SQL. Hàng đợi tuần tự hoá các thao tác thay đổi tập bảng (Mục~\ref{sec:modules}) chỉ gồm vài dòng (Mã
@@ -182,7 +147,8 @@ Hàm \code{streamChat} trong tệp \code{assistant/llm.js} gọi được cả b
 \code{/ai/chat} của máy chủ cầu nối, Ollama qua \code{/api/chat} trên máy người dùng, còn WebLLM qua một đối tượng
 \code{WebWorkerMLCEngine} được giữ lại giữa các câu hỏi để mô hình chỉ phải nạp vào GPU một lần. Mã nguồn~\ref{lst:assistant}
 trình bày vòng xử lí của trợ lý theo Hình~\ref{fig:assistant-flow}: các khối SQL được trích từ câu trả lời, kiểm tra chỉ đọc
-rồi chạy trên DuckDB-WASM. Câu lệnh lỗi được gửi đi sửa một lần, và bản sửa chỉ được nhận nếu chạy thành công.
+rồi chạy trên DuckDB-WASM. Câu lệnh lỗi được gửi đi sửa một lần cùng các bảng trong ngữ cảnh, và bản sửa chỉ được nhận nếu
+chạy thành công.
 
 \begin{codelisting}[htbp]{Vòng chạy và tự sửa câu lệnh của trợ lý}
 \begin{lstlisting}[language=JavaScript]
@@ -212,7 +178,7 @@ for (const [position, block] of blocks.entries()) {
         continue;
       }
       const repaired = await repair({ apiBase, llm, sql: block.sql,
-                                      error: problem.message, signal });
+                              error: problem.message, tables, signal });
       if (repaired && readOnly(repaired)) {
         try {
           query.result = await runAssistantQuery(repaired, signal);
@@ -252,6 +218,14 @@ Hai chi tiết của vòng xử lí được bổ sung sau khi chạy bộ đán
 dòng tiêu đề như ``1. Doanh thu theo vùng'' vào trong khối SQL, hàm tách khối đưa dòng đó ra ngoài để câu lệnh qua được bước
 kiểm tra chỉ đọc. Thứ hai, hàm \code{unverifiedNumbers} tìm trong phần văn bản những con số không có trong câu hỏi, tên bảng
 hay tên cột, và khung trợ lý hiển thị cảnh báo cho câu trả lời chứa các con số đó.
+
+Vòng sửa lỗi (Mục~\ref{sec:assistant-flow}) dùng hai hàm mới. Hàm \code{findRelationships} trong tệp
+\code{engine/relations.js} chạy với mỗi bảng một truy vấn tổng hợp để đếm số giá trị khác nhau và số giá trị không rỗng của
+mọi cột số và cột chữ, từ đó biết cột nào là khoá. Với mỗi cặp cột có tên gợi ý quan hệ, hàm chạy một truy vấn
+\code{NOT EXISTS} đếm số giá trị của cột con không có trong khoá. Bảng trên hai triệu dòng được bỏ qua và mỗi lần tìm có tối
+đa 300 phép kiểm tra, để việc tìm không lâu hơn chính vòng sửa lỗi. Kết quả được ghi nhớ theo tên, số dòng và lược đồ của các
+bảng. Hàm \code{withoutValues} thay mọi chuỗi trong dấu nháy của thông báo lỗi bằng \code{'…'}, trừ hằng chuỗi có sẵn trong
+câu lệnh, tên bảng, tên cột và gợi ý \code{Did you mean} của DuckDB.
 
 Sổ tay Python tải Pyodide từ CDN cùng pandas, numpy và matplotlib, rồi định nghĩa các hàm \code{sql()},
 \code{load\_table()}, \code{save\_table()}, \code{tables()} và \code{display()} trong tệp \code{notebook/pyodide.worker.js}.
@@ -303,8 +277,7 @@ quả của chúng được chạy thật trong trình duyệt.
 \end{figure}
 
 Khung Notebook (Hình~\ref{fig:ui-notebook}) chạy Python trên Pyodide ngay trong trình duyệt. Trong hình, ô mã gọi
-\code{await sql(...)}, DataFrame kết quả hiển thị ngay dưới ô, và bảng lịch sử chạy đang mở bên trái. Trên điện thoại
-(Hình~\ref{fig:ui-mobile}), thanh bên tự thu gọn để dành chỗ cho dữ liệu.
+\code{await sql(...)}, DataFrame kết quả hiển thị ngay dưới ô, và bảng lịch sử chạy đang mở bên trái.
 
 \begin{figure}[htbp]{Sổ tay Python chạy trong trình duyệt, với lịch sử chạy}
 \centering
@@ -312,11 +285,6 @@ Khung Notebook (Hình~\ref{fig:ui-notebook}) chạy Python trên Pyodide ngay tr
 \label{fig:ui-notebook}
 \end{figure}
 
-\begin{figure}[htbp]{Giao diện trên màn hình điện thoại (rộng 390 điểm ảnh)}
-\centering
-\includegraphics[height=0.36\textheight]{figures/mobile.png}
-\label{fig:ui-mobile}
-\end{figure}
 
 \section{Kết chương}
 
