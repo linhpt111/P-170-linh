@@ -315,10 +315,14 @@ test("keyboard shortcuts search the table, run SQL and open the assistant", asyn
   await expect(assistant).toHaveCount(wasOpen ? 1 : 0);
 });
 
-test("a failing query gets one repair round that carries only the SQL and the error", async ({ page }) => {
+test("a failing query gets one repair round that carries the structure and the error, never a value", async ({ page }) => {
+  // Casting "group" fails on its first value, and DuckDB's error quotes that value ('A').
   const api = await installMockApi(page, {
     preferences: HOSTED_MODEL,
-    reply: ["1. Average score\n\n```sql\nSELECT avg(scor) AS mean FROM ui_flow;\n```", "```sql\nSELECT avg(score) AS mean FROM ui_flow;\n```"],
+    reply: [
+      '1. Average score\n\n```sql\nSELECT avg(score) AS mean FROM ui_flow WHERE CAST("group" AS INTEGER) >= 0;\n```',
+      "```sql\nSELECT avg(score) AS mean FROM ui_flow;\n```",
+    ],
   });
   await page.goto("/");
   await importSample(page);
@@ -330,9 +334,11 @@ test("a failing query gets one repair round that carries only the SQL and the er
   await expect(card).toContainText("Fixed");
 
   expect(api.chats).toHaveLength(2);
-  const repairRound = JSON.stringify(api.chats[1].messages);
-  expect(repairRound).toContain("avg(scor)");
-  expect(repairRound).toContain("scor");
+  const repairRound = api.chats[1].messages.map((message) => message.content).join("\n");
+  expect(repairRound).toContain('CAST("group" AS INTEGER)');
+  expect(repairRound).toContain('"ui_flow" (4 rows): "score" BIGINT, "hours" BIGINT, "group" VARCHAR');
+  expect(repairRound).toContain("Could not convert string '…'");
+  expect(repairRound).not.toContain("'A'");
   for (const value of ["70", "80", "85", "95"]) expect(repairRound).not.toContain(value);
 });
 

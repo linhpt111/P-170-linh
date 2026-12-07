@@ -3,11 +3,13 @@
  * The model sees the structure of the tables in context (names, column types,
  * row counts) and the conversation — never the rows. Its SQL runs here, on
  * the browser's DuckDB, and the results appear under each query. A query that
- * fails gets one repair round, which sends the model only the SQL and DuckDB's
- * error message. */
+ * fails gets one repair round, which sends the model the same structure, the
+ * relationships found between the tables, the SQL and DuckDB's error message
+ * with any value from the data taken out. */
 
 import { streamChat, providerById } from "./llm.js";
 import * as workspace from "../engine/workspace.js";
+import { findRelationships } from "../engine/relations.js";
 import { isReadStatement, splitStatements } from "../engine/sqlScript.js";
 import { unverifiedNumbers } from "./numbers.js";
 
@@ -134,7 +136,7 @@ export async function askAssistant({ apiBase, llm, message, history, tables, sig
           queries.push(query);
           continue;
         }
-        const repaired = await repair({ apiBase, llm, sql: block.sql, error: problem.message, signal, onStage });
+        const repaired = await repair({ apiBase, llm, sql: block.sql, error: problem.message, tables, signal, onStage });
         if (repaired && readOnly(repaired)) {
           try {
             query.result = await runAssistantQuery(repaired, signal);
@@ -153,18 +155,48 @@ export async function askAssistant({ apiBase, llm, message, history, tables, sig
   return { reply, queries, unverified: unverifiedNumbers(reply, message, tables), provider: provider.label, model, mode: "llm" };
 }
 
-async function repair({ apiBase, llm, sql, error, signal, onStage }) {
+/* DuckDB quotes values from the data in some errors ("Could not convert string
+ * 'North ' to INT32"). What may stay: a string literal the query itself wrote
+ * (the same quotes and all), a name the query uses as a whole word, a table or
+ * column name, and DuckDB's own suggestion ("Did you mean "date_diff"?").
+ * Anything else quoted came from the data and is taken out before the error
+ * goes to the model. */
+export function withoutValues(error, sql, tables) {
+  const names = new Set(tables.flatMap((table) => [table.table_name, ...(table.columns || []).map((column) => column.name)]));
+  const inQuery = (word) => new RegExp(`(^|[^\\p{L}\\p{N}_])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}_])`, "u").test(sql);
+  const text = String(error);
+  return text.replace(/'((?:[^'\n]|'')*)'|"((?:[^"\n]|"")*)"/g, (whole, single, double, offset) => {
+    if (single !== undefined) return sql.includes(whole) || names.has(single) ? whole : "'…'";
+    const suggestion = text.slice(Math.max(0, offset - 13), offset) === "Did you mean ";
+    return names.has(double) || suggestion || (double && inQuery(double)) ? whole : '"…"';
+  });
+}
+
+/* The repair round: the tables' structure, the relationships found between them as the
+ * join conditions to write, the query that failed and its error — never a value. */
+export function repairMessages({ sql, error, tables, relationships = [] }) {
+  const links = relationships.length
+    ? `\n\nRelationships found in the data (join the tables on these):\n${relationships.map((item) => `- ${item.join}`).join("\n")}`
+    : "";
+  return [
+    {
+      role: "system",
+      content:
+        "You fix DuckDB SQL. Use only the tables and columns listed. When a column you need is in another table, join that table on one of the listed relationships. Reply with the corrected query only, in one ```sql block.",
+    },
+    {
+      role: "user",
+      content: `Tables:\n${describeTables(tables)}${links}\n\nThis DuckDB query failed:\n\n\`\`\`sql\n${sql}\n\`\`\`\n\nError: ${withoutValues(error, sql, tables)}\n\nReturn the corrected query.`,
+    },
+  ];
+}
+
+async function repair({ apiBase, llm, sql, error, tables, signal, onStage }) {
   onStage?.("Fixing a query that failed");
   try {
-    const text = await streamChat({
-      llm,
-      apiBase,
-      signal,
-      messages: [
-        { role: "system", content: "You fix DuckDB SQL. Reply with the corrected query only, in one ```sql block." },
-        { role: "user", content: `This DuckDB query failed:\n\n\`\`\`sql\n${sql}\n\`\`\`\n\nError: ${error}\n\nReturn the corrected query.` },
-      ],
-    });
+    // Finding them reads the tables but sends nothing; if it fails, the round goes without them.
+    const relationships = await findRelationships(tables).catch(() => []);
+    const text = await streamChat({ llm, apiBase, signal, messages: repairMessages({ sql, error, tables, relationships }) });
     return sqlBlocks(text)[0]?.sql || null;
   } catch (problem) {
     if (problem.name === "AbortError") throw problem;

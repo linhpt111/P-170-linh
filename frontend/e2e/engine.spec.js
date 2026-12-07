@@ -374,3 +374,57 @@ test("a query that does not stop when asked is ended by restarting the engine, w
   expect(result.persistent).toBe(true);
   expect(result.state).toBe("ready");
 });
+
+test("relationships between tables are found in their data, and the repair round shows them without any value", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const engine = await import("/src/engine/duckdb.js");
+    const workspace = await import("/src/engine/workspace.js");
+    const relations = await import("/src/engine/relations.js");
+    const agent = await import("/src/assistant/agent.js");
+    const tables = {
+      customers: "SELECT range AS id, 'c' || range AS name FROM range(1, 31)",
+      // quantity's values are customer ids too, but nothing in its name points at customers
+      orders: "SELECT range AS order_id, 1 + (range % 25) AS customer_id, 1 + (range % 3) AS quantity FROM range(1, 101)",
+      country: "SELECT * FROM (VALUES ('VNM', 'Viet Nam'), ('FRA', 'France'), ('JPN', 'Japan')) v(Code, Name)",
+      city: "SELECT * FROM (VALUES ('Hanoi', 'VNM'), ('Hue', 'VNM'), ('Paris', 'FRA')) v(Name, CountryCode)",
+      // text that holds numbers, against a number key
+      stadium: "SELECT range AS Stadium_ID, 'S' || range AS Location FROM range(1, 6)",
+      concert: "SELECT * FROM (VALUES (1, '1'), (2, '3'), (3, '3')) v(concert_ID, Stadium_ID)",
+      // one dirty value among thirty is allowed, one among three is not
+      player: "SELECT range AS player_id FROM range(1, 41)",
+      ranking: "SELECT CASE WHEN range = 0 THEN 999 ELSE range END AS player_id, range AS week FROM range(0, 30)",
+      shop: "SELECT range AS shop_id FROM range(1, 11)",
+      hiring: "SELECT * FROM (VALUES (1), (2), (99)) v(shop_id)",
+      // a table's own key named after it refers to no other table
+      student: "SELECT range AS student_id FROM range(1, 11)",
+      student_enrolment: "SELECT range AS student_enrolment_id, 1 + range % 10 AS student_id FROM range(1, 9)",
+    };
+    for (const [name, sql] of Object.entries(tables)) await engine.exec(`CREATE OR REPLACE TABLE "${name}" AS ${sql}`);
+    const datasets = (await workspace.syncDatasets()).filter((item) => item.table_name in tables);
+    const found = await relations.findRelationships(datasets);
+    const links = found.map((item) => `${item.from.table}.${item.from.column}->${item.to.table}.${item.to.column}`).sort();
+    const concertJoin = found.find((item) => item.from.table === "concert")?.join;
+
+    const sql = "SELECT avg(CAST(Location AS INTEGER)) FROM stadium";
+    const error = await workspace.runQuery({ sql, limit: 10, record_history: false }).then(() => "", (problem) => problem.message);
+    const content = agent.repairMessages({ sql, error, tables: datasets, relationships: found }).map((message) => message.content).join("\n");
+    const suggestion = agent.withoutValues('Scalar Function with name datedif does not exist!\nDid you mean "datediff"?', "SELECT datedif(1)", datasets);
+    return { links, concertJoin, error, content, suggestion };
+  });
+  expect(result.links).toEqual([
+    "city.CountryCode->country.Code",
+    "concert.Stadium_ID->stadium.Stadium_ID",
+    "orders.customer_id->customers.id",
+    "ranking.player_id->player.player_id",
+    "student_enrolment.student_id->student.student_id",
+  ]);
+  expect(result.concertJoin).toBe('TRY_CAST("concert"."Stadium_ID" AS BIGINT) = "stadium"."Stadium_ID"');
+  // DuckDB's error names a value from the table; the repair round must not.
+  expect(result.error).toContain("'S1'");
+  expect(result.content).not.toContain("S1");
+  expect(result.content).toContain("'…'");
+  expect(result.content).toContain('"stadium" (5 rows): "Stadium_ID" BIGINT, "Location" VARCHAR');
+  expect(result.content).toContain('- "orders"."customer_id" = "customers"."id"');
+  for (const value of ["Viet Nam", "Hanoi", "VNM", "999"]) expect(result.content).not.toContain(value);
+  expect(result.suggestion).toContain('"datediff"');
+});
