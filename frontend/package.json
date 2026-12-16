@@ -9,7 +9,6 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "test:e2e": "playwright test",
     "test:e2e:live": "cross-env PLAYWRIGHT_LIVE=1 playwright test e2e/live.spec.js --project=desktop-chromium",
-    "test:e2e:azure": "cross-env PLAYWRIGHT_LIVE=1 PLAYWRIGHT_BASE_URL=https://vdagent-web.example.com PLAYWRIGHT_API_BASE=https://vdagent-api.example.com playwright test e2e/live.spec.js --project=desktop-chromium",
     "test:e2e:report": "playwright show-report",
     "dev:e2e": "cross-env VITE_API_BASE_URL=http://127.0.0.1:8010/api/v1 vite --host 127.0.0.1 --port 5173"
   },
