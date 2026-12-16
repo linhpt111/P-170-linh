@@ -155,7 +155,8 @@ export function Workbench() {
 
   const reloadConnections = useCallback(async () => {
     try {
-      setConnections((await listConnections(apiBase, userId)) || []);
+      const list = await listConnections(apiBase, userId);
+      setConnections(Array.isArray(list) ? list : []);
     } catch {
       setConnections([]);
     }

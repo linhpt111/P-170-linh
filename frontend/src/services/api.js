@@ -13,12 +13,19 @@ export async function requestJson(url, options = {}) {
   }
   const text = await response.text();
   let data = null;
+  let isJson = true;
   if (text) {
     try {
       data = JSON.parse(text);
     } catch {
+      isJson = false;
       data = { message: text };
     }
+  }
+  // An address without "https://", or one typed halfway, lands on the app's own page, which
+  // answers 200 with HTML. Passing that on would hand callers an object where they expect a list.
+  if (response.ok && !isJson) {
+    throw new Error(`The server did not answer with JSON (${url}). Check the API address in Settings → Runtime.`);
   }
   if (!response.ok) {
     const message = data?.detail || data?.message || `Request failed with ${response.status}`;

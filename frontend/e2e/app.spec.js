@@ -491,6 +491,26 @@ test("a hosted model without a key asks for one, keeps it encrypted and sends it
   expect(await stored()).not.toContain(secret);
 });
 
+// Địa chỉ API gõ thiếu "https://" (hoặc đang gõ dở) trỏ vào chính trang giao diện, nơi trả về HTML: app vẫn mở được.
+test("an API address without a scheme does not take the app down", async ({ page }) => {
+  await installMockApi(page, { preferences: { version: 4, language: "en", apiBase: "vdagent-api.onrender.com" } });
+  const runtimeErrors = trackRuntimeErrors(page);
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Get started with VDAgent" })).toBeVisible();
+  // Ba nơi liệt kê kết nối đã lưu: ô "Run on" của tab SQL, mục Remote Sources, trang Settings.
+  // Thanh bên mở sau cùng: trên điện thoại nó che phần chính.
+  await importSample(page);
+  await page.getByRole("tab", { name: "SQL", exact: true }).click();
+  await ensureSidebar(page);
+  await page.locator(".wb-tree-row.folder", { hasText: "Remote Sources" }).click();
+  await page.locator(".wb-foot-link", { hasText: "Settings" }).click();
+  await page.getByRole("button", { name: /Connections/ }).click();
+  await expect(page.getByText("0 saved")).toBeVisible();
+  await expect(page.getByText("Frontend render error")).toHaveCount(0);
+  expect(runtimeErrors).toEqual([]);
+});
+
 // Khoá API mà bản cũ lưu dạng chữ thường được chuyển sang kho mã hoá, và vẫn dùng được để hỏi.
 test("a key saved as plain text by an older version moves to the encrypted store", async ({ page }) => {
   const api = await installMockApi(page, { preferences: HOSTED_MODEL });
