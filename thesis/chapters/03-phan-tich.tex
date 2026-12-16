@@ -26,7 +26,7 @@ các hệ thống bên ngoài:
 
 \begin{itemize}
 \item \textbf{Mô hình ngôn ngữ}: có thể là WebLLM chạy trong trình duyệt, Ollama chạy trên máy người dùng hoặc mô hình dịch
-vụ được gọi qua máy chủ cầu nối.
+vụ được gọi qua máy chủ.
 \item \textbf{Nguồn dữ liệu web}: gồm các trang web công khai, S3, Google Cloud Storage, HuggingFace và Google Sheets.
 \item \textbf{Cơ sở dữ liệu nguồn}: gồm PostgreSQL, MySQL và MariaDB, được truy cập bằng tài khoản chỉ đọc.
 \item \textbf{MotherDuck}: dịch vụ DuckDB trên đám mây, được trình duyệt gọi trực tiếp.
@@ -131,9 +131,9 @@ truy vấn SQL (UC06), của Inspector (UC05) và của sổ tay (UC08) được
 \textbf{Tiền điều kiện} & Có ít nhất một bảng. Mô hình trong trình duyệt cần trình duyệt hỗ trợ WebGPU, Ollama cần đang chạy và mô hình dịch vụ cần khoá API. \\ \hline
 \textbf{Luồng chính} &
 1. Người dùng gõ câu hỏi hoặc chọn một câu hỏi gợi ý. Bảng đang chọn là ngữ cảnh mặc định, người dùng có thể thêm bảng khác. \newline
-2. Hệ thống dựng lời nhắc gồm lược đồ của các bảng (tên, kiểu cột, số dòng) và các lượt hội thoại gần nhất, không kèm dữ liệu. \newline
-3. Mô hình trả lời dần, mỗi câu lệnh SQL nằm trong một khối riêng (tối đa 3 khối). \newline
-4. Hệ thống chạy từng câu lệnh ở chế độ chỉ đọc trên DuckDB-WASM. Câu lệnh lỗi được gửi lại cho mô hình sửa một lần, kèm lược đồ, quan hệ giữa các bảng và thông báo lỗi đã lọc giá trị. \newline
+2. Hệ thống dựng lời nhắc gồm lược đồ của các bảng (tên, kiểu cột, số dòng), các lượt hội thoại gần nhất và tối đa ba ví dụ có lời giải chọn ngay trong trình duyệt, không kèm dữ liệu. \newline
+3. Mô hình trả lời dần, mỗi câu lệnh SQL nằm trong một khối riêng (tối đa 3 khối). Với mô hình chạy trên máy, hệ thống viết thêm bốn câu trả lời và giữ câu trả lời có kết quả trùng với nhiều câu khác nhất. \newline
+4. Hệ thống chạy từng câu lệnh ở chế độ chỉ đọc trên DuckDB-WASM. Câu lệnh lỗi được sửa theo luật nếu có thể, nếu không thì được gửi lại cho mô hình sửa một lần, kèm lược đồ, quan hệ giữa các bảng và thông báo lỗi đã lọc giá trị. \newline
 5. Giao diện hiển thị câu trả lời, kết quả từng câu lệnh và nút mở trong trình soạn SQL. \\ \hline
 \textbf{Luồng thay thế} &
 1a. Nếu câu hỏi không liên quan tới dữ liệu hay VDAgent, trợ lý từ chối bằng một câu và gợi ý một câu hỏi về bảng. \newline
@@ -205,7 +205,7 @@ NFR11 & Mọi chức năng nằm trên một màn hình, chuyển khung nhìn kh
 NFR12 & Có phím tắt Ctrl+K để mở trợ lý, Ctrl+F để tìm trong bảng và Ctrl+Enter để chạy SQL \\ \hline
 NFR13 & Giao diện song ngữ Anh -- Việt, mặc định tiếng Anh. Các thành phần có nhãn truy cập cho công cụ hỗ trợ người khuyết tật \\ \hline
 NFR14 & Mã nguồn chia theo mô-đun, có kiểm thử tự động, mã Python đạt kiểm tra tĩnh bằng Ruff \\ \hline
-NFR15 & Giao diện là tệp tĩnh, chạy được khi không có máy chủ cầu nối. Máy chủ chạy được với SQLite cục bộ hoặc PostgreSQL và đóng gói được bằng Docker \\ \hline
+NFR15 & Giao diện là tệp tĩnh, chạy được khi không có máy chủ. Máy chủ chạy được với SQLite cục bộ hoặc PostgreSQL và đóng gói được bằng Docker \\ \hline
 NFR16 & Trợ lý hoạt động với WebLLM, Ollama và mọi mô hình tương thích OpenAI \\ \hline
 \end{tabular}
 \label{tab:nfr}
@@ -215,5 +215,5 @@ NFR16 & Trợ lý hoạt động với WebLLM, Ollama và mọi mô hình tươn
 
 Chương này đã xác định ba nhóm người dùng, mười hai ca sử dụng, mười chín yêu cầu chức năng và mười sáu yêu cầu phi chức
 năng của VDAgent. Trong đó, hai nhóm yêu cầu ảnh hưởng nhiều nhất tới thiết kế là hiệu năng tương tác ngay trong trình
-duyệt (NFR01--NFR05) và tính riêng tư, khi dữ liệu không rời khỏi máy và máy chủ chỉ đóng vai trò cầu nối (NFR06--NFR10).
+duyệt (NFR01--NFR05) và tính riêng tư, khi dữ liệu không rời khỏi máy và máy chủ chỉ làm ba việc nhỏ (NFR06--NFR10).
 Chương tiếp theo trình bày thiết kế của hệ thống để đáp ứng các yêu cầu này.

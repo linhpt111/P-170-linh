@@ -18,8 +18,8 @@ trị thiếu, trùng lặp hay ngoại lai. Sau đó, người phân tích đ�
 bảng. Vì kết quả của mỗi câu hỏi thường gợi ra câu hỏi tiếp theo, quá trình này lặp lại nhiều lần, nên thời gian chờ kết quả
 ảnh hưởng trực tiếp đến hiệu quả của cả quá trình.
 
-Gắn liền với EDA là lập hồ sơ dữ liệu (data profiling), tức là tính ra các thông tin mô tả một tập dữ liệu. Abedjan và cộng
-sự~\cite{abedjan2015} chia các tác vụ này thành ba nhóm: tác vụ trên từng cột (số giá trị, số giá trị rỗng, số giá trị phân
+Gắn liền với EDA là lập hồ sơ dữ liệu (data profiling), tức là tính ra các thông tin mô tả một tập dữ liệu. Các tác vụ này
+thường được chia thành ba nhóm: tác vụ trên từng cột (số giá trị, số giá trị rỗng, số giá trị phân
 biệt, kiểu và phân bố), tác vụ trên nhiều cột (tương quan, ngoại lai nhiều chiều) và phát hiện phụ thuộc (khoá ứng viên, phụ
 thuộc hàm, khoá ngoại). Tác vụ trên từng cột chỉ cần quét dữ liệu một lần, nên có thể chạy ngay sau khi nạp. Vì vậy, VDAgent
 tập trung vào nhóm này và bổ sung việc phát hiện dòng trùng lặp. Từ nhóm thứ ba, VDAgent dùng \textit{phụ thuộc bao hàm}:
@@ -40,13 +40,13 @@ chiều có thể đo trực tiếp từ dữ liệu và cách VDAgent đo từn
 \textbf{Chiều} & \textbf{Định nghĩa} & \textbf{Cách đo trong VDAgent} \\ \hline
 Đầy đủ & Tỉ lệ giá trị không bị thiếu & $1 - \frac{\text{số ô rỗng}}{\text{tổng số ô}}$ trên toàn bảng \\ \hline
 Duy nhất & Mức độ không trùng lặp giữa các bản ghi & $1 - \frac{\text{số dòng trùng}}{\text{tổng số dòng}}$ \\ \hline
-Nhất quán & Các giá trị theo cùng định dạng, kiểu và quy ước & Trừ điểm cột văn bản chứa số hoặc ngày, có khoảng trắng thừa hoặc có chuỗi rỗng \\ \hline
+Nhất quán & Các giá trị theo cùng định dạng, kiểu và quy ước & Tỉ lệ giá trị chữ không thừa khoảng trắng, không rỗng và không phải số hay ngày lưu dạng văn bản \\ \hline
 Chính xác & Giá trị phản ánh đúng thực tế & Không đo trực tiếp, chỉ gợi ý qua các giá trị ngoại lai theo quy tắc IQR \\ \hline
 \end{tabular}
 \label{tab:dq-dimensions}
 \end{table}
 
-Dữ liệu nhập từ tệp thường không có lược đồ hay ràng buộc. Theo Rahm và Do~\cite{rahm2000}, với loại dữ liệu này, các lỗi
+Dữ liệu nhập từ tệp thường không có lược đồ hay ràng buộc. Với loại dữ liệu này, các lỗi
 phổ biến nhất nằm ở mức giá trị: giá trị thiếu (kể cả chuỗi rỗng, vốn không phải \code{NULL} nên dễ bị bỏ sót), bản ghi trùng
 lặp, sai kiểu (cột số lưu dạng văn bản), khoảng trắng thừa (``North'' và `` North'' bị coi là hai giá trị khác nhau) và giá
 trị ngoại lai. Để phát hiện ngoại lai, đồ án dùng quy tắc khoảng tứ phân vị của Tukey, vốn không yêu cầu dữ liệu có phân phối
@@ -62,8 +62,8 @@ x < Q_1 - 1{,}5 \cdot \mathrm{IQR} \quad \text{hoặc} \quad x > Q_3 + 1{,}5 \cd
 Các hệ quản trị cơ sở dữ liệu như PostgreSQL hay SQLite được thiết kế cho xử lí giao dịch (OLTP), trong đó mỗi truy vấn chỉ
 đọc hoặc ghi vài bản ghi. Tải phân tích (OLAP) thì ngược lại: mỗi truy vấn quét hàng triệu bản ghi nhưng chỉ dùng vài cột để
 tổng hợp. Với tải phân tích, \textit{lưu trữ theo cột} giúp hệ thống chỉ đọc những cột cần thiết, nén tốt hơn và tận dụng lệnh
-SIMD của bộ xử lí~\cite{abadi2013} (Hình~\ref{fig:row-column}). \textit{Thực thi vector hoá} cho mỗi toán tử xử lí một khối
-khoảng một nghìn giá trị trong mỗi lần gọi thay vì từng bản ghi, nhờ đó chi phí gọi hàm trở nên không đáng kể~\cite{boncz2005}.
+SIMD của bộ xử lí (Hình~\ref{fig:row-column}). \textit{Thực thi vector hoá} cho mỗi toán tử xử lí một khối
+khoảng một nghìn giá trị trong mỗi lần gọi thay vì từng bản ghi, nhờ đó chi phí gọi hàm trở nên không đáng kể.
 
 \begin{figure}[htbp]{Bố cục lưu trữ theo hàng (trái) và theo cột (phải) của cùng một bảng ba cột}
 \centering
@@ -103,29 +103,23 @@ không cần khai báo lược đồ, và với CSV, DuckDB tự nhận diện d
 DuckDB-WASM là DuckDB được biên dịch sang WebAssembly~\cite{kohn2022}. Nó chạy trong một Web Worker, tức là một luồng nền của
 trình duyệt, nên truy vấn nặng không làm đơ giao diện, và trả kết quả ở định dạng cột Apache Arrow. DuckDB-WASM đọc được tệp
 người dùng chọn qua đối tượng \code{File} mà không nạp cả tệp vào bộ nhớ, và lưu được cơ sở dữ liệu trong \textit{Origin
-Private File System} (OPFS), hệ thống tệp riêng mà trình duyệt cấp cho mỗi trang web~\cite{opfs}, nên các bảng vẫn còn sau
+Private File System} (OPFS), hệ thống tệp riêng mà trình duyệt cấp cho mỗi trang web, nên các bảng vẫn còn sau
 khi tải lại trang. Hạn chế của DuckDB-WASM là bộ nhớ tối đa 4 GB do WebAssembly dùng địa chỉ 32 bit, và bản được dùng chỉ
 chạy một luồng. Bù lại, mọi phép tính diễn ra trên máy người dùng nên dữ liệu không phải gửi đi đâu. Vì vậy, đồ án dùng
 DuckDB-WASM làm động cơ tính toán duy nhất cho dữ liệu của người dùng.
 
 \section{Mô hình ngôn ngữ lớn và bài toán Text-to-SQL}
+\label{sec:t2sql}
 
-Mô hình ngôn ngữ lớn (LLM) là các mạng nơ-ron kiến trúc Transformer với hàng tỉ tham số. Brown và cộng sự~\cite{brown2020}
-chỉ ra rằng các mô hình này có khả năng học trong ngữ cảnh: chỉ cần mô tả nhiệm vụ và đưa vài ví dụ trong lời nhắc, mô hình
-đã thực hiện được nhiệm vụ mới mà không cần huấn luyện lại. Với bài toán nhiều bước, mô hình có thể được yêu cầu trình bày
-các bước suy luận trung gian~\cite{wei2022}, hoặc xen kẽ suy luận với gọi công cụ như trong ReAct~\cite{yao2023}.
+Mô hình ngôn ngữ lớn (LLM) là các mạng nơ-ron kiến trúc Transformer với hàng tỉ tham số. Các mô hình này
+có khả năng học trong ngữ cảnh: chỉ cần mô tả nhiệm vụ và đưa vài ví dụ trong lời nhắc, mô hình
+đã thực hiện được nhiệm vụ mới mà không cần huấn luyện lại.
 
 Bên cạnh các mô hình thương mại, ngày càng có nhiều mô hình mở được công bố trọng số. Họ Qwen2.5-Coder được huấn luyện chuyên
 cho lập trình và sinh SQL tốt ngay ở kích thước nhỏ~\cite{hui2024}. Khi lượng tử hoá xuống 4 bit, bản 1,5 tỉ tham số chỉ cần
 khoảng 1 GB bộ nhớ. Các mô hình mở có thể chạy trên máy người dùng bằng Ollama, một chương trình cài trên máy, hoặc bằng
-WebLLM~\cite{ruan2024}, thư viện chạy mô hình ngay trong trình duyệt trên GPU qua WebGPU~\cite{webgpu}. Với WebLLM, người
+WebLLM~\cite{ruan2024}, thư viện chạy mô hình ngay trong trình duyệt trên GPU qua WebGPU. Với WebLLM, người
 dùng không cần cài đặt và không cần khoá API.
-
-Bài toán Text-to-SQL nhận một câu hỏi bằng ngôn ngữ tự nhiên cùng lược đồ cơ sở dữ liệu, và cần sinh câu lệnh SQL mà kết quả
-thực thi trả lời đúng câu hỏi. Bộ dữ liệu Spider~\cite{yu2018} đánh giá khả năng của mô hình trên các lược đồ chưa gặp, còn
-BIRD~\cite{li2023bird} bổ sung cơ sở dữ liệu lớn hơn với dữ liệu ``bẩn''. Cách mô tả lược đồ trong lời nhắc ảnh hưởng lớn tới
-độ chính xác~\cite{rajkumar2022}. DAIL-SQL so sánh có hệ thống các cách biểu diễn lời nhắc~\cite{gao2024}, còn DIN-SQL thêm
-bước để mô hình tự sửa câu lệnh~\cite{pourreza2023}.
 
 Hạn chế quan trọng của mô hình ngôn ngữ là hiện tượng \textit{ảo giác}, khi mô hình đưa ra câu trả lời trôi chảy nhưng sai,
 chẳng hạn một con số doanh thu không có trong dữ liệu. Để hạn chế điều này và bảo vệ dữ liệu, đồ án đặt ra ba nguyên tắc
@@ -156,64 +150,106 @@ Chương~4.
 \label{fig:t2sql}
 \end{figure}
 
-\section{Công nghệ chạy trong trình duyệt và máy chủ cầu nối}
+\section{Công nghệ chạy trong trình duyệt và máy chủ}
+\label{sec:browser-tech}
 
-Nền tảng cho phép xử lí dữ liệu trong trình duyệt là WebAssembly, một định dạng mã nhị phân mà trình duyệt thực thi với tốc
-độ gần bằng mã máy, trong một môi trường cô lập~\cite{haas2017}. Nhờ đó, các chương trình viết bằng C hoặc C++ như DuckDB hay
-trình thông dịch Python có thể chạy trong trình duyệt. Pyodide là trình thông dịch CPython được biên dịch theo cách
-này~\cite{pyodide}, kèm sẵn numpy, pandas~\cite{mckinney2010} và matplotlib. Nhờ Pyodide, VDAgent cung cấp được một sổ tay
-tương tự Jupyter~\cite{kluyver2016}, nhưng mã Python chạy ngay trên máy người dùng thay vì trên máy chủ. Một số thư viện, như
-thư viện kết nối MotherDuck, cần vùng nhớ chia sẻ giữa các luồng. Trình duyệt chỉ cho phép điều này khi trang được
-\textit{cách ly nguồn gốc chéo}, tức là máy chủ gửi kèm hai tiêu đề HTTP \code{Cross-Origin-Opener-Policy} và
-\code{Cross-Origin-Embedder-Policy}. Giao diện của VDAgent là một ứng dụng web một trang (SPA) xây dựng bằng
-React~\cite{react}, trong đó giao diện được mô tả như một hàm của trạng thái.
+Để dữ liệu không rời máy người dùng, mọi phép tính trên dữ liệu phải chạy ngay trong trình duyệt. Mục này trình bày các công
+nghệ giúp làm được điều đó, rồi chỉ ra ba việc mà trình duyệt vẫn không tự làm được, là lí do VDAgent còn cần một máy chủ.
 
-Khi dữ liệu và tính toán đều nằm trong trình duyệt, vẫn còn ba việc trình duyệt không tự làm được: tải tệp từ những trang
-không cho phép truy cập chéo nguồn gốc (CORS), kết nối tới PostgreSQL, MySQL hay MariaDB vốn dùng giao thức riêng trên TCP,
-và giữ khoá API của các dịch vụ mô hình dùng chung. Vì vậy, đồ án giữ lại một \textit{máy chủ cầu nối} nhỏ chỉ cho ba việc
-này. Máy chủ cung cấp giao diện kiểu REST~\cite{fielding2000}, được xây dựng bằng FastAPI~\cite{fastapi} với dữ liệu vào được
-kiểm tra bằng Pydantic, và chuyển tiếp câu trả lời của mô hình về trình duyệt theo từng phần bằng Server-Sent Events.
+\textbf{Chạy chương trình biên dịch trong trình duyệt.} Trình duyệt vốn chỉ chạy JavaScript, nên không chạy được những chương
+trình viết bằng C hay C++ như một hệ quản trị cơ sở dữ liệu. WebAssembly giải quyết vấn đề này: đây là một định dạng mã nhị
+phân mà trình duyệt thực thi với tốc độ gần bằng mã máy, trong một môi trường cô lập với phần còn lại của máy.
+VDAgent dùng hai chương trình được biên dịch sang WebAssembly. Thứ nhất là DuckDB-WASM, đã trình bày ở mục trước. Thứ hai là
+Pyodide, trình thông dịch CPython kèm sẵn numpy, pandas~\cite{mckinney2010} và matplotlib~\cite{pyodide}. Nhờ Pyodide,
+VDAgent có một sổ tay giống Jupyter, nhưng mã Python chạy trên máy người dùng thay vì trên máy chủ. Mô hình
+ngôn ngữ cũng chạy được trong trình duyệt, qua WebGPU như đã nêu ở Mục~\ref{sec:t2sql}.
+
+\textbf{Giao diện.} Giao diện là một ứng dụng web một trang (SPA) viết bằng React, trong đó giao diện được mô tả
+như một hàm của trạng thái. Các việc nặng như truy vấn, chạy Python hay sinh văn bản đều nằm trong Web Worker, nên giao diện
+không bị đơ khi chúng đang chạy.
+
+\textbf{Những việc trình duyệt không tự làm được.} Trình duyệt chạy mã trong một môi trường bị giới hạn để bảo vệ người dùng.
+Ba giới hạn trong số đó chặn ba chức năng mà VDAgent cần (Bảng~\ref{tab:browser-limits}). Vì vậy, đồ án giữ lại một máy chủ
+nhỏ chỉ cho đúng ba việc này. Máy chủ được xây dựng bằng FastAPI, cung cấp giao diện kiểu REST
+với dữ liệu vào được kiểm tra bằng Pydantic, và gửi câu trả lời của mô hình về trình duyệt theo từng phần bằng Server-Sent
+Events.
+
+\begin{table}[htbp]{Ba việc trình duyệt không tự làm được và việc máy chủ làm thay}
+\centering
+\small
+\begin{tabular}{|L{3.6cm}|L{5.6cm}|L{5.2cm}|}
+\hline
+\textbf{Việc cần làm} & \textbf{Vì sao trình duyệt không làm được} & \textbf{Máy chủ làm gì} \\ \hline
+Tải tệp từ một trang web khác & Trình duyệt chặn yêu cầu tới trang không cho phép truy cập chéo nguồn gốc (CORS) & Tải hộ tệp rồi trả nguyên tệp về trình duyệt \\ \hline
+Đọc PostgreSQL, MySQL, MariaDB & Các hệ này dùng giao thức riêng trên TCP, còn trang web chỉ mở được kết nối HTTP và WebSocket & Kết nối bằng tài khoản chỉ đọc, chạy câu lệnh đọc và gửi bảng về \\ \hline
+Gọi mô hình dịch vụ bằng khoá API dùng chung & Khoá đặt trong mã của trang thì ai mở trang cũng đọc được & Giữ khoá và chuyển tiếp hội thoại tới nhà cung cấp \\ \hline
+\end{tabular}
+\label{tab:browser-limits}
+\end{table}
+
+Ngoài ra còn một yêu cầu kĩ thuật cho chính trang web. Một số thư viện, như thư viện kết nối MotherDuck, cần vùng nhớ chia sẻ
+giữa các luồng. Trình duyệt chỉ cho phép điều này khi trang được \textit{cách ly nguồn gốc chéo}, tức là trang được phục vụ kèm
+hai tiêu đề HTTP \code{Cross-Origin-Opener-Policy} và \code{Cross-Origin-Embedder-Policy}.
 
 \section{Các vấn đề an toàn}
 
 Ngôn ngữ SQL của DuckDB không chỉ dùng để truy vấn bảng mà còn có thể đọc, ghi tệp trên đĩa, tải dữ liệu qua HTTP và gắn
 thêm cơ sở dữ liệu khác bằng lệnh \code{ATTACH}. Nếu DuckDB chạy trên một máy chủ dùng chung, các khả năng này có thể bị lợi
-dụng, nên tài liệu của DuckDB khuyến nghị tắt chúng theo nguyên tắc đặc quyền tối thiểu~\cite{duckdbsecurity}. Khi DuckDB và
+dụng, nên tài liệu của DuckDB khuyến nghị tắt chúng theo nguyên tắc đặc quyền tối thiểu. Khi DuckDB và
 Python chạy trong trình duyệt, vấn đề được giải quyết từ kiến trúc, vì mã chỉ truy cập được hệ thống tệp riêng của trang và
-dữ liệu của chính người dùng. Ba chức năng còn lại ở máy chủ cầu nối có ba rủi ro riêng:
+dữ liệu của chính người dùng. Ba chức năng còn lại ở máy chủ có ba rủi ro riêng:
 
 \begin{itemize}
 \item \textbf{Giả mạo yêu cầu phía máy chủ} (SSRF): kẻ tấn công nhập địa chỉ nội bộ như \code{127.0.0.1} hay dịch vụ siêu dữ
-liệu đám mây \code{169.254.169.254} vào chức năng tải từ xa để truy cập tài nguyên không được phép~\cite{owasp2021}. Máy chủ
+liệu đám mây \code{169.254.169.254} vào chức năng tải từ xa để truy cập tài nguyên không được phép. Máy chủ
 cần kiểm tra địa chỉ IP đích ở \textit{mỗi} bước chuyển hướng và giới hạn kích thước, thời gian tải.
 \item \textbf{Ghi vào cơ sở dữ liệu nguồn}: hệ thống chỉ nên đọc nguồn bằng tài khoản chỉ có quyền \code{SELECT}. PostgreSQL
 cho kiểm tra quyền qua các hàm \code{has\_*\_privilege}, MySQL và MariaDB qua \code{SHOW GRANTS}, và cả ba hỗ trợ giao dịch
 chỉ đọc. Hai cơ chế này cho phép vừa từ chối tài khoản có quyền ghi, vừa khoá phiên ở chế độ chỉ đọc.
 \item \textbf{Lộ thông tin bí mật}: mật khẩu nguồn được mã hoá bằng Fernet, chuẩn mã hoá đối xứng có xác thực kết hợp AES-128
-với HMAC-SHA256~\cite{fernet}. Khoá API của dịch vụ mô hình được giữ trên máy chủ và không bao giờ gửi về trình duyệt.
+với HMAC-SHA256. Khoá API của dịch vụ mô hình được giữ trên máy chủ và không bao giờ gửi về trình duyệt.
 \end{itemize}
 
-\section{Các nghiên cứu về trợ lý phân tích dữ liệu}
+\section{Các nghiên cứu liên quan}
 \label{sec:related}
 
-Ngoài Text-to-SQL, một số công trình gần đây dùng mô hình ngôn ngữ lớn để hỗ trợ cả quá trình phân tích dữ liệu. Cheng và
-cộng sự~\cite{cheng2023} cho GPT-4 đóng vai nhà phân tích: mô hình viết mã trích dữ liệu và vẽ biểu đồ, mã được chạy, rồi dữ
-liệu trích ra được gửi lại để mô hình viết nhận xét. Kết quả cho thấy GPT-4 làm tốt hơn nhóm thực tập sinh, tương đương nhóm
-có kinh nghiệm, dù các tác giả lưu ý kết luận này còn sơ bộ. LIDA của Dibia~\cite{dibia2023} tóm tắt dữ liệu thành một đoạn
-mô tả ngắn làm ngữ cảnh, để mô hình (chủ yếu là gpt-3.5-turbo) đề xuất mục tiêu trực quan hoá và sinh mã vẽ biểu đồ, rồi loại
-bỏ các biểu đồ lỗi. InsightPilot của Ma và cộng sự~\cite{ma2023} để mô hình ngôn ngữ chọn chuỗi thao tác phân tích, còn việc
-tính các phát hiện (insight) do một bộ máy riêng gồm QuickInsight, MetaInsight và XInsight đảm nhận, nhờ đó câu trả lời bám
-vào dữ liệu và ít ảo giác hơn.
+Trợ lý của VDAgent phải giải hai bài toán: viết đúng câu lệnh SQL cho câu hỏi, và trả lời câu hỏi phân tích bằng những con số
+thật sự được tính từ dữ liệu. Mục này lần lượt trình bày các nghiên cứu cho từng bài toán, và chỉ ra điểm VDAgent kế thừa
+cũng như điểm khác biệt.
 
-Điểm chung của ba công trình với VDAgent là con số trong câu trả lời phải được tính từ dữ liệu thật. Tuy nhiên, VDAgent đặt
-thêm hai ràng buộc: mô hình chỉ nhận lược đồ chứ không nhận giá trị hay kết quả nào, và hệ thống phải dùng được với mô hình
-mở cỡ nhỏ chạy trên máy người dùng. Do ràng buộc thứ nhất, trợ lý không tự viết nhận xét dựa trên kết quả mà hiển thị kết quả
-để người dùng tự diễn giải. Mục~\ref{sec:assistant-eval} đánh giá độ chính xác của trợ lý trong điều kiện này.
+\textbf{Nâng độ chính xác của Text-to-SQL bằng mô hình ngôn ngữ.} Bài toán Text-to-SQL thường được đánh giá trên bộ dữ liệu
+công khai Spider~\cite{yu2018}, gồm các câu hỏi trên những lược đồ mô hình chưa gặp. Thước đo chính là \textit{độ chính xác thực thi}: câu lệnh được coi là đúng khi kết quả chạy
+của nó trùng với kết quả của câu lệnh mẫu. Các nghiên cứu dùng mô hình ngôn ngữ lớn cho thấy độ chính xác này phụ thuộc vào
+bốn yếu tố, và mỗi yếu tố ứng với một kĩ thuật trong VDAgent (Bảng~\ref{tab:t2sql-methods}).
+
+\begin{table}[htbp]{Các kĩ thuật Text-to-SQL và cách VDAgent áp dụng}
+\centering
+\small
+\begin{tabular}{|L{3.3cm}|L{5.4cm}|L{5.7cm}|}
+\hline
+\textbf{Yếu tố} & \textbf{Kết quả nghiên cứu} & \textbf{Cách VDAgent áp dụng} \\ \hline
+Cách mô tả lược đồ & Cách viết lược đồ trong lời nhắc ảnh hưởng lớn tới độ chính xác~\cite{rajkumar2022,gao2024} & Mô tả lược đồ bằng tên bảng, số dòng, tên và kiểu cột, không có giá trị \\ \hline
+Ví dụ trong lời nhắc & Ví dụ có câu hỏi và câu lệnh giống câu cần trả lời giúp nhiều hơn ví dụ cố định~\cite{gao2024} & Chọn ví dụ ngay trong trình duyệt, từ một kho câu hỏi công khai, theo dạng của câu hỏi \\ \hline
+Sửa lỗi dựa trên thực thi & Đưa lỗi hoặc kết quả chạy lại cho mô hình giúp mô hình tự sửa câu lệnh~\cite{pourreza2023} & Sửa theo luật những lỗi chắc chắn, rồi mới gửi lỗi đã lọc giá trị cho mô hình sửa một lần \\ \hline
+Sinh nhiều lời giải & Lấy đáp án mà nhiều lời giải cùng đi tới tốt hơn chỉ lấy một lời giải~\cite{wang2023} & Viết năm câu trả lời, chạy từng câu lệnh và giữ kết quả mà nhiều câu trả lời trùng nhất \\ \hline
+\end{tabular}
+\label{tab:t2sql-methods}
+\end{table}
+
+Một số cách làm cho độ chính xác cao hơn lại đưa vài dòng dữ liệu mẫu vào lời nhắc~\cite{rajkumar2022}, hoặc chia bài toán
+thành nhiều lượt gọi một mô hình lớn~\cite{pourreza2023}. VDAgent không dùng các cách này, vì mô hình không được nhận giá trị nào và phải chạy được với mô hình mở cỡ nhỏ trên
+máy người dùng. Mục~\ref{sec:assistant-eval} đo tác dụng của từng kĩ thuật trong điều kiện đó.
+
+\textbf{Trợ lý phân tích dữ liệu.} Một số công trình dùng mô hình ngôn ngữ lớn cho cả quá trình phân tích. Cheng và cộng
+sự~\cite{cheng2023} cho GPT-4 đóng vai nhà phân tích: mô hình viết mã trích dữ liệu và vẽ biểu đồ, mã được chạy, rồi dữ liệu
+trích ra được gửi lại để mô hình viết nhận xét. Điểm chung của cách làm này với VDAgent là con số trong câu trả lời
+phải được tính từ dữ liệu thật. Điểm khác là mô hình nhận được dữ liệu trích ra, còn VDAgent chỉ gửi lược đồ. Vì vậy, trợ lý không tự viết nhận xét dựa trên kết quả, mà hiển thị kết quả thật
+ngay dưới câu lệnh để người dùng tự đọc.
 
 \section{Khảo sát các công cụ tương tự}
 
 Bảng~\ref{tab:tools} so sánh VDAgent với một đại diện của mỗi nhóm công cụ ở Chương~1: Excel cho bảng tính, Jupyter cho sổ
-tay tính toán, Metabase~\cite{metabase} cho công cụ BI, và nhóm công cụ phân tích chạy trong trình duyệt trên nền
+tay tính toán, Metabase cho công cụ BI, và nhóm công cụ phân tích chạy trong trình duyệt trên nền
 DuckDB-WASM.
 
 \begin{table}[htbp]{So sánh VDAgent với các công cụ tương tự}

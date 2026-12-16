@@ -6,46 +6,43 @@
 và hỏi đáp trên cùng một bản dữ liệu trong một màn hình mà dữ liệu không rời khỏi máy hay không. Hệ thống VDAgent cho thấy câu
 trả lời là có.
 
-Về chức năng, toàn bộ việc xử lí dữ liệu diễn ra trong trình duyệt: DuckDB-WASM giữ các bảng trong OPFS, Pyodide chạy Python
-và WebLLM chạy mô hình ngôn ngữ. Máy chủ chỉ còn là cầu nối nhỏ để tải tệp từ xa, đọc PostgreSQL, MySQL, MariaDB ở chế độ chỉ
-đọc và chuyển tiếp tới mô hình dịch vụ. Người dùng nhập được dữ liệu từ tệp, web, kho đám mây và ba hệ cơ sở dữ liệu, xem và
-làm sạch bảng, chấm điểm chất lượng bằng Inspector, chạy SQL có biểu đồ và gợi ý tối ưu, lập trình bằng sổ tay Python, và hỏi
-trợ lý trả lời bằng SQL đã chạy, trong đó mô hình chỉ thấy lược đồ. So với phiên bản xử lí ở máy chủ, dữ liệu không còn phải
-tải lên, mô hình chỉ nhận lược đồ, và mã máy chủ giảm từ khoảng 4.900 xuống khoảng 2.100 dòng.
+Về chức năng, toàn bộ việc xử lí dữ liệu diễn ra trong trình duyệt: DuckDB-WASM giữ các bảng trong OPFS, Pyodide chạy Python và
+WebLLM chạy mô hình ngôn ngữ. Máy chủ chỉ còn tải tệp từ xa, đọc PostgreSQL, MySQL, MariaDB ở chế độ chỉ đọc và chuyển tiếp tới
+mô hình dịch vụ. So với phiên bản xử lí ở máy chủ, dữ liệu không còn phải tải lên, mô hình chỉ nhận lược đồ, và mã máy chủ giảm
+từ khoảng 4.900 xuống khoảng 2.100 dòng.
 
-Về chất lượng, hệ thống đạt toàn bộ 26 ca kiểm thử máy chủ, 36 ca tích hợp với cơ sở dữ liệu thật, 14 ca kiểm thử động cơ và 23
-kịch bản đầu-cuối, và mọi hành vi tấn công được thử đều bị chặn. Với bảng một triệu dòng, theo trung vị của ba phiên đo, tệp
-55 MB được nhập trong khoảng 1,7 giây, mỗi trang trả về trong khoảng 17 ms, tìm kiếm mất khoảng 0,1 giây và Inspector khoảng 2,4
-giây. Riêng thống kê đầu cột mất khoảng 1,1 giây, hơi vượt mục tiêu 1 giây khi máy nóng. Trợ lý trả lời đúng 97\% câu hỏi của
-bộ đánh giá với Qwen2.5-Coder 7B và 78\% với bản 1.5B, kể cả khi bản 1.5B chạy ngay trong trình duyệt. Trên 100 câu hỏi của
-bộ dữ liệu công khai Spider, bản 7B đúng 71\%, ngang các kết quả đã công bố của GPT-4. Vòng sửa lỗi gửi kèm lược đồ và các
-quan hệ giữa bảng mà hệ thống tự tìm từ dữ liệu. Trên 146 cơ sở dữ liệu Spider không dùng khi xây dựng luật, 85\% quan hệ tìm được
-trùng với khoá ngoại khai báo.
+Về chất lượng, hệ thống đạt toàn bộ 83 ca kiểm thử tự động và 28 kịch bản đầu-cuối, và mọi hành vi tấn công được thử đều bị chặn.
+Với bảng một triệu dòng, tệp 55 MB được nhập trong khoảng 1,7 giây, mỗi trang trả về trong khoảng 17 ms và Inspector mất khoảng
+2,4 giây. Trợ lý trả lời đúng 97\% câu hỏi của bộ đánh giá với Qwen2.5-Coder 7B và 78\% với bản 1.5B.
 
-Về so sánh, VDAgent sắp xếp và gom nhóm nhanh hơn pandas chạy trong trình duyệt khoảng 3 đến 8 lần và nhanh hơn pandas bản
-gốc khoảng 2 đến 4 lần, nhưng chậm hơn DuckDB bản gốc khoảng 4 lần. VDAgent tốt hơn các công cụ khác ở bốn tình huống
-chiếm phần lớn thời gian khám phá dữ liệu, và kém hơn về tốc độ tối đa, sửa từng ô, làm việc nhóm và học máy.
+Về độ chính xác của trợ lý, bốn kĩ thuật K1 đến K4 được thử từng kĩ thuật trên tập chỉnh 300 câu Spider, rồi cấu hình chốt được
+đo một lần trên 500 câu Spider chưa từng được xem. Với DeepSeek, độ chính xác tăng từ 48,6\% lên 80,2\% ($p < 0{,}001$), không câu một bảng nào bị mất, và mức nới cũng tăng có ý nghĩa thống
+kê. Với mô hình 1.5B, bầu chọn theo kết quả có tác dụng rõ nhất, và cả bốn kĩ thuật nâng độ chính xác trên tập kiểm tra từ 59,0\%
+lên 66,4\% ($p < 0{,}001$), nhưng chưa giúp rõ rệt với các câu cần phép nối. Với bản 7B, K1, K2 và K4 chỉ nâng độ chính xác từ 68,4\% lên
+71,6\%, chưa có ý nghĩa thống kê. Về tốc độ, VDAgent nhanh hơn pandas cả trong trình duyệt lẫn bản gốc ở sắp xếp và gom nhóm, nhưng chậm hơn DuckDB
+bản gốc khoảng 4 lần.
 
-Bài học quan trọng nhất là cần chọn đúng nơi thực hiện tính toán. Chuyển tính toán vào trình duyệt giúp dữ liệu riêng tư hơn,
-bỏ được bước tải tệp lên và làm máy chủ nhỏ đến mức gần như không cần vận hành. Đổi lại, hệ thống mất khả năng xử lí song song,
-nên chậm hơn phiên bản máy chủ ở các thao tác đọc nhiều dữ liệu, và phụ thuộc vào bộ nhớ của trình duyệt. Bài học thứ hai là phép
-đo hiệu năng trên máy có nhân không đồng nhất phải được kiểm soát: chỉ riêng việc luồng tính toán rơi vào nhân P hay nhân E đã làm
-cùng một thao tác chênh nhau hơn hai lần.
+Bài học quan trọng nhất là cần chọn đúng nơi thực hiện tính toán. Chuyển tính toán vào trình duyệt giúp dữ liệu riêng tư hơn và
+làm máy chủ nhỏ đến mức gần như không cần vận hành, đổi lại hệ thống mất khả năng xử lí song song và phụ thuộc vào bộ nhớ của trình
+duyệt. Bài học thứ hai là một cải tiến chỉ đáng tin khi được đo trên câu hỏi chưa từng xem: cùng một kĩ thuật có thể giúp mô hình
+lớn rất nhiều nhưng không giúp mô hình nhỏ, và ngược lại.
 
 \section{Hạn chế}
 
 \begin{itemize}
-\item \textbf{Đánh giá trợ lý còn hẹp}: bộ câu hỏi riêng có 46 câu trên ba bộ dữ liệu mẫu, Spider mới được đo trên 100 câu,
-WebLLM mới được đo trên một GPU tích hợp, mô hình dịch vụ chưa được đo, và tiêu chí chỉ xét câu lệnh đầu tiên.
-\item \textbf{Trợ lý yếu với cơ sở dữ liệu nhiều bảng}: trên Spider, mô hình hay lấy cột từ nhầm bảng và phải đoán giá trị vì
-chỉ thấy lược đồ. Vòng sửa lỗi có lược đồ và quan hệ giữa các bảng chỉ giúp bản 7B đúng thêm 3 câu và bản 1.5B thêm 2 câu, vì
-mô hình nhỏ vẫn gán cột cho nhầm bảng. Quan hệ chỉ được tìm khi tên cột gợi ý, nên khoảng một phần tư khoá ngoại bị bỏ sót.
-\item \textbf{Thống kê đầu cột còn chậm}: với bảng một triệu dòng, thao tác này mất khoảng 1,1 giây khi máy nóng, hơi vượt mục
-tiêu 1 giây.
-\item \textbf{Mô hình nhỏ còn nhiều lỗi}: bản 1.5B vẫn chọn nhầm cột, đoán sai giá trị cột phân loại, trả lời kém hơn với câu
-hỏi tiếng Việt, và chỉ từ chối đúng 1 trong 6 câu ngoài phạm vi.
-\item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ, dữ liệu chưa đồng bộ
-giữa các máy, và mỗi lúc chỉ một thẻ được lưu dữ liệu bền vững.
+\item \textbf{Phạm vi đánh giá trợ lý}: độ chính xác chỉ được đo trên một bộ dữ liệu công khai là Spider, vốn chỉ có câu hỏi
+tiếng Anh và có thể đã nằm trong dữ liệu huấn luyện của các mô hình mới, bản 7B chỉ được đo khi bỏ K3, WebLLM chưa được đo với
+cấu hình chốt, và tiêu chí chỉ xét câu lệnh đầu tiên. Kho ví dụ của K2 chỉ có câu hỏi tiếng Anh, nên câu hỏi tiếng Việt không nhận
+ví dụ nào.
+\item \textbf{Trợ lý còn yếu với câu hỏi cần biết giá trị}: vì chỉ thấy lược đồ, mô hình phải đoán dữ liệu được ghi như thế
+nào, và không kĩ thuật nào trong bốn kĩ thuật khắc phục được lỗi này. Với mô hình 1.5B, kĩ thuật bầu chọn làm thời gian trả lời trung vị
+trên CPU tăng từ khoảng 2 giây lên 15 đến 25 giây.
+\item \textbf{Tìm quan hệ giữa bảng có giới hạn}: quan hệ chỉ được tìm khi tên cột gợi ý, nên khoảng một phần tư khoá ngoại
+bị bỏ sót. Cột số nhỏ trùng ngẫu nhiên với dãy mã của bảng khác có thể bị nhận nhầm là khoá ngoại.
+\item \textbf{Mô hình nhỏ còn nhiều lỗi}: bản 1.5B vẫn chọn nhầm cột, trả lời kém hơn với câu hỏi tiếng Việt, và chỉ từ chối
+đúng 1 trong 6 câu ngoài phạm vi.
+\item \textbf{Giới hạn của trình duyệt}: DuckDB-WASM chạy một luồng và bị giới hạn bởi bộ nhớ của thẻ, nên thống kê đầu cột trên
+bảng một triệu dòng mất khoảng 1,1 giây, hơi vượt mục tiêu 1 giây; mỗi lúc chỉ một thẻ được lưu dữ liệu bền vững.
 \item \textbf{Phạm vi chức năng và kiểm thử}: chưa hỗ trợ SQL Server hay kho dữ liệu đám mây, chưa sửa trực tiếp từng ô, và một
 số phần như nhập từ MotherDuck, kiểm tra từng bước chuyển hướng hay xoá bảng chưa có kiểm thử tự động.
 \end{itemize}
@@ -53,17 +50,15 @@ số phần như nhập từ MotherDuck, kiểm tra từng bước chuyển hư�
 \section{Hướng phát triển}
 
 \begin{enumerate}
-\item \textbf{Nâng cao độ chính xác của trợ lý}: đưa danh sách giá trị của các cột phân loại ít giá trị vào lời nhắc để mô hình
-viết đúng \code{'Female'} thay vì \code{'F'}, đưa quan hệ giữa các bảng vào ngay lời nhắc đầu tiên thay vì chỉ ở vòng sửa lỗi,
-chỉ đưa vào lời nhắc những bảng và cột liên quan, và mở rộng bộ đánh giá sang mô hình dịch vụ và các GPU khác.
+\item \textbf{Nâng cao độ chính xác của trợ lý}: cho phép người dùng chủ động gửi danh sách giá trị của các cột phân loại
+để mô hình viết đúng \code{'Female'} thay vì \code{'F'}, đổi lại một phần riêng tư; thêm kho ví dụ tiếng Việt cho K2; chỉ đưa
+vào lời nhắc những bảng và cột liên quan tới câu hỏi; đo bản 7B có K3 trên GPU, đo WebLLM trên các GPU khác, và đánh giá
+trên bộ câu hỏi do người dùng thật viết.
 \item \textbf{Dùng DuckDB-WASM đa luồng}: trang đã được cách ly nguồn gốc chéo, là điều kiện để dùng bản đa luồng nhằm tăng tốc
 tìm kiếm và Inspector trên bảng lớn.
 \item \textbf{Mở rộng kiểm thử}: đưa bộ kiểm thử tích hợp vào quy trình tích hợp liên tục và bổ sung kiểm thử cho các phần còn
 thiếu.
 \item \textbf{Mở rộng chức năng}: thêm đăng nhập tuỳ chọn để sao lưu danh mục, hỗ trợ SQL Server và kho dữ liệu đám mây, cho
-phép sửa trong ô, và phát hiện khoá ứng viên, phụ thuộc hàm theo phân loại của Abedjan và cộng sự~\cite{abedjan2015}.
+phép sửa trong ô, và phát hiện khoá ứng viên và phụ thuộc hàm.
 \end{enumerate}
 
-Với một động cơ phân tích nhanh chạy ngay trên máy người dùng, một giao diện thống nhất và một trợ lý không bao giờ nhìn thấy
-dữ liệu, VDAgent có thể là công cụ hữu ích cho sinh viên, nhà nghiên cứu và nhà phân tích nghiệp vụ ở bước đầu tiên của các
-dự án dữ liệu.

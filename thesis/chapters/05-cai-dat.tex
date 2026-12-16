@@ -28,42 +28,31 @@ Kiểm thử & pytest, Playwright, Ruff & 9.2, 1.62, 0.17 & Kiểm thử và ki�
 \label{tab:stack}
 \end{table}
 
-Toàn bộ mã nguồn của đồ án, gồm cả các bộ kiểm thử và bộ đánh giá trợ lý, được công bố tại
-\url{https://github.com/linhpt111/P-170-linh} (nhánh \code{vdagent}). Mã nguồn gồm hai phần. Ứng dụng React trong thư mục \code{frontend/} có khoảng 11.000 dòng JavaScript và JSX, trong đó lớp
-dữ liệu \code{engine/} chiếm khoảng 2.100 dòng, cùng khoảng 5.900 dòng CSS. Máy chủ cầu nối viết bằng Python trong thư mục
-\code{src/} có khoảng 2.100 dòng. Mã kiểm thử gồm khoảng 500 dòng Python và 970 dòng kịch bản Playwright. Hệ thống được đóng
-gói thành hai ảnh Docker: giao diện là các tệp tĩnh phục vụ bằng nginx kèm hai tiêu đề cách ly nguồn gốc chéo, còn máy chủ
-cầu nối chạy dưới một người dùng không có quyền root.
+Toàn bộ mã nguồn, gồm cả các bộ kiểm thử và bộ đánh giá trợ lý, được công bố tại
+\url{https://github.com/linhpt111/P-170-linh} (nhánh \code{vdagent}). Ứng dụng React trong \code{frontend/} có khoảng 11.000 dòng
+JavaScript và JSX, trong đó lớp dữ liệu \code{engine/} chiếm khoảng 2.100 dòng; máy chủ Python trong \code{src/} có khoảng 2.100
+dòng. Hệ thống được đóng gói thành hai ảnh Docker: giao diện là các tệp tĩnh phục vụ bằng nginx kèm hai tiêu đề cách ly nguồn gốc
+chéo, còn máy chủ chạy dưới một người dùng không có quyền root.
 
 \section{Cài đặt lớp dữ liệu trong trình duyệt}
 
-Khi khởi động, lớp dữ liệu chọn bản dựng DuckDB-WASM phù hợp với trình duyệt rồi mở tệp \code{opfs://vdagent.duckdb}. Nếu
-không mở được, chẳng hạn vì một thẻ khác đang giữ tệp, hệ thống mở cơ sở dữ liệu trong bộ nhớ và cảnh báo rằng thay đổi
-trong thẻ này sẽ không được lưu. Ứng dụng dùng hai kết nối, một cho các thao tác của ứng dụng và một cho SQL do người dùng
-gõ. Mô-đun DuckDB nặng khoảng 34 MB nên được tải ngay khi trang mở, song song với giao diện, và giao diện hiển thị phần trăm
-đã tải.
+Khi khởi động, lớp dữ liệu chọn bản dựng DuckDB-WASM phù hợp với trình duyệt rồi mở tệp \code{opfs://vdagent.duckdb}. Nếu không
+mở được, chẳng hạn vì một thẻ khác đang giữ tệp, hệ thống mở cơ sở dữ liệu trong bộ nhớ và cảnh báo rằng thay đổi sẽ không được
+lưu. Ứng dụng dùng hai kết nối, một cho các thao tác của ứng dụng và một cho SQL do người dùng gõ. Mô-đun DuckDB nặng khoảng 34 MB
+nên được tải ngay khi trang mở, song song với giao diện.
 
-Trong quá trình phát triển, đồ án phát hiện một điểm yếu của DuckDB-WASM: khi Web Worker gặp lỗi, thư viện xoá các yêu cầu
-đang chờ mà không báo lỗi cho chúng, khiến mọi lời gọi bị treo vô thời hạn. Để khắc phục, mỗi lời gọi đồng thời theo dõi tín
-hiệu lỗi của worker. Khi worker gặp lỗi, các lời gọi đang chờ nhận thông báo lỗi rõ ràng, worker bị dừng để giải phóng tệp
-trên OPFS, và lời gọi tiếp theo khởi động một worker mới từ chính tệp đó.
+Trong quá trình phát triển, đồ án phát hiện một điểm yếu của DuckDB-WASM: khi Web Worker gặp lỗi, thư viện xoá các yêu cầu đang
+chờ mà không báo lỗi, khiến mọi lời gọi bị treo vô thời hạn. Để khắc phục, mỗi lời gọi đồng thời theo dõi tín hiệu lỗi của worker;
+khi worker gặp lỗi, các lời gọi đang chờ nhận thông báo lỗi, worker bị dừng để giải phóng tệp trên OPFS, và lời gọi tiếp theo khởi
+động một worker mới từ chính tệp đó. Khi chuyển kết quả Arrow sang JSON, số nguyên 64 bit vượt quá $2^{53}-1$ được giữ dạng chuỗi,
+và giá trị \code{DECIMAL} được đặt lại dấu thập phân theo \code{scale}, vì nếu bỏ qua, giá trị 1,5 sẽ hiển thị thành 15.
 
-Kết quả Arrow được chuyển sang JSON theo ba quy tắc. Số nguyên 64 bit thành số nếu không vượt quá $2^{53}-1$, ngược lại thành
-chuỗi để không mất độ chính xác. Giá trị \code{DECIMAL} được đặt lại dấu thập phân theo thuộc tính \code{scale}, vì nếu bỏ
-qua, giá trị 1,5 sẽ hiển thị thành 15. Ngày và giờ được chuyển thành chuỗi theo chuẩn ISO.
-
-Bộ nhận diện của DuckDB đọc đúng phần lớn các tệp, nhưng dữ liệu thực tế có ngoại lệ, chẳng hạn kiểu dữ liệu chỉ thay đổi ở
-cuối tệp, cột lẫn số với chữ, hoặc tệp mã hoá Latin-1. Vì vậy, hàm \code{createTableFrom} trong tệp \code{ingest.js} thử lần lượt các cách đọc từ chặt đến lỏng: nhận diện trên một phần dữ liệu, nhận diện trên
-toàn bộ tệp, đọc mọi cột dưới dạng văn bản, và đọc với bảng mã Latin-1. Nếu tất cả đều thất bại, hàm báo lỗi của
-\textit{lần đọc đầu tiên}, vì đó thường là lỗi mô tả đúng nhất vấn đề của tệp. Tệp được đăng kí bằng
-\code{registerFileHandle}, nên DuckDB đọc dần từng khối thay vì nạp cả tệp vào bộ nhớ. Tệp Excel được đọc và ghi bằng một
-mô-đun nhỏ dùng \code{DecompressionStream} và \code{DOMParser} có sẵn của trình duyệt, nhờ đó tránh phải dùng gói \code{xlsx}
-trên npm vốn có lỗ hổng đã công bố.
-
-Tài liệu siêu dữ liệu được ghi bằng câu lệnh chuẩn bị sẵn (prepared statement), nên nội dung JSON không bị ghép trực tiếp
-vào chuỗi SQL. Hàng đợi tuần tự hoá các thao tác thay đổi tập bảng (Mục~\ref{sec:modules}) chỉ gồm vài dòng (Mã
-nguồn~\ref{lst:exclusive}): mỗi thao tác mới được nối vào sau thao tác trước, và lỗi của một thao tác không làm hỏng hàng
-đợi.
+Hàm \code{createTableFrom} trong tệp \code{ingest.js} thử lần lượt các cách đọc từ chặt đến lỏng: nhận diện kiểu trên một phần
+dữ liệu, trên toàn bộ tệp, đọc mọi cột dạng văn bản, rồi đọc với bảng mã Latin-1. Nếu tất cả đều thất bại, hàm báo lỗi của
+\textit{lần đọc đầu tiên}, vì đó thường là lỗi mô tả đúng nhất vấn đề của tệp. Tệp được đăng kí bằng \code{registerFileHandle},
+nên DuckDB đọc dần từng khối thay vì nạp cả tệp vào bộ nhớ. Hàng đợi tuần tự hoá các thao tác thay đổi tập bảng
+(Mục~\ref{sec:modules}) chỉ gồm vài dòng (Mã nguồn~\ref{lst:exclusive}): mỗi thao tác mới được nối vào sau thao tác trước, và
+lỗi của một thao tác không làm hỏng hàng đợi.
 
 \begin{codelisting}[htbp]{Hàng đợi tuần tự cho các thao tác thay đổi bảng}
 \begin{lstlisting}[language=JavaScript]
@@ -80,19 +69,16 @@ export function importSource(options) {
 \label{lst:exclusive}
 \end{codelisting}
 
-Inspector được cài đặt bằng chính SQL chạy trên DuckDB-WASM. Với mỗi cột, hệ thống chạy một truy vấn tổng hợp duy nhất, dùng
-các mệnh đề \code{FILTER} để tính trong một lần quét số chuỗi rỗng, số giá trị có khoảng trắng thừa, số giá trị chuyển được
-sang số và sang ngày. Với cột số, truy vấn tính thêm trung bình, độ lệch chuẩn, tứ phân vị bằng \code{quantile\_cont} và số
-ngoại lai theo quy tắc IQR.
+Inspector được cài đặt bằng chính SQL chạy trên DuckDB-WASM. Với mỗi cột, hệ thống chạy một truy vấn tổng hợp duy nhất, dùng các
+mệnh đề \code{FILTER} để tính trong một lần quét số chuỗi rỗng, số giá trị có khoảng trắng thừa, số giá trị chuyển được sang số
+và sang ngày, cùng tứ phân vị và số ngoại lai với cột số.
 
-\section{Cài đặt máy chủ cầu nối}
+\section{Cài đặt máy chủ}
 
-Mã nguồn~\ref{lst:ssrf} trích phần cốt lõi của chức năng tải từ xa trong tệp \code{src/sources/remote.py}. Hàm \code{\_open}
-tắt cơ chế tự đi theo chuyển hướng của \code{urllib}. Khi nhận mã 3xx, hàm tự tính địa chỉ mới rồi quay lại đầu vòng lặp, nơi
-hàm \code{\_check\_public} phân giải tên miền thành \textit{tất cả} các địa chỉ IP và từ chối nếu có địa chỉ nào không phải
-địa chỉ công cộng. Nhờ vậy, kẻ tấn công không thể vượt qua bước kiểm tra bằng cách cho một địa chỉ công cộng chuyển hướng tới
-địa chỉ nội bộ. Trước khi tải, địa chỉ \code{s3://} và \code{gs://} được đổi sang HTTPS, Google Sheets sang địa chỉ xuất CSV,
-và HuggingFace sang tệp Parquet.
+Mã nguồn~\ref{lst:ssrf} trích phần cốt lõi của chức năng tải từ xa trong tệp \code{src/sources/remote.py}. Hàm \code{\_open} tắt
+cơ chế tự đi theo chuyển hướng của \code{urllib}. Khi nhận mã 3xx, hàm tự tính địa chỉ mới rồi quay lại đầu vòng lặp, nơi hàm
+\code{\_check\_public} phân giải tên miền thành \textit{tất cả} các địa chỉ IP và từ chối nếu có địa chỉ nào không công cộng. Nhờ
+vậy, kẻ tấn công không thể cho một địa chỉ công cộng chuyển hướng tới địa chỉ nội bộ để vượt qua bước kiểm tra.
 
 \begin{codelisting}[htbp]{Kiểm tra địa chỉ ở mọi bước chuyển hướng}
 \begin{lstlisting}[language=Python]
@@ -125,115 +111,72 @@ def _check_public(url: str) -> None:
 \label{lst:ssrf}
 \end{codelisting}
 
-Các dialect trong tệp \code{src/sources/dialects.py} được gắn vào sự kiện \code{connect} của SQLAlchemy, nên chạy mỗi khi
-một kết nối mới được mở. Dialect PostgreSQL kiểm tra các quyền \code{INSERT}, \code{UPDATE}, \code{DELETE}, \code{TRUNCATE}
-và quyền tạo đối tượng bằng \code{has\_table\_privilege} và các hàm tương tự, rồi đặt
+Các dialect trong tệp \code{src/sources/dialects.py} được gắn vào sự kiện \code{connect} của SQLAlchemy, nên chạy mỗi khi một kết
+nối mới được mở. Dialect PostgreSQL kiểm tra các quyền ghi bằng \code{has\_table\_privilege} và các hàm tương tự, rồi đặt
 \code{default\_transaction\_read\_only = on} và \code{statement\_timeout = 60000}. MySQL và MariaDB không có các hàm này, nên
-dialect đọc kết quả \code{SHOW GRANTS}, kể cả quyền nhận qua role, và coi mọi quyền ngoài danh sách chỉ đọc (\code{SELECT},
-\code{SHOW VIEW}, \code{USAGE}\dots) là quyền ghi. Sau đó, dialect chạy \code{SET SESSION TRANSACTION READ ONLY} và đặt giới
-hạn thời gian cho câu lệnh. Khi trích một bảng, máy chủ đếm số dòng trước để chọn giữa gửi trọn bảng và lấy mẫu ngẫu nhiên,
-rồi chuyển dữ liệu sang CSV theo từng khối dòng nên bảng không phải nằm trọn trong bộ nhớ máy chủ.
-
-Mọi nhà cung cấp mô hình dịch vụ được hỗ trợ đều có giao diện tương thích chat-completions của OpenAI, nên một hàm chuyển
-tiếp duy nhất trong tệp \code{src/api/ai\_routes.py} phục vụ tất cả. Máy chủ mở kết nối với tham số \code{stream: true} và
-kiểm tra mã trạng thái \textit{trước} khi trả lời, để lỗi như khoá sai được báo bằng mã HTTP rõ ràng. Sau đó, máy chủ đọc
-từng dòng \code{data:} của nhà cung cấp, lấy phần \code{delta.content} và gửi lại cho trình duyệt dưới dạng một sự kiện gọn
-hơn.
+dialect đọc kết quả \code{SHOW GRANTS}, kể cả quyền nhận qua role, coi mọi quyền ngoài danh sách chỉ đọc là quyền ghi, rồi chạy
+\code{SET SESSION TRANSACTION READ ONLY}. Mọi nhà cung cấp mô hình dịch vụ được hỗ trợ đều có giao diện tương thích
+chat-completions của OpenAI, nên một hàm chuyển tiếp duy nhất trong \code{src/api/ai\_routes.py} phục vụ tất cả. Máy chủ kiểm tra
+mã trạng thái \textit{trước} khi trả lời, để lỗi như khoá sai được báo bằng mã HTTP rõ ràng, rồi chuyển từng mẩu câu trả lời về
+trình duyệt.
 
 \section{Cài đặt trợ lý và sổ tay}
 \label{sec:assistant-impl}
 
-Hàm \code{streamChat} trong tệp \code{assistant/llm.js} gọi được cả ba loại nhà cung cấp. Mô hình dịch vụ được gọi qua
-\code{/ai/chat} của máy chủ cầu nối, Ollama qua \code{/api/chat} trên máy người dùng, còn WebLLM qua một đối tượng
-\code{WebWorkerMLCEngine} được giữ lại giữa các câu hỏi để mô hình chỉ phải nạp vào GPU một lần. Mã nguồn~\ref{lst:assistant}
-trình bày vòng xử lí của trợ lý theo Hình~\ref{fig:assistant-flow}: các khối SQL được trích từ câu trả lời, kiểm tra chỉ đọc
-rồi chạy trên DuckDB-WASM. Câu lệnh lỗi được gửi đi sửa một lần cùng các bảng trong ngữ cảnh, và bản sửa chỉ được nhận nếu
-chạy thành công.
+Hàm \code{streamChat} trong tệp \code{assistant/llm.js} gọi được cả ba loại nhà cung cấp: mô hình dịch vụ qua \code{/ai/chat} của
+máy chủ, Ollama qua \code{/api/chat} trên máy người dùng, và WebLLM qua một \code{WebWorkerMLCEngine} được giữ lại giữa các câu hỏi
+để mô hình chỉ nạp vào GPU một lần. Mã nguồn~\ref{lst:assistant} trình bày vòng xử lí của trợ lý theo Hình~\ref{fig:assistant-flow},
+gồm bốn kĩ thuật K1 đến K4.
 
-\begin{codelisting}[htbp]{Vòng chạy và tự sửa câu lệnh của trợ lý}
+\begin{codelisting}[htbp]{Vòng xử lí của trợ lý (rút gọn từ hàm \code{askAssistant})}
 \begin{lstlisting}[language=JavaScript]
-const messages = [{ role: "system", content: systemPrompt(tables) },
-                  ...history, { role: "user", content: message }];
-const reply = await streamChat({ llm, apiBase, messages, signal,
-                                 onDelta, onProgress });
-
-const queries = [];
-const blocks = sqlBlocks(reply).slice(0, MAX_QUERIES);
-for (const [position, block] of blocks.entries()) {
-  const query = { sql: block.sql, primary: position === 0,
-                  title: block.heading || titleBefore(reply, block.index),
-                  result: null, error: null, blocked: false };
-  if (!readOnly(block.sql)) {
-    query.blocked = true;
-    query.error = "Only read-only queries run automatically. "
-                + "Open it in the SQL editor to run it yourself.";
-  } else {
-    try {
-      query.result = await runAssistantQuery(block.sql, signal);
-    } catch (problem) {
-      if (problem.name === "AbortError") throw problem;
-      if (problem.name === "QueryStopped") {      // too heavy, not wrong
-        query.error = problem.message;
-        queries.push(query);
-        continue;
-      }
-      const repaired = await repair({ apiBase, llm, sql: block.sql,
-                              error: problem.message, tables, signal });
-      if (repaired && readOnly(repaired)) {
-        try {
-          query.result = await runAssistantQuery(repaired, signal);
-          query.sql = repaired;
-          query.repaired = true;
-        } catch (again) { query.error = again.message; }
-      } else { query.error = problem.message; }
-    }
+const shown = await examplesFor(message, tables, 3);             // K2
+const system = systemPrompt(tables, [], "list", shown,
+                            { exactColumns: true });             // K1
+const messages = [{ role: "system", content: system }, ...history,
+                  { role: "user", content: message }];
+let reply = await streamChat({ llm, apiBase, messages, signal, onDelta });
+let ran = new Map();
+if (samples > 1)                                 // K3, local models only
+  ({ reply, ran } = await chooseByResults({ llm, messages, reply,
+                                            samples, tables }));
+for (const block of sqlBlocks(reply).slice(0, MAX_QUERIES)) {
+  const sql = quoteNames(block.sql, tables);
+  if (!readOnly(sql)) continue;                  // blocked: shown, never run
+  try { block.result = ran.get(sql) || await runAssistantQuery(sql, signal); }
+  catch (problem) {
+    if (problem.name === "QueryStopped") continue; // too heavy, not wrong
+    const local = await repairLocally(sql, problem.message, tables); // K4
+    if (local.result) { block.result = local.result; continue; }
+    const repaired = await repair({ llm, sql: local.sql,
+                                    error: local.error, tables });
+    if (repaired && readOnly(repaired))
+      block.result = await runAssistantQuery(repaired, signal);
   }
-  queries.push(query);
 }
 \end{lstlisting}
 \label{lst:assistant}
 \end{codelisting}
 
-Câu lệnh của trợ lý chạy qua hàm \code{queryStoppable} để có thể dừng giữa chừng. Hàm này gửi câu lệnh dưới dạng truy vấn
-chờ (\code{conn.send(sql, true)}), nên trang hỏi tiến độ sau từng bước tính và lệnh huỷ \code{cancelSent()} có thể chen vào
-giữa các bước, dù DuckDB-WASM chỉ có một luồng. Lệnh huỷ được gọi khi hết 30 giây hoặc khi người dùng bấm dừng. Trong năm lần
-thử với truy vấn đếm trên dãy năm mươi tỉ số, truy vấn dừng sau 12 đến 102 ms kể từ khi bấm dừng, và với giới hạn 2 giây,
-truy vấn dừng ở 2,0 đến 2,1 giây. Kết nối vẫn dùng tiếp được ngay sau đó.
+Câu lệnh của trợ lý chạy qua hàm \code{queryStoppable}, gửi câu lệnh dưới dạng truy vấn chờ (\code{conn.send(sql, true)}) để lệnh
+huỷ \code{cancelSent()} chen được vào giữa các bước tính, dù DuckDB-WASM chỉ có một luồng. Lệnh huỷ được gọi khi hết 30 giây
+hoặc khi người dùng bấm dừng; với truy vấn đếm trên dãy năm mươi tỉ số, truy vấn dừng sau 12 đến 102 ms. Vì truy vấn chờ kéo dài
+qua nhiều lượt gọi tới worker, không có câu lệnh nào khác và không có lệnh \code{CHECKPOINT} nào được chen vào giữa các lượt đó.
+Thiếu điều kiện thứ hai, lệnh \code{CHECKPOINT} đứng chờ truy vấn kết thúc ngay trong worker, trong khi truy vấn chỉ chạy tiếp được
+ở lượt gọi sau, và worker bị kẹt mãi. Lỗi này được phát hiện khi chạy bộ đánh giá Spider (Mục~\ref{sec:spider-eval}), khi mô hình
+1.5B trả lời câu hỏi kế tiếp chỉ 385 ms sau khi một \code{CHECKPOINT} được hẹn chạy sau 400 ms. Ngoài ra, một bước tính có thể kéo
+dài nhiều phút và lệnh huỷ chỉ tới được worker sau bước đó, nên nếu truy vấn chưa dừng sau 3 giây, lớp dữ liệu dừng hẳn worker và
+khởi động một worker mới từ tệp trong OPFS, các bảng đã lưu vẫn còn.
 
-Vì một truy vấn chờ kéo dài qua nhiều lượt gọi tới worker, có hai việc không được chen vào giữa các lượt đó. Việc thứ nhất là
-một câu lệnh khác trên cùng kết nối, vì câu lệnh này huỷ truy vấn đang chạy. Việc thứ hai là lệnh \code{CHECKPOINT}, lệnh
-mà lớp dữ liệu chạy sau các lần ghi để chép nhật kí ghi vào tệp cơ sở dữ liệu. Lệnh này đứng chờ truy vấn đang chạy kết thúc
-ngay bên trong worker, trong khi truy vấn chỉ chạy tiếp được ở lượt gọi sau, nên worker bị kẹt mãi ở mức dùng hết một nhân xử
-lí. Lỗi này được phát hiện khi chạy bộ đánh giá trên Spider (Mục~\ref{sec:spider-eval}). Sau mỗi câu trả lời, lịch sử truy
-vấn được ghi lại và một lệnh \code{CHECKPOINT} được hẹn chạy sau 400 ms. Khi mô hình 1.5B trả lời câu hỏi kế tiếp chỉ trong
-385 ms, hai việc trùng nhau và trang bị treo, kể cả giới hạn 30 giây cũng không còn tác dụng. Cách sửa là cho mọi câu lệnh
-trên kết nối của người phân tích và mọi lệnh \code{CHECKPOINT} lần lượt chờ đến lượt mình.
+Hàm \code{findRelationships} trong \code{engine/relations.js} tìm quan hệ cho vòng sửa lỗi: với mỗi bảng, một truy vấn tổng hợp
+đếm số giá trị khác nhau và không rỗng của mọi cột để biết cột nào là khoá; với mỗi cặp cột có tên gợi ý quan hệ, một truy vấn
+\code{NOT EXISTS} đếm số giá trị của cột con không có trong khoá. Mỗi lần tìm có tối đa 300 phép kiểm tra, và kết quả được ghi
+nhớ theo lược đồ các bảng. Hàm \code{withoutValues} thay mọi chuỗi trong dấu nháy của thông báo lỗi bằng \code{'…'}, trừ hằng chuỗi
+có sẵn trong câu lệnh, tên bảng và tên cột.
 
-Ngoài ra, một bước tính của một số truy vấn có thể kéo dài nhiều phút, chẳng hạn phép nối hai bảng 200 nghìn dòng, và lệnh huỷ
-chỉ tới được worker sau khi bước đó xong. Vì vậy, nếu truy vấn chưa kết thúc sau 3 giây kể từ khi bị dừng, lớp dữ liệu dừng hẳn
-worker và khởi động một worker mới từ tệp trong OPFS. Các bảng đã lưu vẫn còn, và người dùng nhận được thông báo rằng truy
-vấn đã bị dừng bằng cách khởi động lại động cơ.
-
-Hai chi tiết của vòng xử lí được bổ sung sau khi chạy bộ đánh giá ở Mục~\ref{sec:assistant-eval}. Thứ nhất, nếu mô hình đặt
-dòng tiêu đề như ``1. Doanh thu theo vùng'' vào trong khối SQL, hàm tách khối đưa dòng đó ra ngoài để câu lệnh qua được bước
-kiểm tra chỉ đọc. Thứ hai, hàm \code{unverifiedNumbers} tìm trong phần văn bản những con số không có trong câu hỏi, tên bảng
-hay tên cột, và khung trợ lý hiển thị cảnh báo cho câu trả lời chứa các con số đó.
-
-Vòng sửa lỗi (Mục~\ref{sec:assistant-flow}) dùng hai hàm mới. Hàm \code{findRelationships} trong tệp
-\code{engine/relations.js} chạy với mỗi bảng một truy vấn tổng hợp để đếm số giá trị khác nhau và số giá trị không rỗng của
-mọi cột số và cột chữ, từ đó biết cột nào là khoá. Với mỗi cặp cột có tên gợi ý quan hệ, hàm chạy một truy vấn
-\code{NOT EXISTS} đếm số giá trị của cột con không có trong khoá. Bảng trên hai triệu dòng được bỏ qua và mỗi lần tìm có tối
-đa 300 phép kiểm tra, để việc tìm không lâu hơn chính vòng sửa lỗi. Kết quả được ghi nhớ theo tên, số dòng và lược đồ của các
-bảng. Hàm \code{withoutValues} thay mọi chuỗi trong dấu nháy của thông báo lỗi bằng \code{'…'}, trừ hằng chuỗi có sẵn trong
-câu lệnh, tên bảng, tên cột và gợi ý \code{Did you mean} của DuckDB.
-
-Sổ tay Python tải Pyodide từ CDN cùng pandas, numpy và matplotlib, rồi định nghĩa các hàm \code{sql()},
-\code{load\_table()}, \code{save\_table()}, \code{tables()} và \code{display()} trong tệp \code{notebook/pyodide.worker.js}.
-Mỗi hàm gửi một yêu cầu RPC có mã \code{rid} tới trang chính và chờ kết quả. Vì trình xử lí thông điệp của Worker là hàm bất
-đồng bộ, Worker vẫn nhận được kết quả RPC trong khi một ô mã đang chờ \code{await sql(...)}. Kết quả mỗi ô được hiển thị dạng
-HTML nếu đối tượng có \code{\_repr\_html\_}, dạng ảnh PNG nếu là hình matplotlib, và dạng văn bản trong các trường hợp còn
-lại. Để hỗ trợ song ngữ, hơn 400 chuỗi trong khoảng 20 thành phần giao diện được bọc tự động bằng \code{t(\dots)} nhờ một
-chương trình chuyển đổi mã dùng bộ phân tích cú pháp Babel.
+Sổ tay Python tải Pyodide từ CDN cùng pandas, numpy và matplotlib, rồi định nghĩa các hàm \code{sql()}, \code{load\_table()},
+\code{save\_table()} và \code{display()}. Mỗi hàm gửi một yêu cầu RPC có mã \code{rid} tới trang chính và chờ kết quả; vì trình
+xử lí thông điệp của Worker là hàm bất đồng bộ, Worker vẫn nhận được kết quả trong khi một ô mã đang chờ \code{await sql(...)}.
 
 \section{Giao diện hệ thống}
 
@@ -288,7 +231,5 @@ Khung Notebook (Hình~\ref{fig:ui-notebook}) chạy Python trên Pyodide ngay tr
 
 \section{Kết chương}
 
-Chương này đã trình bày việc cài đặt VDAgent bằng DuckDB-WASM, Pyodide và WebLLM trong trình duyệt cùng một máy chủ cầu nối
-nhỏ viết bằng FastAPI. Các quyết định thiết kế quan trọng như đọc tệp có dự phòng, hàng đợi tuần tự, kiểm tra địa chỉ ở mọi
-bước chuyển hướng, dialect chỉ đọc cho từng hệ cơ sở dữ liệu và vòng tự sửa của trợ lý đều được hiện thực bằng những đoạn mã
-ngắn. Chương tiếp theo kiểm chứng hệ thống bằng kiểm thử, đo hiệu năng, đánh giá trợ lý và so sánh với các công cụ tương tự.
+Chương này đã trình bày việc cài đặt VDAgent bằng DuckDB-WASM, Pyodide và WebLLM trong trình duyệt cùng một máy chủ nhỏ viết bằng
+FastAPI. Chương tiếp theo kiểm chứng hệ thống bằng kiểm thử, đo hiệu năng, đánh giá trợ lý và so sánh với các công cụ tương tự.
