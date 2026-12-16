@@ -61,6 +61,12 @@ On a laptop CPU through Ollama (temperature 0), after the fixes the first run le
 | Replies with numbers no query produced | 0/36 | 1/36 | 0/36 |
 | Median answer time | 1.6 s | 10.4 s | 10.1 s |
 
+These runs predate the scope filter (`frontend/src/assistant/scope.js`), which now answers
+messages that are plainly not about the data before they reach the model. Run offline over
+this question set, the filter sends all 36 answer and 4 ambiguous questions to the model as
+before and declines the 6 out-of-scope ones, so the out-of-scope rows above describe the
+models without it; they have not been measured again.
+
 The first run found three faults in the app rather than in the models:
 
 - The 7B model declined 9 valid questions, because the scope rule did not say that

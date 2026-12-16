@@ -1,0 +1,5802 @@
+{
+ "summary": {
+  "model": "deepseek:deepseek-chat",
+  "when": "2026-12-13T18:22:41.976Z",
+  "set": "Spider dev, 100 of 800 eligible questions (seed 2026, sample.json)",
+  "joins_in_prompt": false,
+  "local_repair": false,
+  "samples": 1,
+  "examples": 3,
+  "exact_columns": true,
+  "scored": 100,
+  "gold_errors": 0,
+  "execution_accuracy": "81/100 (81%)",
+  "execution_accuracy_strict": "80/100 (80%)",
+  "accuracy_gold_with_join": "23/33 (70%)",
+  "accuracy_gold_without_join": "58/67 (87%)",
+  "first_query_failed": 0,
+  "no_query": 1,
+  "no_answer": 0,
+  "fixed_by_repair": 1,
+  "fixed_locally": 0,
+  "median_ms": 1183,
+  "by_database": {
+   "battle_death": {
+    "ok": 1,
+    "total": 1
+   },
+   "car_1": {
+    "ok": 3,
+    "total": 10
+   },
+   "concert_singer": {
+    "ok": 2,
+    "total": 2
+   },
+   "course_teach": {
+    "ok": 2,
+    "total": 2
+   },
+   "cre_Doc_Template_Mgt": {
+    "ok": 7,
+    "total": 7
+   },
+   "dog_kennels": {
+    "ok": 7,
+    "total": 8
+   },
+   "flight_2": {
+    "ok": 2,
+    "total": 3
+   },
+   "network_1": {
+    "ok": 4,
+    "total": 4
+   },
+   "orchestra": {
+    "ok": 4,
+    "total": 5
+   },
+   "pets_1": {
+    "ok": 2,
+    "total": 2
+   },
+   "poker_player": {
+    "ok": 8,
+    "total": 8
+   },
+   "singer": {
+    "ok": 6,
+    "total": 6
+   },
+   "student_transcripts_tracking": {
+    "ok": 6,
+    "total": 6
+   },
+   "tvshow": {
+    "ok": 8,
+    "total": 11
+   },
+   "voter_1": {
+    "ok": 3,
+    "total": 3
+   },
+   "world_1": {
+    "ok": 12,
+    "total": 17
+   },
+   "wta_1": {
+    "ok": 4,
+    "total": 5
+   }
+  },
+  "relationships_by_database": {
+   "battle_death": {
+    "found": 2,
+    "ms": 79
+   },
+   "car_1": {
+    "found": 4,
+    "ms": 121
+   },
+   "concert_singer": {
+    "found": 3,
+    "ms": 188
+   },
+   "course_teach": {
+    "found": 2,
+    "ms": 86
+   },
+   "cre_Doc_Template_Mgt": {
+    "found": 3,
+    "ms": 99
+   },
+   "dog_kennels": {
+    "found": 6,
+    "ms": 432
+   },
+   "flight_2": {
+    "found": 1,
+    "ms": 85
+   },
+   "network_1": {
+    "found": 0,
+    "ms": 27
+   },
+   "orchestra": {
+    "found": 3,
+    "ms": 155
+   },
+   "pets_1": {
+    "found": 2,
+    "ms": 288
+   },
+   "poker_player": {
+    "found": 1,
+    "ms": 43
+   },
+   "singer": {
+    "found": 1,
+    "ms": 70
+   },
+   "student_transcripts_tracking": {
+    "found": 11,
+    "ms": 649
+   },
+   "tvshow": {
+    "found": 2,
+    "ms": 92
+   },
+   "voter_1": {
+    "found": 1,
+    "ms": 56
+   },
+   "world_1": {
+    "found": 2,
+    "ms": 130
+   },
+   "wta_1": {
+    "found": 1,
+    "ms": 193
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "dev-0501",
+   "db_id": "battle_death",
+   "question": "What are the distinct battle names which are between bulgarian commander 'Kaloyan' and latin commander 'Baldwin I'?",
+   "gold_sql": "SELECT name FROM battle WHERE bulgarian_commander  =  'Kaloyan' AND latin_commander  =  'Baldwin I'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1118,
+   "joins_in_prompt": 0,
+   "system_chars": 4062,
+   "vote": null,
+   "examples": [
+    {
+     "db": "voter_2",
+     "score": 0.501
+    },
+    {
+     "db": "music_4",
+     "score": 0.49
+    },
+    {
+     "db": "cre_Theme_park",
+     "score": 0.486
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT DISTINCT \"name\"\nFROM \"battle\"\nWHERE \"bulgarian_commander\" = 'Kaloyan' AND \"latin_commander\" = 'Baldwin I'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Battle of Adrianople"
+    ]
+   ],
+   "rows": [
+    [
+     "Battle of Adrianople"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0114",
+   "db_id": "car_1",
+   "question": "What is the number of makers of care in France?",
+   "gold_sql": "SELECT count(*) FROM CAR_MAKERS AS T1 JOIN COUNTRIES AS T2 ON T1.Country  =  T2.CountryId WHERE T2.CountryName  =  'france';",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1381,
+   "joins_in_prompt": 0,
+   "system_chars": 4077,
+   "vote": null,
+   "examples": [
+    {
+     "db": "aircraft",
+     "score": 0.523
+    },
+    {
+     "db": "flight_1",
+     "score": 0.523
+    },
+    {
+     "db": "flight_1",
+     "score": 0.523
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"car_makers\" WHERE \"Country\" = 'France'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     3
+    ]
+   ],
+   "rows": [
+    [
+     0
+    ]
+   ]
+  },
+  {
+   "id": "dev-0120",
+   "db_id": "car_1",
+   "question": "What is the minimum weight of the car with 8 cylinders produced in 1974 ?",
+   "gold_sql": "select min(weight) from cars_data where cylinders  =  8 and year  =  1974",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1216,
+   "joins_in_prompt": 0,
+   "system_chars": 4180,
+   "vote": null,
+   "examples": [
+    {
+     "db": "music_2",
+     "score": 0.534
+    },
+    {
+     "db": "wine_1",
+     "score": 0.527
+    },
+    {
+     "db": "cre_Theme_park",
+     "score": 0.472
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT MIN(\"Weight\") AS min_weight\nFROM \"cars_data\"\nWHERE \"Cylinders\" = 8 AND \"Year\" = 1974",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     4141
+    ]
+   ],
+   "rows": [
+    [
+     4141
+    ]
+   ]
+  },
+  {
+   "id": "dev-0133",
+   "db_id": "car_1",
+   "question": "Which model saves the most gasoline? That is to say, have the maximum miles per gallon.",
+   "gold_sql": "SELECT T1.Model FROM CAR_NAMES AS T1 JOIN CARS_DATA AS T2 ON T1.MakeId  =  T2.Id ORDER BY T2.mpg DESC LIMIT 1;",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1407,
+   "joins_in_prompt": 0,
+   "system_chars": 3619,
+   "vote": null,
+   "examples": [],
+   "failure": null,
+   "sql": "SELECT \"Model\", \"MPG\"\nFROM \"car_names\"\nJOIN \"cars_data\" ON \"car_names\".\"MakeId\" = \"cars_data\".\"Id\"\nORDER BY TRY_CAST(\"MPG\" AS DOUBLE) DESC NULLS LAST\nLIMIT 10;",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "citroen"
+    ]
+   ],
+   "rows": [
+    [
+     "mazda",
+     "46.6"
+    ],
+    [
+     "honda",
+     "44.6"
+    ],
+    [
+     "volkswagen",
+     "44.3"
+    ],
+    [
+     "volkswagen",
+     "44"
+    ],
+    [
+     "volkswagen",
+     "43.4"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0134",
+   "db_id": "car_1",
+   "question": "What is the car model with the highest mpg ?",
+   "gold_sql": "select t1.model from car_names as t1 join cars_data as t2 on t1.makeid  =  t2.id order by t2.mpg desc limit 1;",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1428,
+   "joins_in_prompt": 0,
+   "system_chars": 4241,
+   "vote": null,
+   "examples": [
+    {
+     "db": "flight_4",
+     "score": 0.941
+    },
+    {
+     "db": "workshop_paper",
+     "score": 0.941
+    },
+    {
+     "db": "college_2",
+     "score": 0.819
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Model\"\nFROM \"car_names\"\nWHERE \"MakeId\" = (\n  SELECT \"Id\" FROM \"cars_data\" ORDER BY TRY_CAST(\"MPG\" AS DOUBLE) DESC NULLS LAST LIMIT 1\n)\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "citroen"
+    ]
+   ],
+   "rows": [
+    [
+     "mazda"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0144",
+   "db_id": "car_1",
+   "question": "What is the number of cars with more than 4 cylinders?",
+   "gold_sql": "SELECT count(*) FROM CARS_DATA WHERE Cylinders  >  4;",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1483,
+   "joins_in_prompt": 0,
+   "system_chars": 4358,
+   "vote": null,
+   "examples": [
+    {
+     "db": "flight_4",
+     "score": 0.844
+    },
+    {
+     "db": "document_management",
+     "score": 0.731
+    },
+    {
+     "db": "college_2",
+     "score": 0.721
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"cars_data\" WHERE \"Cylinders\" > 4",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     195
+    ]
+   ],
+   "rows": [
+    [
+     195
+    ]
+   ]
+  },
+  {
+   "id": "dev-0151",
+   "db_id": "car_1",
+   "question": "Which distinctive models are produced by maker with the full name General Motors or weighing more than 3500?",
+   "gold_sql": "SELECT DISTINCT T2.Model FROM CAR_NAMES AS T1 JOIN MODEL_LIST AS T2 ON T1.Model  =  T2.Model JOIN CAR_MAKERS AS T3 ON T2.Maker  =  T3.Id JOIN CARS_DATA AS T4 ON T1.MakeId  =  T4.Id WHERE T3.FullName  =  'General Motors' OR T4.weight  >  3500;",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1592,
+   "joins_in_prompt": 0,
+   "system_chars": 4392,
+   "vote": null,
+   "examples": [
+    {
+     "db": "phone_1",
+     "score": 0.336
+    },
+    {
+     "db": "tracking_software_problems",
+     "score": 0.313
+    },
+    {
+     "db": "film_rank",
+     "score": 0.293
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT DISTINCT ml.\"Model\"\nFROM \"model_list\" AS ml\nJOIN \"car_makers\" AS cm ON ml.\"Maker\" = cm.\"Id\"\nLEFT JOIN \"car_names\" AS cn ON cn.\"Model\" = ml.\"Model\"\nLEFT JOIN \"cars_data\" AS cd ON cd.\"Id\" = cn.\"MakeId\"\nWHERE cm.\"FullName\" = 'General Motors' OR cd.\"Weight\" > 3500\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "chevrolet"
+    ],
+    [
+     "buick"
+    ],
+    [
+     "ford"
+    ],
+    [
+     "plymouth"
+    ],
+    [
+     "pontiac"
+    ]
+   ],
+   "rows": [
+    [
+     "chevrolet"
+    ],
+    [
+     "buick"
+    ],
+    [
+     "ford"
+    ],
+    [
+     "plymouth"
+    ],
+    [
+     "pontiac"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0159",
+   "db_id": "car_1",
+   "question": "How many cars have a larger accelerate than the car with the largest horsepower?",
+   "gold_sql": "SELECT COUNT(*) FROM CARS_DATA WHERE Accelerate  >  ( SELECT Accelerate FROM CARS_DATA ORDER BY Horsepower DESC LIMIT 1 );",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 1787,
+   "joins_in_prompt": 0,
+   "system_chars": 4759,
+   "vote": null,
+   "examples": [
+    {
+     "db": "geo",
+     "score": 0.583
+    },
+    {
+     "db": "geo",
+     "score": 0.573
+    },
+    {
+     "db": "geo",
+     "score": 0.51
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT COUNT(*) FROM \"cars_data\"\nWHERE \"Accelerate\" > (\n  SELECT \"Accelerate\" FROM \"cars_data\"\n  WHERE TRY_CAST(\"Horsepower\" AS DOUBLE) = (\n    SELECT MAX(TRY_CAST(\"Horsepower\" AS DOUBLE)) FROM \"cars_data\"\n  )\n  LIMIT 1\n)",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     39
+    ]
+   ],
+   "rows": [
+    [
+     399
+    ]
+   ]
+  },
+  {
+   "id": "dev-0165",
+   "db_id": "car_1",
+   "question": "For the cars with 4 cylinders, which model has the largest horsepower?",
+   "gold_sql": "SELECT T1.Model FROM CAR_NAMES AS T1 JOIN CARS_DATA AS T2 ON T1.MakeId  =  T2.Id WHERE T2.Cylinders  =  4 ORDER BY T2.horsepower DESC LIMIT 1;",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 2393,
+   "joins_in_prompt": 0,
+   "system_chars": 4248,
+   "vote": null,
+   "examples": [
+    {
+     "db": "geo",
+     "score": 0.72
+    },
+    {
+     "db": "geo",
+     "score": 0.72
+    },
+    {
+     "db": "store_product",
+     "score": 0.72
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Model\"\nFROM \"car_names\"\nWHERE \"MakeId\" IN (\n    SELECT \"Id\" FROM \"cars_data\"\n    WHERE \"Cylinders\" = 4\n      AND TRY_CAST(\"Horsepower\" AS DOUBLE) = (\n          SELECT MAX(TRY_CAST(\"Horsepower\" AS DOUBLE))\n          FROM \"cars_data\"\n          WHERE \"Cylinders\" = 4\n      )\n)\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "ford"
+    ]
+   ],
+   "rows": [
+    [
+     "citroen"
+    ],
+    [
+     "saab"
+    ],
+    [
+     "saab"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0167",
+   "db_id": "car_1",
+   "question": "Among the cars with more than lowest horsepower, which ones do not have more than 3 cylinders? List the car makeid and make name.",
+   "gold_sql": "SELECT T2.MakeId ,  T2.Make FROM CARS_DATA AS T1 JOIN CAR_NAMES AS T2 ON T1.Id  =  T2.MakeId WHERE T1.Horsepower  >  (SELECT min(Horsepower) FROM CARS_DATA) AND T1.Cylinders  <=  3;",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1185,
+   "joins_in_prompt": 0,
+   "system_chars": 4372,
+   "vote": null,
+   "examples": [
+    {
+     "db": "product_catalog",
+     "score": 0.484
+    },
+    {
+     "db": "apartment_rentals",
+     "score": 0.482
+    },
+    {
+     "db": "coffee_shop",
+     "score": 0.478
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"MakeId\", \"Make\"\nFROM \"car_names\"\nWHERE \"MakeId\" IN (\n  SELECT \"Id\" FROM \"cars_data\"\n  WHERE TRY_CAST(\"Horsepower\" AS DOUBLE) > (SELECT MIN(TRY_CAST(\"Horsepower\" AS DOUBLE)) FROM \"cars_data\")\n    AND \"Cylinders\" <= 3\n)\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     79,
+     "mazda rx2 coupe"
+    ],
+    [
+     119,
+     "mazda rx3"
+    ],
+    [
+     251,
+     "mazda rx-4"
+    ]
+   ],
+   "rows": [
+    [
+     79,
+     "mazda rx2 coupe"
+    ],
+    [
+     119,
+     "mazda rx3"
+    ],
+    [
+     251,
+     "mazda rx-4"
+    ],
+    [
+     342,
+     "mazda rx-7 gs"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0170",
+   "db_id": "car_1",
+   "question": "What is the maximum mpg of the cars that had 8 cylinders or that were produced before 1980 ?",
+   "gold_sql": "select max(mpg) from cars_data where cylinders  =  8 or year  <  1980",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 2028,
+   "joins_in_prompt": 0,
+   "system_chars": 4321,
+   "vote": null,
+   "examples": [
+    {
+     "db": "flight_company",
+     "score": 0.388
+    },
+    {
+     "db": "storm_record",
+     "score": 0.342
+    },
+    {
+     "db": "railway",
+     "score": 0.327
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT max(TRY_CAST(\"MPG\" AS DOUBLE))\nFROM \"cars_data\"\nWHERE \"Cylinders\" = 8 OR \"Year\" < 1980",
+   "query_error": null,
+   "repaired": true,
+   "fixed_locally": null,
+   "first_error": "Conversion Error: Could not convert string 'null' to DOUBLE when casting from source column MPG",
+   "gold_rows": [
+    [
+     "null"
+    ]
+   ],
+   "rows": [
+    [
+     43.1
+    ]
+   ]
+  },
+  {
+   "id": "dev-0002",
+   "db_id": "concert_singer",
+   "question": "Show name, country, age for all singers ordered by age from the oldest to the youngest.",
+   "gold_sql": "SELECT name ,  country ,  age FROM singer ORDER BY age DESC",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1469,
+   "joins_in_prompt": 0,
+   "system_chars": 4100,
+   "vote": null,
+   "examples": [
+    {
+     "db": "school_bus",
+     "score": 0.487
+    },
+    {
+     "db": "race_track",
+     "score": 0.479
+    },
+    {
+     "db": "train_station",
+     "score": 0.479
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\", \"Country\", \"Age\"\nFROM \"singer\"\nORDER BY \"Age\" DESC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Joe Sharp",
+     "Netherlands",
+     "52"
+    ],
+    [
+     "John Nizinik",
+     "France",
+     "43"
+    ],
+    [
+     "Rose White",
+     "France",
+     "41"
+    ],
+    [
+     "Timbaland",
+     "United States",
+     "32"
+    ],
+    [
+     "Justin Brown",
+     "France",
+     "29"
+    ]
+   ],
+   "rows": [
+    [
+     "Joe Sharp",
+     "Netherlands",
+     "52"
+    ],
+    [
+     "John Nizinik",
+     "France",
+     "43"
+    ],
+    [
+     "Rose White",
+     "France",
+     "41"
+    ],
+    [
+     "Timbaland",
+     "United States",
+     "32"
+    ],
+    [
+     "Justin Brown",
+     "France",
+     "29"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0020",
+   "db_id": "concert_singer",
+   "question": "How many concerts are there in year 2014 or 2015?",
+   "gold_sql": "SELECT count(*) FROM concert WHERE YEAR  =  2014 OR YEAR  =  2015",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 989,
+   "joins_in_prompt": 0,
+   "system_chars": 4045,
+   "vote": null,
+   "examples": [
+    {
+     "db": "body_builder",
+     "score": 0.667
+    },
+    {
+     "db": "cre_Doc_Tracking_DB",
+     "score": 0.667
+    },
+    {
+     "db": "csu_1",
+     "score": 0.667
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"concert\" WHERE \"Year\" IN ('2014', '2015')",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     6
+    ]
+   ],
+   "rows": [
+    [
+     6
+    ]
+   ]
+  },
+  {
+   "id": "dev-0402",
+   "db_id": "course_teach",
+   "question": "What are the names of the teachers and the courses they teach in ascending alphabetical order by the name of the teacher?",
+   "gold_sql": "SELECT T3.Name ,  T2.Course FROM course_arrange AS T1 JOIN course AS T2 ON T1.Course_ID  =  T2.Course_ID JOIN teacher AS T3 ON T1.Teacher_ID  =  T3.Teacher_ID ORDER BY T3.Name",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1471,
+   "joins_in_prompt": 0,
+   "system_chars": 3910,
+   "vote": null,
+   "examples": [
+    {
+     "db": "climbing",
+     "score": 0.6
+    },
+    {
+     "db": "county_public_safety",
+     "score": 0.6
+    },
+    {
+     "db": "gymnast",
+     "score": 0.6
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"teacher\".\"Name\", \"course\".\"Course\"\nFROM \"teacher\"\nJOIN \"course_arrange\" ON \"teacher\".\"Teacher_ID\" = \"course_arrange\".\"Teacher_ID\"\nJOIN \"course\" ON \"course_arrange\".\"Course_ID\" = \"course\".\"Course_ID\"\nORDER BY \"teacher\".\"Name\" ASC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Anne Walker",
+     "History"
+    ],
+    [
+     "Anne Walker",
+     "Bible"
+    ],
+    [
+     "Gustaaf Deloor",
+     "Science"
+    ],
+    [
+     "Kearsley Brown",
+     "Math"
+    ],
+    [
+     "Lucy Wong",
+     "Music"
+    ]
+   ],
+   "rows": [
+    [
+     "Anne Walker",
+     "History"
+    ],
+    [
+     "Anne Walker",
+     "Bible"
+    ],
+    [
+     "Gustaaf Deloor",
+     "Science"
+    ],
+    [
+     "Kearsley Brown",
+     "Math"
+    ],
+    [
+     "Lucy Wong",
+     "Music"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0407",
+   "db_id": "course_teach",
+   "question": "Show names of teachers that teach at least two courses.",
+   "gold_sql": "SELECT T2.Name FROM course_arrange AS T1 JOIN teacher AS T2 ON T1.Teacher_ID  =  T2.Teacher_ID GROUP BY T2.Name HAVING COUNT(*)  >=  2",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1141,
+   "joins_in_prompt": 0,
+   "system_chars": 4126,
+   "vote": null,
+   "examples": [
+    {
+     "db": "solvency_ii",
+     "score": 0.664
+    },
+    {
+     "db": "journal_committee",
+     "score": 0.577
+    },
+    {
+     "db": "film_rank",
+     "score": 0.574
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT T1.\"Name\"\nFROM \"teacher\" AS T1\nJOIN \"course_arrange\" AS T2 ON T1.\"Teacher_ID\" = T2.\"Teacher_ID\"\nGROUP BY T1.\"Name\"\nHAVING COUNT(*) >= 2",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Anne Walker"
+    ]
+   ],
+   "rows": [
+    [
+     "Anne Walker"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0309",
+   "db_id": "cre_Doc_Template_Mgt",
+   "question": "Show all template ids and number of documents using each template.",
+   "gold_sql": "SELECT template_id ,  count(*) FROM Documents GROUP BY template_id",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1318,
+   "joins_in_prompt": 0,
+   "system_chars": 4265,
+   "vote": null,
+   "examples": [
+    {
+     "db": "customers_card_transactions",
+     "score": 0.749
+    },
+    {
+     "db": "game_1",
+     "score": 0.734
+    },
+    {
+     "db": "game_1",
+     "score": 0.734
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Template_ID\", count(*) AS document_count\nFROM \"Documents\"\nGROUP BY \"Template_ID\"\nORDER BY \"Template_ID\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     1,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     8,
+     1
+    ]
+   ],
+   "rows": [
+    [
+     1,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     8,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "dev-0324",
+   "db_id": "cre_Doc_Template_Mgt",
+   "question": "Return the ids of templates that have the code PP or PPT.",
+   "gold_sql": "SELECT template_id FROM Templates WHERE template_type_code  =  'PP' OR template_type_code  =  'PPT'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1146,
+   "joins_in_prompt": 0,
+   "system_chars": 4513,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cre_Docs_and_Epenses",
+     "score": 0.598
+    },
+    {
+     "db": "wrestler",
+     "score": 0.517
+    },
+    {
+     "db": "local_govt_mdm",
+     "score": 0.51
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Template_ID\" FROM \"Templates\" WHERE \"Template_Type_Code\" IN ('PP', 'PPT')",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [
+     10
+    ]
+   ],
+   "rows": [
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [
+     10
+    ]
+   ]
+  },
+  {
+   "id": "dev-0325",
+   "db_id": "cre_Doc_Template_Mgt",
+   "question": "How many templates have template type code CV?",
+   "gold_sql": "SELECT count(*) FROM Templates WHERE template_type_code  =  'CV'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1288,
+   "joins_in_prompt": 0,
+   "system_chars": 4208,
+   "vote": null,
+   "examples": [
+    {
+     "db": "customers_and_invoices",
+     "score": 0.947
+    },
+    {
+     "db": "customers_and_addresses",
+     "score": 0.945
+    },
+    {
+     "db": "e_learning",
+     "score": 0.945
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"Templates\" WHERE \"Template_Type_Code\" = 'CV'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     2
+    ]
+   ],
+   "rows": [
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "id": "dev-0330",
+   "db_id": "cre_Doc_Template_Mgt",
+   "question": "What are the different template type codes, and how many templates correspond to each?",
+   "gold_sql": "SELECT template_type_code ,  count(*) FROM Templates GROUP BY template_type_code",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1285,
+   "joins_in_prompt": 0,
+   "system_chars": 4300,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cre_Docs_and_Epenses",
+     "score": 0.75
+    },
+    {
+     "db": "ship_1",
+     "score": 0.664
+    },
+    {
+     "db": "cre_Docs_and_Epenses",
+     "score": 0.638
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Template_Type_Code\", count(*) FROM \"Templates\" GROUP BY \"Template_Type_Code\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "PP",
+     6
+    ],
+    [
+     "BK",
+     6
+    ],
+    [
+     "PPT",
+     3
+    ],
+    [
+     "AD",
+     3
+    ],
+    [
+     "CV",
+     2
+    ]
+   ],
+   "rows": [
+    [
+     "PP",
+     6
+    ],
+    [
+     "BK",
+     6
+    ],
+    [
+     "PPT",
+     3
+    ],
+    [
+     "AD",
+     3
+    ],
+    [
+     "CV",
+     2
+    ]
+   ]
+  },
+  {
+   "id": "dev-0343",
+   "db_id": "cre_Doc_Template_Mgt",
+   "question": "Which template type code is used by most number of documents?",
+   "gold_sql": "SELECT T1.template_type_code FROM Templates AS T1 JOIN Documents AS T2 ON T1.template_id  =  T2.template_id GROUP BY T1.template_type_code ORDER BY count(*) DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1064,
+   "joins_in_prompt": 0,
+   "system_chars": 4499,
+   "vote": null,
+   "examples": [
+    {
+     "db": "customers_and_addresses",
+     "score": 0.839
+    },
+    {
+     "db": "products_gen_characteristics",
+     "score": 0.609
+    },
+    {
+     "db": "allergy_1",
+     "score": 0.596
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT t.\"Template_Type_Code\"\nFROM \"Documents\" AS d\nJOIN \"Templates\" AS t ON d.\"Template_ID\" = t.\"Template_ID\"\nGROUP BY t.\"Template_Type_Code\"\nORDER BY count(*) DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "BK"
+    ]
+   ],
+   "rows": [
+    [
+     "BK"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0355",
+   "db_id": "cre_Doc_Template_Mgt",
+   "question": "What are the template ids with template type description \"Presentation\".",
+   "gold_sql": "SELECT T2.template_id FROM Ref_template_types AS T1 JOIN Templates AS T2 ON T1.template_type_code  = T2.template_type_code WHERE T1.template_type_description  =  'Presentation'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 892,
+   "joins_in_prompt": 0,
+   "system_chars": 4622,
+   "vote": null,
+   "examples": [
+    {
+     "db": "tracking_share_transactions",
+     "score": 0.758
+    },
+    {
+     "db": "music_4",
+     "score": 0.632
+    },
+    {
+     "db": "tracking_software_problems",
+     "score": 0.607
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Template_ID\"\nFROM \"Templates\" AS T\nJOIN \"Ref_Template_Types\" AS R ON T.\"Template_Type_Code\" = R.\"Template_Type_Code\"\nWHERE R.\"Template_Type_Description\" = 'Presentation'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [
+     10
+    ]
+   ],
+   "rows": [
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [
+     10
+    ]
+   ]
+  },
+  {
+   "id": "dev-0364",
+   "db_id": "cre_Doc_Template_Mgt",
+   "question": "What are the ids and texts of paragraphs in the document titled 'Welcome to NY'?",
+   "gold_sql": "SELECT T1.paragraph_id ,   T1.paragraph_text FROM Paragraphs AS T1 JOIN Documents AS T2 ON T1.document_id  =  T2.document_id WHERE T2.Document_Name  =  'Welcome to NY'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1033,
+   "joins_in_prompt": 0,
+   "system_chars": 4579,
+   "vote": null,
+   "examples": [
+    {
+     "db": "icfp_1",
+     "score": 0.636
+    },
+    {
+     "db": "musical",
+     "score": 0.553
+    },
+    {
+     "db": "store_1",
+     "score": 0.534
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Paragraph_ID\", \"Paragraph_Text\"\nFROM \"Paragraphs\"\nWHERE \"Document_ID\" IN (\n  SELECT \"Document_ID\" FROM \"Documents\" WHERE \"Document_Name\" = 'Welcome to NY'\n)",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     16615,
+     "Japan"
+    ],
+    [
+     608931827,
+     "Micronesia"
+    ]
+   ],
+   "rows": [
+    [
+     16615,
+     "Japan"
+    ],
+    [
+     608931827,
+     "Micronesia"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0947",
+   "db_id": "dog_kennels",
+   "question": "What are the date and the operating professional's first name of each treatment?",
+   "gold_sql": "SELECT T1.date_of_treatment ,  T2.first_name FROM Treatments AS T1 JOIN Professionals AS T2 ON T1.professional_id  =  T2.professional_id",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1497,
+   "joins_in_prompt": 0,
+   "system_chars": 5017,
+   "vote": null,
+   "examples": [
+    {
+     "db": "debate",
+     "score": 0.476
+    },
+    {
+     "db": "apartment_rentals",
+     "score": 0.468
+    },
+    {
+     "db": "program_share",
+     "score": 0.454
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT T1.\"date_of_treatment\" , T2.\"first_name\"\nFROM \"Treatments\" AS T1\nJOIN \"Professionals\" AS T2 ON T1.\"professional_id\" = T2.\"professional_id\"\nORDER BY T1.\"date_of_treatment\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "2018-03-11T04:23:15",
+     "Vernice"
+    ],
+    [
+     "2018-03-13T12:22:58",
+     "Danny"
+    ],
+    [
+     "2018-03-15T19:10:02",
+     "Ruben"
+    ],
+    [
+     "2018-02-28T17:09:43",
+     "Velva"
+    ],
+    [
+     "2018-02-26T09:08:53",
+     "Karley"
+    ]
+   ],
+   "rows": [
+    [
+     "2018-02-26T09:08:53",
+     "Karley"
+    ],
+    [
+     "2018-02-28T17:09:43",
+     "Velva"
+    ],
+    [
+     "2018-03-01T04:14:46",
+     "Karley"
+    ],
+    [
+     "2018-03-04T20:33:43",
+     "Monte"
+    ],
+    [
+     "2018-03-08T05:26:23",
+     "Vernice"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0956",
+   "db_id": "dog_kennels",
+   "question": "Which dogs are owned by someone who lives in Virginia? List the owner's first name and the dog's name.",
+   "gold_sql": "SELECT T1.first_name ,  T2.name FROM Owners AS T1 JOIN Dogs AS T2 ON T1.owner_id  =  T2.owner_id WHERE T1.state  =  'Virginia'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1075,
+   "joins_in_prompt": 0,
+   "system_chars": 5450,
+   "vote": null,
+   "examples": [
+    {
+     "db": "program_share",
+     "score": 0.307
+    },
+    {
+     "db": "scholar",
+     "score": 0.288
+    },
+    {
+     "db": "scholar",
+     "score": 0.285
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT o.\"first_name\", d.\"name\"\nFROM \"Dogs\" AS d\nJOIN \"Owners\" AS o ON o.\"owner_id\" = d.\"owner_id\"\nWHERE o.\"state\" = 'Virginia'\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Melisa",
+     "Bessie"
+    ]
+   ],
+   "rows": [
+    [
+     "Melisa",
+     "Bessie"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0962",
+   "db_id": "dog_kennels",
+   "question": "List the emails of the professionals who live in the state of Hawaii or the state of Wisconsin.",
+   "gold_sql": "SELECT email_address FROM Professionals WHERE state  =  'Hawaii' OR state  =  'Wisconsin'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1025,
+   "joins_in_prompt": 0,
+   "system_chars": 5234,
+   "vote": null,
+   "examples": [
+    {
+     "db": "chinook_1",
+     "score": 0.576
+    },
+    {
+     "db": "college_3",
+     "score": 0.564
+    },
+    {
+     "db": "entrepreneur",
+     "score": 0.542
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"email_address\" FROM \"Professionals\" WHERE \"state\" IN ('Hawaii', 'Wisconsin')",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "uboehm@example.org"
+    ],
+    [
+     "mekhi.little@example.org"
+    ]
+   ],
+   "rows": [
+    [
+     "uboehm@example.org"
+    ],
+    [
+     "mekhi.little@example.org"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0969",
+   "db_id": "dog_kennels",
+   "question": "Find the number of professionals who have ever treated dogs.",
+   "gold_sql": "SELECT count(DISTINCT professional_id) FROM Treatments",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1262,
+   "joins_in_prompt": 0,
+   "system_chars": 5105,
+   "vote": null,
+   "examples": [
+    {
+     "db": "architecture",
+     "score": 0.384
+    },
+    {
+     "db": "club_1",
+     "score": 0.365
+    },
+    {
+     "db": "tracking_share_transactions",
+     "score": 0.295
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(DISTINCT \"professional_id\") FROM \"Treatments\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     8
+    ]
+   ],
+   "rows": [
+    [
+     8
+    ]
+   ]
+  },
+  {
+   "id": "dev-0976",
+   "db_id": "dog_kennels",
+   "question": "How much does the most recent treatment cost?",
+   "gold_sql": "SELECT cost_of_treatment FROM Treatments ORDER BY date_of_treatment DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1183,
+   "joins_in_prompt": 0,
+   "system_chars": 4959,
+   "vote": null,
+   "examples": [
+    {
+     "db": "movie_1",
+     "score": 0.406
+    },
+    {
+     "db": "hospital_1",
+     "score": 0.403
+    },
+    {
+     "db": "formula_1",
+     "score": 0.391
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"cost_of_treatment\"\nFROM \"Treatments\"\nORDER BY \"date_of_treatment\" DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     407
+    ]
+   ],
+   "rows": [
+    [
+     407
+    ]
+   ]
+  },
+  {
+   "id": "dev-0979",
+   "db_id": "dog_kennels",
+   "question": "Tell me the number of dogs that have not received any treatment .",
+   "gold_sql": "select count(*) from dogs where dog_id not in ( select dog_id from treatments )",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1321,
+   "joins_in_prompt": 0,
+   "system_chars": 5040,
+   "vote": null,
+   "examples": [
+    {
+     "db": "club_1",
+     "score": 0.403
+    },
+    {
+     "db": "epinions_1",
+     "score": 0.392
+    },
+    {
+     "db": "customers_and_addresses",
+     "score": 0.386
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"Dogs\" AS d\nWHERE NOT EXISTS (SELECT 1 FROM \"Treatments\" AS t WHERE t.\"dog_id\" = d.\"dog_id\")",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     6
+    ]
+   ],
+   "rows": [
+    [
+     6
+    ]
+   ]
+  },
+  {
+   "id": "dev-0995",
+   "db_id": "dog_kennels",
+   "question": "What are the email, cell phone and home phone of each professional?",
+   "gold_sql": "SELECT email_address ,  cell_number ,  home_phone FROM professionals",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": true,
+   "ms": 1012,
+   "joins_in_prompt": 0,
+   "system_chars": 5055,
+   "vote": null,
+   "examples": [
+    {
+     "db": "apartment_rentals",
+     "score": 1
+    },
+    {
+     "db": "apartment_rentals",
+     "score": 0.925
+    },
+    {
+     "db": "debate",
+     "score": 0.913
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"first_name\", \"last_name\", \"email_address\", \"cell_number\", \"home_phone\" FROM \"Professionals\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "deanna.schuster@example.com",
+     "(275)939-2435x80863",
+     "+71(6)2898266914"
+    ],
+    [
+     "lucile.shanahan@example.org",
+     "889-940-2676",
+     "+02(1)0259033559"
+    ],
+    [
+     "uboehm@example.org",
+     "(369)908-7311x065",
+     "325-155-0801x7005"
+    ],
+    [
+     "lourdes.lowe@example.net",
+     "00230569697",
+     "312.216.3352"
+    ],
+    [
+     "mekhi.little@example.org",
+     "011.193.9081x3186",
+     "1-609-566-2752x25197"
+    ]
+   ],
+   "rows": [
+    [
+     "Taryn",
+     "Braun",
+     "deanna.schuster@example.com",
+     "(275)939-2435x80863",
+     "+71(6)2898266914"
+    ],
+    [
+     "Jayson",
+     "Ullrich",
+     "lucile.shanahan@example.org",
+     "889-940-2676",
+     "+02(1)0259033559"
+    ],
+    [
+     "Olaf",
+     "Watsica",
+     "uboehm@example.org",
+     "(369)908-7311x065",
+     "325-155-0801x7005"
+    ],
+    [
+     "Vernice",
+     "Tillman",
+     "lourdes.lowe@example.net",
+     "00230569697",
+     "312.216.3352"
+    ],
+    [
+     "Danny",
+     "Considine",
+     "mekhi.little@example.org",
+     "011.193.9081x3186",
+     "1-609-566-2752x25197"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0999",
+   "db_id": "dog_kennels",
+   "question": "What are each professional's first name and description of the treatment they have performed?",
+   "gold_sql": "SELECT DISTINCT T1.first_name ,  T3.treatment_type_description FROM professionals AS T1 JOIN Treatments AS T2 ON T1.professional_id  =  T2.professional_id JOIN Treatment_types AS T3 ON T2.treatment_type_code  =  T3.treatment_type_code",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1118,
+   "joins_in_prompt": 0,
+   "system_chars": 5170,
+   "vote": null,
+   "examples": [
+    {
+     "db": "decoration_competition",
+     "score": 0.432
+    },
+    {
+     "db": "hospital_1",
+     "score": 0.422
+    },
+    {
+     "db": "apartment_rentals",
+     "score": 0.4
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT p.\"first_name\", tt.\"treatment_type_description\"\nFROM \"Professionals\" AS p\nJOIN \"Treatments\" AS t ON p.\"professional_id\" = t.\"professional_id\"\nJOIN \"Treatment_Types\" AS tt ON t.\"treatment_type_code\" = tt.\"treatment_type_code\"\nORDER BY p.\"first_name\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Vernice",
+     "Physical examination"
+    ],
+    [
+     "Danny",
+     "Vaccination"
+    ],
+    [
+     "Ruben",
+     "Take for a Walk"
+    ],
+    [
+     "Velva",
+     "Take for a Walk"
+    ],
+    [
+     "Karley",
+     "Vaccination"
+    ]
+   ],
+   "rows": [
+    [
+     "Danny",
+     "Vaccination"
+    ],
+    [
+     "Domenica",
+     "Vaccination"
+    ],
+    [
+     "Domenica",
+     "Take for a Walk"
+    ],
+    [
+     "Karley",
+     "Vaccination"
+    ],
+    [
+     "Karley",
+     "Vaccination"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0182",
+   "db_id": "flight_2",
+   "question": "Which abbreviation corresponds to Jetblue Airways?",
+   "gold_sql": "SELECT Abbreviation FROM AIRLINES WHERE Airline  =  'JetBlue Airways'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 1393,
+   "joins_in_prompt": 0,
+   "system_chars": 4282,
+   "vote": null,
+   "examples": [
+    {
+     "db": "insurance_policies",
+     "score": 0.554
+    },
+    {
+     "db": "allergy_1",
+     "score": 0.421
+    },
+    {
+     "db": "scholar",
+     "score": 0.354
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Abbreviation\" FROM \"airlines\" WHERE \"Airline\" = 'Jetblue Airways'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "JetBlue"
+    ]
+   ],
+   "rows": []
+  },
+  {
+   "id": "dev-0196",
+   "db_id": "flight_2",
+   "question": "Return the number of airlines in the USA.",
+   "gold_sql": "SELECT count(*) FROM AIRLINES WHERE Country  =  'USA'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 900,
+   "joins_in_prompt": 0,
+   "system_chars": 4180,
+   "vote": null,
+   "examples": [
+    {
+     "db": "academic",
+     "score": 0.626
+    },
+    {
+     "db": "academic",
+     "score": 0.626
+    },
+    {
+     "db": "college_2",
+     "score": 0.606
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT COUNT(*) FROM \"airlines\" WHERE \"Country\" = 'USA'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     12
+    ]
+   ],
+   "rows": [
+    [
+     12
+    ]
+   ]
+  },
+  {
+   "id": "dev-0199",
+   "db_id": "flight_2",
+   "question": "What is the airport name for airport 'AKO'?",
+   "gold_sql": "SELECT AirportName FROM AIRPORTS WHERE AirportCode  =  'AKO'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 967,
+   "joins_in_prompt": 0,
+   "system_chars": 4341,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cre_Doc_Tracking_DB",
+     "score": 0.771
+    },
+    {
+     "db": "cre_Doc_Tracking_DB",
+     "score": 0.757
+    },
+    {
+     "db": "flight_1",
+     "score": 0.65
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"AirportName\" FROM \"airports\" WHERE \"AirportCode\" = 'AKO'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Colorado Plains Regional Airport "
+    ]
+   ],
+   "rows": [
+    [
+     "Colorado Plains Regional Airport "
+    ]
+   ]
+  },
+  {
+   "id": "dev-0881",
+   "db_id": "network_1",
+   "question": "Which grades have 4 or more high schoolers?",
+   "gold_sql": "SELECT grade FROM Highschooler GROUP BY grade HAVING count(*)  >=  4",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 2315,
+   "joins_in_prompt": 0,
+   "system_chars": 3979,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cinema",
+     "score": 0.453
+    },
+    {
+     "db": "customers_card_transactions",
+     "score": 0.432
+    },
+    {
+     "db": "cre_Docs_and_Epenses",
+     "score": 0.354
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"grade\" FROM \"Highschooler\" GROUP BY \"grade\" HAVING count(*) >= 4",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     9
+    ],
+    [
+     10
+    ],
+    [
+     11
+    ],
+    [
+     12
+    ]
+   ],
+   "rows": [
+    [
+     9
+    ],
+    [
+     10
+    ],
+    [
+     11
+    ],
+    [
+     12
+    ]
+   ]
+  },
+  {
+   "id": "dev-0891",
+   "db_id": "network_1",
+   "question": "Return the names of friends of the high school student Kyle.",
+   "gold_sql": "SELECT T3.name FROM Friend AS T1 JOIN Highschooler AS T2 ON T1.student_id  =  T2.id JOIN Highschooler AS T3 ON T1.friend_id  =  T3.id WHERE T2.name  =  'Kyle'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1491,
+   "joins_in_prompt": 0,
+   "system_chars": 3883,
+   "vote": null,
+   "examples": [
+    {
+     "db": "gymnast",
+     "score": 0.411
+    },
+    {
+     "db": "musical",
+     "score": 0.333
+    },
+    {
+     "db": "entrepreneur",
+     "score": 0.303
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT f.\"name\"\nFROM \"Highschooler\" AS k\nJOIN \"Friend\" AS fr ON fr.\"student_id\" = k.\"ID\"\nJOIN \"Highschooler\" AS f ON f.\"ID\" = fr.\"friend_id\"\nWHERE k.\"name\" = 'Kyle'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Jordan"
+    ]
+   ],
+   "rows": [
+    [
+     "Jordan"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0896",
+   "db_id": "network_1",
+   "question": "Show names of all high school students who do not have any friends.",
+   "gold_sql": "SELECT name FROM Highschooler EXCEPT SELECT T2.name FROM Friend AS T1 JOIN Highschooler AS T2 ON T1.student_id  =  T2.id",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1770,
+   "joins_in_prompt": 0,
+   "system_chars": 4161,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cre_Drama_Workshop_Groups",
+     "score": 0.553
+    },
+    {
+     "db": "insurance_policies",
+     "score": 0.52
+    },
+    {
+     "db": "insurance_and_eClaims",
+     "score": 0.52
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"name\" FROM \"Highschooler\"\nEXCEPT\nSELECT h.\"name\" FROM \"Highschooler\" AS h JOIN \"Friend\" AS f ON h.\"ID\" = f.\"student_id\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Brittany"
+    ],
+    [
+     "John"
+    ]
+   ],
+   "rows": [
+    [
+     "Brittany"
+    ],
+    [
+     "John"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0902",
+   "db_id": "network_1",
+   "question": "Count the number of likes for each student id.",
+   "gold_sql": "SELECT student_id ,  count(*) FROM Likes GROUP BY student_id",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1210,
+   "joins_in_prompt": 0,
+   "system_chars": 3918,
+   "vote": null,
+   "examples": [
+    {
+     "db": "voter_2",
+     "score": 0.864
+    },
+    {
+     "db": "customers_card_transactions",
+     "score": 0.74
+    },
+    {
+     "db": "college_1",
+     "score": 0.716
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"student_id\", count(*) AS like_count\nFROM \"Likes\"\nGROUP BY \"student_id\"\nORDER BY \"student_id\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     1025,
+     1
+    ],
+    [
+     1247,
+     1
+    ],
+    [
+     1316,
+     1
+    ],
+    [
+     1501,
+     1
+    ],
+    [
+     1641,
+     1
+    ]
+   ],
+   "rows": [
+    [
+     1025,
+     1
+    ],
+    [
+     1247,
+     1
+    ],
+    [
+     1316,
+     1
+    ],
+    [
+     1501,
+     1
+    ],
+    [
+     1641,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "dev-0822",
+   "db_id": "orchestra",
+   "question": "How many conductors are there?",
+   "gold_sql": "SELECT count(*) FROM conductor",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1277,
+   "joins_in_prompt": 0,
+   "system_chars": 4140,
+   "vote": null,
+   "examples": [
+    {
+     "db": "aircraft",
+     "score": 1
+    },
+    {
+     "db": "allergy_1",
+     "score": 1
+    },
+    {
+     "db": "allergy_1",
+     "score": 1
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"conductor\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     12
+    ]
+   ],
+   "rows": [
+    [
+     12
+    ]
+   ]
+  },
+  {
+   "id": "dev-0826",
+   "db_id": "orchestra",
+   "question": "What are the names of conductors whose nationalities are not \"USA\"?",
+   "gold_sql": "SELECT Name FROM conductor WHERE Nationality != 'USA'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1178,
+   "joins_in_prompt": 0,
+   "system_chars": 4329,
+   "vote": null,
+   "examples": [
+    {
+     "db": "company_office",
+     "score": 0.909
+    },
+    {
+     "db": "device",
+     "score": 0.857
+    },
+    {
+     "db": "farm",
+     "score": 0.784
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\" FROM \"conductor\" WHERE \"Nationality\" != 'USA'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Igor Stravinsky"
+    ],
+    [
+     "Paul Jorgensen"
+    ],
+    [
+     "Charles Dutoit"
+    ],
+    [
+     "Pierre Boulez"
+    ],
+    [
+     "Robert Craft"
+    ]
+   ],
+   "rows": [
+    [
+     "Igor Stravinsky"
+    ],
+    [
+     "Paul Jorgensen"
+    ],
+    [
+     "Charles Dutoit"
+    ],
+    [
+     "Pierre Boulez"
+    ],
+    [
+     "Robert Craft"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0840",
+   "db_id": "orchestra",
+   "question": "Show the names of conductors and the orchestras they have conducted.",
+   "gold_sql": "SELECT T1.Name ,  T2.Orchestra FROM conductor AS T1 JOIN orchestra AS T2 ON T1.Conductor_ID  =  T2.Conductor_ID",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1307,
+   "joins_in_prompt": 0,
+   "system_chars": 4506,
+   "vote": null,
+   "examples": [
+    {
+     "db": "decoration_competition",
+     "score": 0.567
+    },
+    {
+     "db": "device",
+     "score": 0.465
+    },
+    {
+     "db": "pilot_record",
+     "score": 0.44
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT T1.\"Name\", T2.\"Orchestra\"\nFROM \"conductor\" AS T1\nJOIN \"orchestra\" AS T2 ON T1.\"Conductor_ID\" = T2.\"Conductor_ID\"\nORDER BY T1.\"Name\", T2.\"Orchestra\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Antal Doráti",
+     "London Symphony Orchestra"
+    ],
+    [
+     "Igor Stravinsky",
+     "Columbia Symphony Orchestra"
+    ],
+    [
+     "Colin Davis",
+     "Royal Concertgebouw Orchestra"
+    ],
+    [
+     "Paul Jorgensen",
+     "Royal Danish Orchestra"
+    ],
+    [
+     "Antal Brown",
+     "Detroit Symphony Orchestra"
+    ]
+   ],
+   "rows": [
+    [
+     "Antal Brown",
+     "Detroit Symphony Orchestra"
+    ],
+    [
+     "Antal Doráti",
+     "London Symphony Orchestra"
+    ],
+    [
+     "Charles Dutoit",
+     "Montreal Symphony Orchestra"
+    ],
+    [
+     "Colin Davis",
+     "Royal Concertgebouw Orchestra"
+    ],
+    [
+     "Gerard Schwarz",
+     "Seattle Symphony Orchestra"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0851",
+   "db_id": "orchestra",
+   "question": "What are the major record formats of orchestras, sorted by their frequency?",
+   "gold_sql": "SELECT Major_Record_Format FROM orchestra GROUP BY Major_Record_Format ORDER BY COUNT(*) ASC",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 1165,
+   "joins_in_prompt": 0,
+   "system_chars": 4390,
+   "vote": null,
+   "examples": [
+    {
+     "db": "behavior_monitoring",
+     "score": 0.505
+    },
+    {
+     "db": "theme_gallery",
+     "score": 0.475
+    },
+    {
+     "db": "behavior_monitoring",
+     "score": 0.47
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Major_Record_Format\", COUNT(*) AS \"Orchestra_Count\"\nFROM \"orchestra\"\nGROUP BY \"Major_Record_Format\"\nORDER BY \"Orchestra_Count\" DESC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "DVD"
+    ],
+    [
+     "CD / LP"
+    ],
+    [
+     "CD"
+    ]
+   ],
+   "rows": [
+    [
+     "CD",
+     10
+    ],
+    [
+     "CD / LP",
+     1
+    ],
+    [
+     "DVD",
+     1
+    ]
+   ]
+  },
+  {
+   "id": "dev-0853",
+   "db_id": "orchestra",
+   "question": "What is the record company used by the greatest number of orchestras?",
+   "gold_sql": "SELECT Record_Company FROM orchestra GROUP BY Record_Company ORDER BY COUNT(*) DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1109,
+   "joins_in_prompt": 0,
+   "system_chars": 4401,
+   "vote": null,
+   "examples": [
+    {
+     "db": "device",
+     "score": 0.553
+    },
+    {
+     "db": "loan_1",
+     "score": 0.543
+    },
+    {
+     "db": "cre_Drama_Workshop_Groups",
+     "score": 0.541
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Record_Company\"\nFROM \"orchestra\"\nGROUP BY \"Record_Company\"\nORDER BY COUNT(*) DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Decca Records"
+    ]
+   ],
+   "rows": [
+    [
+     "Decca Records"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0047",
+   "db_id": "pets_1",
+   "question": "Find the weight of the youngest dog.",
+   "gold_sql": "SELECT weight FROM pets ORDER BY pet_age LIMIT 1",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 2034,
+   "joins_in_prompt": 0,
+   "system_chars": 4015,
+   "vote": null,
+   "examples": [
+    {
+     "db": "e_government",
+     "score": 0.431
+    },
+    {
+     "db": "aircraft",
+     "score": 0.389
+    },
+    {
+     "db": "journal_committee",
+     "score": 0.385
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"weight\"\nFROM \"Pets\"\nWHERE \"PetType\" = 'dog'\nORDER BY \"pet_age\" ASC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     9.3
+    ]
+   ],
+   "rows": [
+    [
+     9.3
+    ]
+   ]
+  },
+  {
+   "id": "dev-0074",
+   "db_id": "pets_1",
+   "question": "What is the average weight for each type of pet?",
+   "gold_sql": "SELECT avg(weight) ,  pettype FROM pets GROUP BY pettype",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1468,
+   "joins_in_prompt": 0,
+   "system_chars": 4020,
+   "vote": null,
+   "examples": [
+    {
+     "db": "customer_complaints",
+     "score": 1
+    },
+    {
+     "db": "department_store",
+     "score": 1
+    },
+    {
+     "db": "network_2",
+     "score": 0.959
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"PetType\", avg(\"weight\") FROM \"Pets\" GROUP BY \"PetType\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     12,
+     "cat"
+    ],
+    [
+     11.350000000000001,
+     "dog"
+    ]
+   ],
+   "rows": [
+    [
+     "cat",
+     12
+    ],
+    [
+     "dog",
+     11.350000000000001
+    ]
+   ]
+  },
+  {
+   "id": "dev-0651",
+   "db_id": "poker_player",
+   "question": "List the final tables made and the best finishes of poker players.",
+   "gold_sql": "SELECT Final_Table_Made ,  Best_Finish FROM poker_player",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1073,
+   "joins_in_prompt": 0,
+   "system_chars": 3885,
+   "vote": null,
+   "examples": [
+    {
+     "db": "entrepreneur",
+     "score": 0.547
+    },
+    {
+     "db": "election_representative",
+     "score": 0.518
+    },
+    {
+     "db": "railway",
+     "score": 0.456
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Final_Table_Made\", \"Best_Finish\" FROM \"poker_player\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     42,
+     1
+    ],
+    [
+     10,
+     2
+    ],
+    [
+     21,
+     1
+    ],
+    [
+     19,
+     2
+    ],
+    [
+     26,
+     3
+    ]
+   ],
+   "rows": [
+    [
+     42,
+     1
+    ],
+    [
+     10,
+     2
+    ],
+    [
+     21,
+     1
+    ],
+    [
+     19,
+     2
+    ],
+    [
+     26,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "dev-0654",
+   "db_id": "poker_player",
+   "question": "Return the average earnings across all poker players.",
+   "gold_sql": "SELECT avg(Earnings) FROM poker_player",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 767,
+   "joins_in_prompt": 0,
+   "system_chars": 3961,
+   "vote": null,
+   "examples": [
+    {
+     "db": "entrepreneur",
+     "score": 1
+    },
+    {
+     "db": "gymnast",
+     "score": 0.992
+    },
+    {
+     "db": "gymnast",
+     "score": 0.991
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT avg(\"Earnings\") FROM \"poker_player\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     301891.2
+    ]
+   ],
+   "rows": [
+    [
+     301891.2
+    ]
+   ]
+  },
+  {
+   "id": "dev-0663",
+   "db_id": "poker_player",
+   "question": "List the names of poker players ordered by the final tables made in ascending order.",
+   "gold_sql": "SELECT T1.Name FROM people AS T1 JOIN poker_player AS T2 ON T1.People_ID  =  T2.People_ID ORDER BY T2.Final_Table_Made",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 844,
+   "joins_in_prompt": 0,
+   "system_chars": 3929,
+   "vote": null,
+   "examples": [
+    {
+     "db": "news_report",
+     "score": 0.744
+    },
+    {
+     "db": "store_1",
+     "score": 0.719
+    },
+    {
+     "db": "journal_committee",
+     "score": 0.702
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"people\".\"Name\"\nFROM \"poker_player\"\nJOIN \"people\" ON \"poker_player\".\"People_ID\" = \"people\".\"People_ID\"\nORDER BY \"poker_player\".\"Final_Table_Made\" ASC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Teodor Salparov"
+    ],
+    [
+     "Maksim Botin"
+    ],
+    [
+     "Yevgeni Sivozhelez"
+    ],
+    [
+     "Semen Poltavskiy"
+    ],
+    [
+     "Aleksey Ostapenko"
+    ]
+   ],
+   "rows": [
+    [
+     "Teodor Salparov"
+    ],
+    [
+     "Maksim Botin"
+    ],
+    [
+     "Yevgeni Sivozhelez"
+    ],
+    [
+     "Semen Poltavskiy"
+    ],
+    [
+     "Aleksey Ostapenko"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0671",
+   "db_id": "poker_player",
+   "question": "What are the names of poker players in descending order of earnings?",
+   "gold_sql": "SELECT T1.Name FROM people AS T1 JOIN poker_player AS T2 ON T1.People_ID  =  T2.People_ID ORDER BY T2.Earnings DESC",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1399,
+   "joins_in_prompt": 0,
+   "system_chars": 4121,
+   "vote": null,
+   "examples": [
+    {
+     "db": "election_representative",
+     "score": 0.99
+    },
+    {
+     "db": "medicine_enzyme_interaction",
+     "score": 0.908
+    },
+    {
+     "db": "election_representative",
+     "score": 0.889
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT T2.\"Name\"\nFROM \"poker_player\" AS T1\nJOIN \"people\" AS T2 ON T1.\"People_ID\" = T2.\"People_ID\"\nORDER BY T1.\"Earnings\" DESC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Maksim Botin"
+    ],
+    [
+     "Aleksey Ostapenko"
+    ],
+    [
+     "Teodor Salparov"
+    ],
+    [
+     "Semen Poltavskiy"
+    ],
+    [
+     "Yevgeni Sivozhelez"
+    ]
+   ],
+   "rows": [
+    [
+     "Maksim Botin"
+    ],
+    [
+     "Aleksey Ostapenko"
+    ],
+    [
+     "Teodor Salparov"
+    ],
+    [
+     "Semen Poltavskiy"
+    ],
+    [
+     "Yevgeni Sivozhelez"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0675",
+   "db_id": "poker_player",
+   "question": "What is the most common nationality of people?",
+   "gold_sql": "SELECT Nationality FROM people GROUP BY Nationality ORDER BY COUNT(*) DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1264,
+   "joins_in_prompt": 0,
+   "system_chars": 4035,
+   "vote": null,
+   "examples": [
+    {
+     "db": "gymnast",
+     "score": 1
+    },
+    {
+     "db": "ship_mission",
+     "score": 1
+    },
+    {
+     "db": "body_builder",
+     "score": 0.988
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Nationality\" FROM \"people\" GROUP BY \"Nationality\" ORDER BY COUNT(*) DESC LIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Russia"
+    ]
+   ],
+   "rows": [
+    [
+     "Russia"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0679",
+   "db_id": "poker_player",
+   "question": "List the names and birth dates of people in ascending alphabetical order of name.",
+   "gold_sql": "SELECT Name ,  Birth_Date FROM people ORDER BY Name ASC",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1227,
+   "joins_in_prompt": 0,
+   "system_chars": 3977,
+   "vote": null,
+   "examples": [
+    {
+     "db": "device",
+     "score": 0.91
+    },
+    {
+     "db": "book_2",
+     "score": 0.704
+    },
+    {
+     "db": "device",
+     "score": 0.704
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\", \"Birth_Date\" FROM \"people\" ORDER BY \"Name\" ASC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Aleksey Ostapenko",
+     "May 26, 1986"
+    ],
+    [
+     "Maksim Botin",
+     "July 14, 1983"
+    ],
+    [
+     "Roman Bragin",
+     "April 17, 1987"
+    ],
+    [
+     "Semen Poltavskiy",
+     "February 8, 1981"
+    ],
+    [
+     "Sergey Grankin",
+     "January 22, 1987"
+    ]
+   ],
+   "rows": [
+    [
+     "Aleksey Ostapenko",
+     "May 26, 1986"
+    ],
+    [
+     "Maksim Botin",
+     "July 14, 1983"
+    ],
+    [
+     "Roman Bragin",
+     "April 17, 1987"
+    ],
+    [
+     "Semen Poltavskiy",
+     "February 8, 1981"
+    ],
+    [
+     "Sergey Grankin",
+     "January 22, 1987"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0685",
+   "db_id": "poker_player",
+   "question": "How many distinct nationalities are there?",
+   "gold_sql": "SELECT count(DISTINCT Nationality) FROM people",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1180,
+   "joins_in_prompt": 0,
+   "system_chars": 3875,
+   "vote": null,
+   "examples": [
+    {
+     "db": "allergy_1",
+     "score": 1
+    },
+    {
+     "db": "election",
+     "score": 1
+    },
+    {
+     "db": "entrepreneur",
+     "score": 1
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(DISTINCT \"Nationality\") FROM \"people\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     2
+    ]
+   ],
+   "rows": [
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "id": "dev-0686",
+   "db_id": "poker_player",
+   "question": "Count the number of different nationalities.",
+   "gold_sql": "SELECT count(DISTINCT Nationality) FROM people",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1061,
+   "joins_in_prompt": 0,
+   "system_chars": 3885,
+   "vote": null,
+   "examples": [
+    {
+     "db": "culture_company",
+     "score": 1
+    },
+    {
+     "db": "party_people",
+     "score": 1
+    },
+    {
+     "db": "device",
+     "score": 0.987
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT COUNT(DISTINCT \"Nationality\") FROM \"people\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     2
+    ]
+   ],
+   "rows": [
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "id": "dev-1002",
+   "db_id": "singer",
+   "question": "List the name of singers in ascending order of net worth.",
+   "gold_sql": "SELECT Name FROM singer ORDER BY Net_Worth_Millions ASC",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1543,
+   "joins_in_prompt": 0,
+   "system_chars": 3894,
+   "vote": null,
+   "examples": [
+    {
+     "db": "ship_mission",
+     "score": 0.991
+    },
+    {
+     "db": "solvency_ii",
+     "score": 0.836
+    },
+    {
+     "db": "book_2",
+     "score": 0.822
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\" FROM \"singer\" ORDER BY \"Net_Worth_Millions\" ASC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Abigail Johnson"
+    ],
+    [
+     "Susanne Klatten"
+    ],
+    [
+     "Gina Rinehart"
+    ],
+    [
+     "Iris Fontbona"
+    ],
+    [
+     "Jacqueline Mars"
+    ]
+   ],
+   "rows": [
+    [
+     "Abigail Johnson"
+    ],
+    [
+     "Susanne Klatten"
+    ],
+    [
+     "Gina Rinehart"
+    ],
+    [
+     "Iris Fontbona"
+    ],
+    [
+     "Jacqueline Mars"
+    ]
+   ]
+  },
+  {
+   "id": "dev-1004",
+   "db_id": "singer",
+   "question": "What are the birth year and citizenship of singers?",
+   "gold_sql": "SELECT Birth_Year ,  Citizenship FROM singer",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1160,
+   "joins_in_prompt": 0,
+   "system_chars": 3963,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cre_Theme_park",
+     "score": 1
+    },
+    {
+     "db": "machine_repair",
+     "score": 1
+    },
+    {
+     "db": "roller_coaster",
+     "score": 1
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Birth_Year\", \"Citizenship\" FROM \"singer\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     1944,
+     "France"
+    ],
+    [
+     1948,
+     "United States"
+    ],
+    [
+     1949,
+     "United States"
+    ],
+    [
+     1942,
+     "Chile"
+    ],
+    [
+     1940,
+     "United States"
+    ]
+   ],
+   "rows": [
+    [
+     1944,
+     "France"
+    ],
+    [
+     1948,
+     "United States"
+    ],
+    [
+     1949,
+     "United States"
+    ],
+    [
+     1942,
+     "Chile"
+    ],
+    [
+     1940,
+     "United States"
+    ]
+   ]
+  },
+  {
+   "id": "dev-1009",
+   "db_id": "singer",
+   "question": "What are the names of the singers whose birth years are either 1948 or 1949?",
+   "gold_sql": "SELECT Name FROM singer WHERE Birth_Year  =  1948 OR Birth_Year  =  1949",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1020,
+   "joins_in_prompt": 0,
+   "system_chars": 3893,
+   "vote": null,
+   "examples": [
+    {
+     "db": "journal_committee",
+     "score": 0.645
+    },
+    {
+     "db": "machine_repair",
+     "score": 0.639
+    },
+    {
+     "db": "debate",
+     "score": 0.528
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\" FROM \"singer\" WHERE \"Birth_Year\" = 1948 OR \"Birth_Year\" = 1949",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Christy Walton"
+    ],
+    [
+     "Alice Walton"
+    ]
+   ],
+   "rows": [
+    [
+     "Christy Walton"
+    ],
+    [
+     "Alice Walton"
+    ]
+   ]
+  },
+  {
+   "id": "dev-1018",
+   "db_id": "singer",
+   "question": "Show titles of songs and names of singers.",
+   "gold_sql": "SELECT T2.Title ,  T1.Name FROM singer AS T1 JOIN song AS T2 ON T1.Singer_ID  =  T2.Singer_ID",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1099,
+   "joins_in_prompt": 0,
+   "system_chars": 4039,
+   "vote": null,
+   "examples": [
+    {
+     "db": "ship_mission",
+     "score": 0.779
+    },
+    {
+     "db": "school_player",
+     "score": 0.713
+    },
+    {
+     "db": "book_2",
+     "score": 0.694
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT T1.\"Title\", T2.\"Name\"\nFROM \"song\" AS T1\nJOIN \"singer\" AS T2 ON T1.\"Singer_ID\" = T2.\"Singer_ID\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "F**k It (I Don't Want You Back)",
+     "Liliane Bettencourt"
+    ],
+    [
+     "Yeah",
+     "Christy Walton"
+    ],
+    [
+     "Call on Me",
+     "Iris Fontbona"
+    ],
+    [
+     "Left Outside Alone",
+     "Jacqueline Mars"
+    ],
+    [
+     "All This Time",
+     "Gina Rinehart"
+    ]
+   ],
+   "rows": [
+    [
+     "Do They Know It's Christmas",
+     "Liliane Bettencourt"
+    ],
+    [
+     "F**k It (I Don't Want You Back)",
+     "Liliane Bettencourt"
+    ],
+    [
+     "Cha Cha Slide",
+     "Christy Walton"
+    ],
+    [
+     "Call on Me",
+     "Iris Fontbona"
+    ],
+    [
+     "Yeah",
+     "Christy Walton"
+    ]
+   ]
+  },
+  {
+   "id": "dev-1022",
+   "db_id": "singer",
+   "question": "Show the names of singers that have more than one song.",
+   "gold_sql": "SELECT T1.Name FROM singer AS T1 JOIN song AS T2 ON T1.Singer_ID  =  T2.Singer_ID GROUP BY T1.Name HAVING COUNT(*)  >  1",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1113,
+   "joins_in_prompt": 0,
+   "system_chars": 4101,
+   "vote": null,
+   "examples": [
+    {
+     "db": "pilot_record",
+     "score": 1
+    },
+    {
+     "db": "roller_coaster",
+     "score": 0.992
+    },
+    {
+     "db": "book_2",
+     "score": 0.88
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"s\".\"Name\"\nFROM \"singer\" AS \"s\"\nJOIN \"song\" AS \"sg\" ON \"s\".\"Singer_ID\" = \"sg\".\"Singer_ID\"\nGROUP BY \"s\".\"Name\"\nHAVING COUNT(*) > 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Liliane Bettencourt"
+    ],
+    [
+     "Christy Walton"
+    ]
+   ],
+   "rows": [
+    [
+     "Liliane Bettencourt"
+    ],
+    [
+     "Christy Walton"
+    ]
+   ]
+  },
+  {
+   "id": "dev-1027",
+   "db_id": "singer",
+   "question": "What is the sname of every sing that does not have any song?",
+   "gold_sql": "SELECT Name FROM singer WHERE Singer_ID NOT IN (SELECT Singer_ID FROM song)",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1667,
+   "joins_in_prompt": 0,
+   "system_chars": 4358,
+   "vote": null,
+   "examples": [
+    {
+     "db": "dorm_1",
+     "score": 0.382
+    },
+    {
+     "db": "local_govt_in_alabama",
+     "score": 0.337
+    },
+    {
+     "db": "music_2",
+     "score": 0.324
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\" FROM \"singer\" EXCEPT SELECT T1.\"Name\" FROM \"singer\" AS T1 JOIN \"song\" AS T2 ON T1.\"Singer_ID\" = T2.\"Singer_ID\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Alice Walton"
+    ],
+    [
+     "Abigail Johnson"
+    ]
+   ],
+   "rows": [
+    [
+     "Alice Walton"
+    ],
+    [
+     "Abigail Johnson"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0508",
+   "db_id": "student_transcripts_tracking",
+   "question": "What is the first and second line for all addresses?",
+   "gold_sql": "SELECT line_1 ,  line_2 FROM addresses",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1186,
+   "joins_in_prompt": 0,
+   "system_chars": 5358,
+   "vote": null,
+   "examples": [
+    {
+     "db": "wine_1",
+     "score": 0.489
+    },
+    {
+     "db": "gas_company",
+     "score": 0.442
+    },
+    {
+     "db": "film_rank",
+     "score": 0.438
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"line_1\", \"line_2\" FROM \"Addresses\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "2294 Grant Square Apt. 235",
+     "Apt. 370"
+    ],
+    [
+     "3999 Aufderhar Ways Suite 593",
+     "Apt. 388"
+    ],
+    [
+     "67942 Carlotta Ferry Apt. 686",
+     "Apt. 583"
+    ],
+    [
+     "0144 Lamar Plaza Apt. 346",
+     "Suite 703"
+    ],
+    [
+     "858 Peggie Bypass Suite 212",
+     "Apt. 335"
+    ]
+   ],
+   "rows": [
+    [
+     "2294 Grant Square Apt. 235",
+     "Apt. 370"
+    ],
+    [
+     "3999 Aufderhar Ways Suite 593",
+     "Apt. 388"
+    ],
+    [
+     "67942 Carlotta Ferry Apt. 686",
+     "Apt. 583"
+    ],
+    [
+     "0144 Lamar Plaza Apt. 346",
+     "Suite 703"
+    ],
+    [
+     "858 Peggie Bypass Suite 212",
+     "Apt. 335"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0513",
+   "db_id": "student_transcripts_tracking",
+   "question": "What is the zip code of the address in the city Port Chelsea?",
+   "gold_sql": "SELECT zip_postcode FROM Addresses WHERE city  =  'Port Chelsea'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1032,
+   "joins_in_prompt": 0,
+   "system_chars": 5460,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cre_Theme_park",
+     "score": 0.449
+    },
+    {
+     "db": "store_1",
+     "score": 0.449
+    },
+    {
+     "db": "geo",
+     "score": 0.416
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"zip_postcode\" FROM \"Addresses\" WHERE \"city\" = 'Port Chelsea'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "148"
+    ]
+   ],
+   "rows": [
+    [
+     "148"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0523",
+   "db_id": "student_transcripts_tracking",
+   "question": "What are the names and descriptions of all the sections?",
+   "gold_sql": "SELECT section_name ,  section_description FROM Sections",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 976,
+   "joins_in_prompt": 0,
+   "system_chars": 5357,
+   "vote": null,
+   "examples": [
+    {
+     "db": "race_track",
+     "score": 1
+    },
+    {
+     "db": "sports_competition",
+     "score": 1
+    },
+    {
+     "db": "wine_1",
+     "score": 1
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"section_name\", \"section_description\" FROM \"Sections\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "a",
+     "non"
+    ],
+    [
+     "b",
+     "voluptatem"
+    ],
+    [
+     "c",
+     "qui"
+    ],
+    [
+     "d",
+     "voluptas"
+    ],
+    [
+     "e",
+     "ex"
+    ]
+   ],
+   "rows": [
+    [
+     "a",
+     "non"
+    ],
+    [
+     "b",
+     "voluptatem"
+    ],
+    [
+     "c",
+     "qui"
+    ],
+    [
+     "d",
+     "voluptas"
+    ],
+    [
+     "e",
+     "ex"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0559",
+   "db_id": "student_transcripts_tracking",
+   "question": "Whose permanent address is different from his or her current address? List his or her first name.",
+   "gold_sql": "SELECT first_name FROM Students WHERE current_address_id != permanent_address_id",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1084,
+   "joins_in_prompt": 0,
+   "system_chars": 5756,
+   "vote": null,
+   "examples": [
+    {
+     "db": "e_learning",
+     "score": 0.615
+    },
+    {
+     "db": "icfp_1",
+     "score": 0.54
+    },
+    {
+     "db": "hospital_1",
+     "score": 0.457
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"first_name\"\nFROM \"Students\"\nWHERE \"permanent_address_id\" IS DISTINCT FROM \"current_address_id\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Timmothy"
+    ],
+    [
+     "Hobart"
+    ],
+    [
+     "Warren"
+    ],
+    [
+     "Jarvis"
+    ],
+    [
+     "Stanford"
+    ]
+   ],
+   "rows": [
+    [
+     "Timmothy"
+    ],
+    [
+     "Hobart"
+    ],
+    [
+     "Warren"
+    ],
+    [
+     "Jarvis"
+    ],
+    [
+     "Stanford"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0560",
+   "db_id": "student_transcripts_tracking",
+   "question": "What is the first name of the student whose permanent address is different from his or her current one?",
+   "gold_sql": "SELECT first_name FROM Students WHERE current_address_id != permanent_address_id",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1015,
+   "joins_in_prompt": 0,
+   "system_chars": 5704,
+   "vote": null,
+   "examples": [
+    {
+     "db": "e_learning",
+     "score": 0.443
+    },
+    {
+     "db": "store_1",
+     "score": 0.34
+    },
+    {
+     "db": "icfp_1",
+     "score": 0.331
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"first_name\"\nFROM \"Students\"\nWHERE \"permanent_address_id\" <> \"current_address_id\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Timmothy"
+    ],
+    [
+     "Hobart"
+    ],
+    [
+     "Warren"
+    ],
+    [
+     "Jarvis"
+    ],
+    [
+     "Stanford"
+    ]
+   ],
+   "rows": [
+    [
+     "Timmothy"
+    ],
+    [
+     "Hobart"
+    ],
+    [
+     "Warren"
+    ],
+    [
+     "Jarvis"
+    ],
+    [
+     "Stanford"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0565",
+   "db_id": "student_transcripts_tracking",
+   "question": "When is the first transcript released? List the date and details.",
+   "gold_sql": "SELECT transcript_date ,  other_details FROM Transcripts ORDER BY transcript_date ASC LIMIT 1",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 946,
+   "joins_in_prompt": 0,
+   "system_chars": 5626,
+   "vote": null,
+   "examples": [
+    {
+     "db": "culture_company",
+     "score": 0.326
+    },
+    {
+     "db": "store_1",
+     "score": 0.316
+    },
+    {
+     "db": "e_government",
+     "score": 0.316
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"transcript_date\", \"other_details\"\nFROM \"Transcripts\"\nORDER BY \"transcript_date\" ASC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "1975-05-06T12:04:47",
+     null
+    ]
+   ],
+   "rows": [
+    [
+     "1975-05-06T12:04:47",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "dev-0589",
+   "db_id": "tvshow",
+   "question": "How many cartoons were written by \"Joseph Kuhr\"?",
+   "gold_sql": "SELECT count(*) FROM Cartoon WHERE Written_by = 'Joseph Kuhr';",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1408,
+   "joins_in_prompt": 0,
+   "system_chars": 4203,
+   "vote": null,
+   "examples": [
+    {
+     "db": "game_1",
+     "score": 0.678
+    },
+    {
+     "db": "college_3",
+     "score": 0.654
+    },
+    {
+     "db": "game_1",
+     "score": 0.651
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"Cartoon\" WHERE \"Written_by\" = 'Joseph Kuhr'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     2
+    ]
+   ],
+   "rows": [
+    [
+     2
+    ]
+   ]
+  },
+  {
+   "id": "dev-0591",
+   "db_id": "tvshow",
+   "question": "list all cartoon titles and their directors ordered by their air date",
+   "gold_sql": "SELECT title ,  Directed_by FROM Cartoon ORDER BY Original_air_date",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1218,
+   "joins_in_prompt": 0,
+   "system_chars": 4435,
+   "vote": null,
+   "examples": [
+    {
+     "db": "allergy_1",
+     "score": 0.498
+    },
+    {
+     "db": "tracking_software_problems",
+     "score": 0.457
+    },
+    {
+     "db": "hospital_1",
+     "score": 0.453
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Title\", \"Directed_by\"\nFROM \"Cartoon\"\nORDER BY \"Original_air_date\"\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Invasion of the Secret Santas!",
+     "Brandon Vietti"
+    ],
+    [
+     "Evil Under the Sea!",
+     "Michael Chang"
+    ],
+    [
+     "Return of the Fearsome Fangs!",
+     "Brandon Vietti"
+    ],
+    [
+     "Deep Cover for Batman!",
+     "Michael Chang"
+    ],
+    [
+     "The Eyes of Despero!",
+     "Ben Jones"
+    ]
+   ],
+   "rows": [
+    [
+     "Invasion of the Secret Santas!",
+     "Brandon Vietti"
+    ],
+    [
+     "Evil Under the Sea!",
+     "Michael Chang"
+    ],
+    [
+     "Return of the Fearsome Fangs!",
+     "Brandon Vietti"
+    ],
+    [
+     "Deep Cover for Batman!",
+     "Michael Chang"
+    ],
+    [
+     "The Eyes of Despero!",
+     "Ben Jones"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0594",
+   "db_id": "tvshow",
+   "question": "What are the titles of all cartoons directed by Ben Jones or Brandon Vietti?",
+   "gold_sql": "SELECT Title FROM Cartoon WHERE Directed_by = 'Ben Jones' OR Directed_by = 'Brandon Vietti';",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1189,
+   "joins_in_prompt": 0,
+   "system_chars": 4659,
+   "vote": null,
+   "examples": [
+    {
+     "db": "flight_4",
+     "score": 0.692
+    },
+    {
+     "db": "entrepreneur",
+     "score": 0.673
+    },
+    {
+     "db": "scholar",
+     "score": 0.666
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Title\" FROM \"Cartoon\" WHERE \"Directed_by\" = 'Ben Jones' OR \"Directed_by\" = 'Brandon Vietti'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "The Rise of the Blue Beetle!"
+    ],
+    [
+     "Terror on Dinosaur Island!"
+    ],
+    [
+     "Day of the Dark Knight!"
+    ],
+    [
+     "Invasion of the Secret Santas!"
+    ],
+    [
+     "Dawn of the Dead Man!"
+    ]
+   ],
+   "rows": [
+    [
+     "The Rise of the Blue Beetle!"
+    ],
+    [
+     "Terror on Dinosaur Island!"
+    ],
+    [
+     "Day of the Dark Knight!"
+    ],
+    [
+     "Invasion of the Secret Santas!"
+    ],
+    [
+     "Dawn of the Dead Man!"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0598",
+   "db_id": "tvshow",
+   "question": "How many different series and contents are listed in the TV Channel table?",
+   "gold_sql": "SELECT count(DISTINCT series_name) ,  count(DISTINCT content) FROM TV_Channel;",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1336,
+   "joins_in_prompt": 0,
+   "system_chars": 4201,
+   "vote": null,
+   "examples": [
+    {
+     "db": "allergy_1",
+     "score": 0.718
+    },
+    {
+     "db": "network_2",
+     "score": 0.718
+    },
+    {
+     "db": "sports_competition",
+     "score": 0.676
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(DISTINCT \"series_name\") AS distinct_series,\n       count(DISTINCT \"Content\") AS distinct_contents\nFROM \"TV_Channel\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     15,
+     1
+    ]
+   ],
+   "rows": [
+    [
+     15,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "dev-0610",
+   "db_id": "tvshow",
+   "question": "What is the series name of the TV Channel that shows the cartoon \"The Rise of the Blue Beetle\"?",
+   "gold_sql": "SELECT T1.series_name FROM TV_Channel AS T1 JOIN Cartoon AS T2 ON T1.id = T2.Channel WHERE T2.Title = 'The Rise of the Blue Beetle!';",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1217,
+   "joins_in_prompt": 0,
+   "system_chars": 4562,
+   "vote": null,
+   "examples": [
+    {
+     "db": "chinook_1",
+     "score": 0.43
+    },
+    {
+     "db": "cre_Doc_Tracking_DB",
+     "score": 0.419
+    },
+    {
+     "db": "city_record",
+     "score": 0.403
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT T1.\"series_name\"\nFROM \"TV_Channel\" AS T1\nJOIN \"Cartoon\" AS T2 ON T1.\"series_name\" = T2.\"Channel\"\nWHERE T2.\"Title\" = 'The Rise of the Blue Beetle'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Sky Radio"
+    ]
+   ],
+   "rows": []
+  },
+  {
+   "id": "dev-0619",
+   "db_id": "tvshow",
+   "question": "What is the air date of TV series with Episode \"A Love of a Lifetime\"?",
+   "gold_sql": "SELECT Air_Date FROM TV_series WHERE Episode = 'A Love of a Lifetime';",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 941,
+   "joins_in_prompt": 0,
+   "system_chars": 4491,
+   "vote": null,
+   "examples": [
+    {
+     "db": "geo",
+     "score": 0.947
+    },
+    {
+     "db": "products_gen_characteristics",
+     "score": 0.931
+    },
+    {
+     "db": "geo",
+     "score": 0.93
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Air_Date\" FROM \"TV_series\" WHERE \"Episode\" = 'A Love of a Lifetime'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "September 24, 2007"
+    ]
+   ],
+   "rows": [
+    [
+     "September 24, 2007"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0626",
+   "db_id": "tvshow",
+   "question": "What is the episode for the TV series named \"Sky Radio\"?",
+   "gold_sql": "SELECT T2.Episode FROM TV_Channel AS T1 JOIN TV_series AS T2 ON T1.id = T2.Channel WHERE T1.series_name = 'Sky Radio';",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1413,
+   "joins_in_prompt": 0,
+   "system_chars": 4541,
+   "vote": null,
+   "examples": [
+    {
+     "db": "cre_Docs_and_Epenses",
+     "score": 0.956
+    },
+    {
+     "db": "medicine_enzyme_interaction",
+     "score": 0.887
+    },
+    {
+     "db": "club_1",
+     "score": 0.861
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Episode\" FROM \"TV_series\" WHERE \"Episode\" = 'Sky Radio' OR \"Channel\" = 'Sky Radio' LIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "A Love of a Lifetime"
+    ],
+    [
+     "Keepers"
+    ]
+   ],
+   "rows": []
+  },
+  {
+   "id": "dev-0627",
+   "db_id": "tvshow",
+   "question": "Find the number of cartoons directed by each of the listed directors.",
+   "gold_sql": "SELECT count(*) ,  Directed_by FROM cartoon GROUP BY Directed_by",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1023,
+   "joins_in_prompt": 0,
+   "system_chars": 4151,
+   "vote": null,
+   "examples": [
+    {
+     "db": "dorm_1",
+     "score": 0.539
+    },
+    {
+     "db": "chinook_1",
+     "score": 0.441
+    },
+    {
+     "db": "epinions_1",
+     "score": 0.441
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Directed_by\", count(*) AS cartoon_count\nFROM \"Cartoon\"\nGROUP BY \"Directed_by\"\nORDER BY cartoon_count DESC\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     4,
+     "Ben Jones"
+    ],
+    [
+     4,
+     "Brandon Vietti"
+    ],
+    [
+     4,
+     "Michael Chang"
+    ]
+   ],
+   "rows": [
+    [
+     "Ben Jones",
+     4
+    ],
+    [
+     "Brandon Vietti",
+     4
+    ],
+    [
+     "Michael Chang",
+     4
+    ]
+   ]
+  },
+  {
+   "id": "dev-0631",
+   "db_id": "tvshow",
+   "question": "Find the package choice and series name of the TV channel that has high definition TV.",
+   "gold_sql": "SELECT package_option ,  series_name FROM TV_Channel WHERE hight_definition_TV  =  'yes'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 983,
+   "joins_in_prompt": 0,
+   "system_chars": 4496,
+   "vote": null,
+   "examples": [
+    {
+     "db": "chinook_1",
+     "score": 0.367
+    },
+    {
+     "db": "loan_1",
+     "score": 0.342
+    },
+    {
+     "db": "behavior_monitoring",
+     "score": 0.337
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"series_name\", \"Package_Option\" FROM \"TV_Channel\" WHERE \"Hight_definition_TV\" = 'Yes'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Sky Famiglia + Sky HD",
+     "MTV Live HD"
+    ]
+   ],
+   "rows": []
+  },
+  {
+   "id": "dev-0639",
+   "db_id": "tvshow",
+   "question": "find the pixel aspect ratio and nation of the tv channels that do not use English.",
+   "gold_sql": "SELECT Pixel_aspect_ratio_PAR ,  country FROM tv_channel WHERE LANGUAGE != 'English'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1044,
+   "joins_in_prompt": 0,
+   "system_chars": 4391,
+   "vote": null,
+   "examples": [
+    {
+     "db": "customers_and_addresses",
+     "score": 0.474
+    },
+    {
+     "db": "music_4",
+     "score": 0.447
+    },
+    {
+     "db": "film_rank",
+     "score": 0.425
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Pixel_aspect_ratio_PAR\", \"Country\"\nFROM \"TV_Channel\"\nWHERE \"Language\" <> 'English'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3 / 16:9",
+     "Italy"
+    ],
+    [
+     "16:9",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ]
+   ],
+   "rows": [
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3 / 16:9",
+     "Italy"
+    ],
+    [
+     "16:9",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0640",
+   "db_id": "tvshow",
+   "question": "What is the pixel aspect ratio and country of origin for all TV channels that do not use English?",
+   "gold_sql": "SELECT Pixel_aspect_ratio_PAR ,  country FROM tv_channel WHERE LANGUAGE != 'English'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1054,
+   "joins_in_prompt": 0,
+   "system_chars": 4445,
+   "vote": null,
+   "examples": [
+    {
+     "db": "customers_and_addresses",
+     "score": 0.488
+    },
+    {
+     "db": "customers_campaigns_ecommerce",
+     "score": 0.441
+    },
+    {
+     "db": "film_rank",
+     "score": 0.438
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Pixel_aspect_ratio_PAR\", \"Country\" FROM \"TV_Channel\" WHERE \"Language\" <> 'English'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3 / 16:9",
+     "Italy"
+    ],
+    [
+     "16:9",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ]
+   ],
+   "rows": [
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ],
+    [
+     "4:3 / 16:9",
+     "Italy"
+    ],
+    [
+     "16:9",
+     "Italy"
+    ],
+    [
+     "4:3",
+     "Italy"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0691",
+   "db_id": "voter_1",
+   "question": "What is last date created of votes from the state 'CA'?",
+   "gold_sql": "SELECT max(created) FROM votes WHERE state  =  'CA'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1465,
+   "joins_in_prompt": 0,
+   "system_chars": 4192,
+   "vote": null,
+   "examples": [
+    {
+     "db": "match_season",
+     "score": 0.414
+    },
+    {
+     "db": "election_representative",
+     "score": 0.399
+    },
+    {
+     "db": "college_1",
+     "score": 0.368
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT max(\"created\") FROM \"VOTES\" WHERE \"state\" = 'CA'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "2018-03-09T19:03:39"
+    ]
+   ],
+   "rows": [
+    [
+     "2018-03-09T19:03:39"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0698",
+   "db_id": "voter_1",
+   "question": "What is the area code in which the most voters voted?",
+   "gold_sql": "SELECT T1.area_code FROM area_code_state AS T1 JOIN votes AS T2 ON T1.state  =  T2.state GROUP BY T1.area_code ORDER BY count(*) DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1106,
+   "joins_in_prompt": 0,
+   "system_chars": 4164,
+   "vote": null,
+   "examples": [
+    {
+     "db": "ship_1",
+     "score": 0.456
+    },
+    {
+     "db": "geo",
+     "score": 0.279
+    },
+    {
+     "db": "storm_record",
+     "score": 0.272
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"area_code\"\nFROM \"VOTES\" AS v\nJOIN \"AREA_CODE_STATE\" AS a ON v.\"state\" = a.\"state\"\nGROUP BY \"area_code\"\nORDER BY count(*) DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     212
+    ]
+   ],
+   "rows": [
+    [
+     212
+    ]
+   ]
+  },
+  {
+   "id": "dev-0700",
+   "db_id": "voter_1",
+   "question": "List the area codes in which voters voted both for the contestant 'Tabatha Gehling' and the contestant 'Kelly Clauss'.",
+   "gold_sql": "SELECT T3.area_code FROM contestants AS T1 JOIN votes AS T2 ON T1.contestant_number  =  T2.contestant_number JOIN area_code_state AS T3 ON T2.state  =  T3.state WHERE T1.contestant_name  =  'Tabatha Gehling' INTERSECT SELECT T3.area_code FROM contestants AS T1 JOIN votes AS T2 ON T1.contestant_number  =  T2.contestant_number JOIN area_code_state AS T3 ON T2.state  =  T3.state WHERE T1.contestant_name  =  'Kelly Clauss'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1356,
+   "joins_in_prompt": 0,
+   "system_chars": 4269,
+   "vote": null,
+   "examples": [
+    {
+     "db": "wrestler",
+     "score": 0.29
+    },
+    {
+     "db": "music_4",
+     "score": 0.283
+    },
+    {
+     "db": "company_office",
+     "score": 0.273
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT DISTINCT a.\"area_code\"\nFROM \"VOTES\" v\nJOIN \"CONTESTANTS\" c ON v.\"contestant_number\" = c.\"contestant_number\"\nJOIN \"AREA_CODE_STATE\" a ON v.\"state\" = a.\"state\"\nWHERE c.\"contestant_name\" = 'Tabatha Gehling'\nINTERSECT\nSELECT DISTINCT a.\"area_code\"\nFROM \"VOTES\" v\nJOIN \"CONTESTANTS\" c ON v.\"contestant_number\" = c.\"contestant_number\"\nJOIN \"AREA_CODE_STATE\" a ON v.\"state\" = a.\"state\"\nWHERE c.\"contestant_name\" = 'Kelly Clauss'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     212
+    ],
+    [
+     315
+    ],
+    [
+     347
+    ],
+    [
+     516
+    ],
+    [
+     518
+    ]
+   ],
+   "rows": [
+    [
+     212
+    ],
+    [
+     315
+    ],
+    [
+     347
+    ],
+    [
+     516
+    ],
+    [
+     518
+    ]
+   ]
+  },
+  {
+   "id": "dev-0714",
+   "db_id": "world_1",
+   "question": "What are the population and life expectancies in Brazil?",
+   "gold_sql": "SELECT Population ,  LifeExpectancy FROM country WHERE Name  =  'Brazil'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1332,
+   "joins_in_prompt": 0,
+   "system_chars": 4201,
+   "vote": null,
+   "examples": [
+    {
+     "db": "party_host",
+     "score": 0.787
+    },
+    {
+     "db": "performance_attendance",
+     "score": 0.787
+    },
+    {
+     "db": "phone_market",
+     "score": 0.787
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Population\", \"LifeExpectancy\"\nFROM \"country\"\nWHERE \"Name\" = 'Brazil';",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     170115000,
+     62.9
+    ]
+   ],
+   "rows": [
+    [
+     170115000,
+     62.9
+    ]
+   ]
+  },
+  {
+   "id": "dev-0722",
+   "db_id": "world_1",
+   "question": "What is the total population and maximum GNP in Asia?",
+   "gold_sql": "SELECT sum(Population) ,  max(GNP) FROM country WHERE Continent  =  'Asia'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1028,
+   "joins_in_prompt": 0,
+   "system_chars": 4578,
+   "vote": null,
+   "examples": [
+    {
+     "db": "train_station",
+     "score": 0.569
+    },
+    {
+     "db": "yelp",
+     "score": 0.465
+    },
+    {
+     "db": "yelp",
+     "score": 0.438
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT SUM(\"Population\") AS total_population, MAX(\"GNP\") AS max_gnp\nFROM \"country\"\nWHERE \"Continent\" = 'Asia'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     3705025700,
+     3787042
+    ]
+   ],
+   "rows": [
+    [
+     3705025700,
+     3787042
+    ]
+   ]
+  },
+  {
+   "id": "dev-0724",
+   "db_id": "world_1",
+   "question": "What is the average life expectancy in African countries that are republics?",
+   "gold_sql": "SELECT avg(LifeExpectancy) FROM country WHERE Continent  =  'Africa' AND GovernmentForm  =  'Republic'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 1460,
+   "joins_in_prompt": 0,
+   "system_chars": 4305,
+   "vote": null,
+   "examples": [
+    {
+     "db": "yelp",
+     "score": 0.436
+    },
+    {
+     "db": "yelp",
+     "score": 0.39
+    },
+    {
+     "db": "party_host",
+     "score": 0.382
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT AVG(\"LifeExpectancy\") FROM \"country\"\nWHERE \"Continent\" = 'Africa' AND \"GovernmentForm\" ILIKE '%Republic%';",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     50.84347826086956
+    ]
+   ],
+   "rows": [
+    [
+     51.0612244897959
+    ]
+   ]
+  },
+  {
+   "id": "dev-0731",
+   "db_id": "world_1",
+   "question": "Give the mean GNP and total population of nations which are considered US territory.",
+   "gold_sql": "SELECT avg(GNP) ,  sum(population) FROM country WHERE GovernmentForm  =  'US Territory'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 1313,
+   "joins_in_prompt": 0,
+   "system_chars": 4383,
+   "vote": null,
+   "examples": [
+    {
+     "db": "customers_and_invoices",
+     "score": 0.264
+    },
+    {
+     "db": "customers_card_transactions",
+     "score": 0.205
+    },
+    {
+     "db": "gas_company",
+     "score": 0.204
+    }
+   ],
+   "failure": null,
+   "sql": null,
+   "query_error": "no query",
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     510.3333333333333,
+     329000
+    ]
+   ],
+   "rows": null
+  },
+  {
+   "id": "dev-0733",
+   "db_id": "world_1",
+   "question": "What is the number of distinct languages used around the world?",
+   "gold_sql": "SELECT count(DISTINCT LANGUAGE) FROM countrylanguage",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1205,
+   "joins_in_prompt": 0,
+   "system_chars": 4242,
+   "vote": null,
+   "examples": [
+    {
+     "db": "program_share",
+     "score": 0.437
+    },
+    {
+     "db": "insurance_and_eClaims",
+     "score": 0.427
+    },
+    {
+     "db": "insurance_and_eClaims",
+     "score": 0.421
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(DISTINCT \"Language\") AS distinct_languages\nFROM \"countrylanguage\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     457
+    ]
+   ],
+   "rows": [
+    [
+     457
+    ]
+   ]
+  },
+  {
+   "id": "dev-0734",
+   "db_id": "world_1",
+   "question": "How many type of governments are in Africa?",
+   "gold_sql": "SELECT count(DISTINCT GovernmentForm) FROM country WHERE Continent  =  'Africa'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1100,
+   "joins_in_prompt": 0,
+   "system_chars": 4283,
+   "vote": null,
+   "examples": [
+    {
+     "db": "sakila_1",
+     "score": 0.6
+    },
+    {
+     "db": "bike_1",
+     "score": 0.577
+    },
+    {
+     "db": "wine_1",
+     "score": 0.577
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT COUNT(DISTINCT \"GovernmentForm\") FROM \"country\" WHERE \"Continent\" = 'Africa'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     10
+    ]
+   ],
+   "rows": [
+    [
+     10
+    ]
+   ]
+  },
+  {
+   "id": "dev-0737",
+   "db_id": "world_1",
+   "question": "How many languages are spoken in Aruba?",
+   "gold_sql": "SELECT COUNT(T2.Language) FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T1.Name  =  'Aruba'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1116,
+   "joins_in_prompt": 0,
+   "system_chars": 4283,
+   "vote": null,
+   "examples": [
+    {
+     "db": "sakila_1",
+     "score": 0.516
+    },
+    {
+     "db": "bike_1",
+     "score": 0.496
+    },
+    {
+     "db": "wine_1",
+     "score": 0.496
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT COUNT(*) FROM \"countrylanguage\" WHERE \"CountryCode\" = 'ABW'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     4
+    ]
+   ],
+   "rows": [
+    [
+     4
+    ]
+   ]
+  },
+  {
+   "id": "dev-0743",
+   "db_id": "world_1",
+   "question": "Which continent speaks the most languages?",
+   "gold_sql": "SELECT T1.Continent FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode GROUP BY T1.Continent ORDER BY COUNT(*) DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 1013,
+   "joins_in_prompt": 0,
+   "system_chars": 4355,
+   "vote": null,
+   "examples": [
+    {
+     "db": "geo",
+     "score": 0.37
+    },
+    {
+     "db": "chinook_1",
+     "score": 0.335
+    },
+    {
+     "db": "company_office",
+     "score": 0.335
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT c.\"Continent\", COUNT(DISTINCT cl.\"Language\") AS language_count\nFROM \"country\" AS c\nJOIN \"countrylanguage\" AS cl ON c.\"Code\" = cl.\"CountryCode\"\nGROUP BY c.\"Continent\"\nORDER BY language_count DESC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Africa"
+    ]
+   ],
+   "rows": [
+    [
+     "Africa",
+     215
+    ],
+    [
+     "Asia",
+     138
+    ],
+    [
+     "Europe",
+     62
+    ],
+    [
+     "Oceania",
+     43
+    ],
+    [
+     "North America",
+     43
+    ]
+   ]
+  },
+  {
+   "id": "dev-0752",
+   "db_id": "world_1",
+   "question": "What are the regions that use English or Dutch?",
+   "gold_sql": "SELECT DISTINCT T1.Region FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T2.Language  =  'English' OR T2.Language  =  'Dutch'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1064,
+   "joins_in_prompt": 0,
+   "system_chars": 4601,
+   "vote": null,
+   "examples": [
+    {
+     "db": "scholar",
+     "score": 0.809
+    },
+    {
+     "db": "perpetrator",
+     "score": 0.444
+    },
+    {
+     "db": "entrepreneur",
+     "score": 0.439
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT DISTINCT \"Region\"\nFROM \"country\" AS c\nJOIN \"countrylanguage\" AS l ON l.\"CountryCode\" = c.\"Code\"\nWHERE l.\"Language\" IN ('English', 'Dutch')\nORDER BY \"Region\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Caribbean"
+    ],
+    [
+     "Polynesia"
+    ],
+    [
+     "Australia and New Zealand"
+    ],
+    [
+     "Western Europe"
+    ],
+    [
+     "Middle East"
+    ]
+   ],
+   "rows": [
+    [
+     "Australia and New Zealand"
+    ],
+    [
+     "British Islands"
+    ],
+    [
+     "Caribbean"
+    ],
+    [
+     "Central America"
+    ],
+    [
+     "Eastern Africa"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0756",
+   "db_id": "world_1",
+   "question": "Which language is the most popular on the Asian continent?",
+   "gold_sql": "SELECT T2.Language FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T1.Continent  =  'Asia' GROUP BY T2.Language ORDER BY COUNT (*) DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1282,
+   "joins_in_prompt": 0,
+   "system_chars": 4472,
+   "vote": null,
+   "examples": [
+    {
+     "db": "geo",
+     "score": 0.472
+    },
+    {
+     "db": "insurance_policies",
+     "score": 0.445
+    },
+    {
+     "db": "e_government",
+     "score": 0.421
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT cl.\"Language\"\nFROM \"countrylanguage\" AS cl\nJOIN \"country\" AS c ON cl.\"CountryCode\" = c.\"Code\"\nWHERE c.\"Continent\" = 'Asia'\nGROUP BY cl.\"Language\"\nORDER BY SUM(cl.\"Percentage\") DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Arabic"
+    ]
+   ],
+   "rows": [
+    [
+     "Arabic"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0760",
+   "db_id": "world_1",
+   "question": "Find the city with the largest population that uses English.",
+   "gold_sql": "SELECT T1.Name ,  T1.Population FROM city AS T1 JOIN countrylanguage AS T2 ON T1.CountryCode  =  T2.CountryCode WHERE T2.Language  =  'English' ORDER BY T1.Population DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 998,
+   "joins_in_prompt": 0,
+   "system_chars": 4296,
+   "vote": null,
+   "examples": [
+    {
+     "db": "company_office",
+     "score": 0.527
+    },
+    {
+     "db": "city_record",
+     "score": 0.517
+    },
+    {
+     "db": "geo",
+     "score": 0.485
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\", \"Population\"\nFROM \"city\"\nWHERE \"CountryCode\" IN (\n  SELECT \"CountryCode\" FROM \"countrylanguage\" WHERE \"Language\" = 'English'\n)\nORDER BY \"Population\" DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "New York",
+     8008278
+    ]
+   ],
+   "rows": [
+    [
+     "New York",
+     8008278
+    ]
+   ]
+  },
+  {
+   "id": "dev-0768",
+   "db_id": "world_1",
+   "question": "What is the official language spoken in the country whose head of state is Beatrix?",
+   "gold_sql": "SELECT T2.Language FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T1.HeadOfState  =  'Beatrix' AND T2.IsOfficial  =  'T'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 1394,
+   "joins_in_prompt": 0,
+   "system_chars": 4548,
+   "vote": null,
+   "examples": [
+    {
+     "db": "party_host",
+     "score": 0.529
+    },
+    {
+     "db": "behavior_monitoring",
+     "score": 0.527
+    },
+    {
+     "db": "behavior_monitoring",
+     "score": 0.514
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Language\"\nFROM \"countrylanguage\"\nWHERE \"CountryCode\" IN (SELECT \"Code\" FROM \"country\" WHERE \"HeadOfState\" = 'Beatrix')\n  AND \"IsOfficial\" = 'T'",
+   "query_error": null,
+   "repaired": true,
+   "fixed_locally": null,
+   "first_error": "Invalid Input Error: More than one row returned by a subquery used as an expression - scalar subqueries can only return a single row.",
+   "gold_rows": [
+    [
+     "Dutch"
+    ],
+    [
+     "Dutch"
+    ],
+    [
+     "Papiamento"
+    ],
+    [
+     "Dutch"
+    ]
+   ],
+   "rows": [
+    [
+     "Dutch"
+    ],
+    [
+     "Dutch"
+    ],
+    [
+     "Papiamento"
+    ],
+    [
+     "Dutch"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0769",
+   "db_id": "world_1",
+   "question": "What is the official language used in the country the name of whose head of state is Beatrix.",
+   "gold_sql": "SELECT T2.Language FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode WHERE T1.HeadOfState  =  'Beatrix' AND T2.IsOfficial  =  'T'",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": true,
+   "lenient": true,
+   "ms": 890,
+   "joins_in_prompt": 0,
+   "system_chars": 4493,
+   "vote": null,
+   "examples": [
+    {
+     "db": "music_2",
+     "score": 0.675
+    },
+    {
+     "db": "insurance_and_eClaims",
+     "score": 0.644
+    },
+    {
+     "db": "party_host",
+     "score": 0.613
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Language\" FROM \"countrylanguage\" AS t1 JOIN \"country\" AS t2 ON t1.\"CountryCode\" = t2.\"Code\" WHERE t2.\"HeadOfState\" = 'Beatrix' AND t1.\"IsOfficial\" = 'T'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Dutch"
+    ],
+    [
+     "Dutch"
+    ],
+    [
+     "Papiamento"
+    ],
+    [
+     "Dutch"
+    ]
+   ],
+   "rows": [
+    [
+     "Dutch"
+    ],
+    [
+     "Dutch"
+    ],
+    [
+     "Papiamento"
+    ],
+    [
+     "Dutch"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0791",
+   "db_id": "world_1",
+   "question": "Give the name, population, and head of state for the country that has the largest area.",
+   "gold_sql": "SELECT Name ,  population ,  HeadOfState FROM country ORDER BY SurfaceArea DESC LIMIT 1",
+   "ordered": true,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 711,
+   "joins_in_prompt": 0,
+   "system_chars": 4408,
+   "vote": null,
+   "examples": [
+    {
+     "db": "school_player",
+     "score": 0.634
+    },
+    {
+     "db": "products_gen_characteristics",
+     "score": 0.587
+    },
+    {
+     "db": "geo",
+     "score": 0.532
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\", \"Population\", \"HeadOfState\"\nFROM \"country\"\nORDER BY \"SurfaceArea\" DESC\nLIMIT 1",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "Russian Federation",
+     146934000,
+     "Vladimir Putin"
+    ]
+   ],
+   "rows": [
+    [
+     "Russian Federation",
+     146934000,
+     "Vladimir Putin"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0792",
+   "db_id": "world_1",
+   "question": "Return the country name and the numbers of languages spoken for each country that speaks at least 3 languages.",
+   "gold_sql": "SELECT COUNT(T2.Language) ,  T1.Name FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode GROUP BY T1.Name HAVING COUNT(*)  >  2",
+   "ordered": false,
+   "gold_joins": true,
+   "strict": false,
+   "lenient": false,
+   "ms": 835,
+   "joins_in_prompt": 0,
+   "system_chars": 4382,
+   "vote": null,
+   "examples": [
+    {
+     "db": "scholar",
+     "score": 0.344
+    },
+    {
+     "db": "movie_1",
+     "score": 0.331
+    },
+    {
+     "db": "musical",
+     "score": 0.325
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"Name\", COUNT(*) AS language_count\nFROM \"country\" AS c\nJOIN \"countrylanguage\" AS l ON c.\"Code\" = l.\"CountryCode\"\nGROUP BY c.\"Name\"\nHAVING COUNT(*) >= 3\nORDER BY language_count DESC\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     4,
+     "Aruba"
+    ],
+    [
+     5,
+     "Afghanistan"
+    ],
+    [
+     9,
+     "Angola"
+    ],
+    [
+     3,
+     "Albania"
+    ],
+    [
+     4,
+     "Andorra"
+    ]
+   ],
+   "rows": [
+    [
+     "United States",
+     12
+    ],
+    [
+     "India",
+     12
+    ],
+    [
+     "China",
+     12
+    ],
+    [
+     "Russian Federation",
+     12
+    ],
+    [
+     "Canada",
+     12
+    ]
+   ]
+  },
+  {
+   "id": "dev-0807",
+   "db_id": "world_1",
+   "question": "Count the number of countries in Asia.",
+   "gold_sql": "SELECT count(*) FROM country WHERE continent  =  'Asia'",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 838,
+   "joins_in_prompt": 0,
+   "system_chars": 4127,
+   "vote": null,
+   "examples": [
+    {
+     "db": "candidate_poll",
+     "score": 0.86
+    },
+    {
+     "db": "college_3",
+     "score": 0.86
+    },
+    {
+     "db": "entrepreneur",
+     "score": 0.86
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"country\" WHERE \"Continent\" = 'Asia'",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     51
+    ]
+   ],
+   "rows": [
+    [
+     51
+    ]
+   ]
+  },
+  {
+   "id": "dev-0821",
+   "db_id": "world_1",
+   "question": "Return the codes of countries for which Spanish is the predominantly spoken language.",
+   "gold_sql": "SELECT CountryCode ,  max(Percentage) FROM countrylanguage WHERE LANGUAGE  =  'Spanish' GROUP BY CountryCode",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 1127,
+   "joins_in_prompt": 0,
+   "system_chars": 4458,
+   "vote": null,
+   "examples": [
+    {
+     "db": "products_gen_characteristics",
+     "score": 0.353
+    },
+    {
+     "db": "farm",
+     "score": 0.319
+    },
+    {
+     "db": "apartment_rentals",
+     "score": 0.297
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"CountryCode\"\nFROM \"countrylanguage\"\nWHERE \"Language\" = 'Spanish'\nORDER BY \"Percentage\" DESC\nLIMIT 100",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "ABW",
+     7.4
+    ],
+    [
+     "AND",
+     44.6
+    ],
+    [
+     "ARG",
+     96.8
+    ],
+    [
+     "BLZ",
+     31.6
+    ],
+    [
+     "BOL",
+     87.7
+    ]
+   ],
+   "rows": [
+    [
+     "SLV"
+    ],
+    [
+     "CUB"
+    ],
+    [
+     "COL"
+    ],
+    [
+     "DOM"
+    ],
+    [
+     "NIC"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0432",
+   "db_id": "wta_1",
+   "question": "Count the number of matches.",
+   "gold_sql": "SELECT count(*) FROM matches",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1276,
+   "joins_in_prompt": 0,
+   "system_chars": 4511,
+   "vote": null,
+   "examples": [
+    {
+     "db": "candidate_poll",
+     "score": 1
+    },
+    {
+     "db": "college_3",
+     "score": 1
+    },
+    {
+     "db": "entrepreneur",
+     "score": 1
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT count(*) FROM \"matches\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     278
+    ]
+   ],
+   "rows": [
+    [
+     278
+    ]
+   ]
+  },
+  {
+   "id": "dev-0439",
+   "db_id": "wta_1",
+   "question": "Find the highest rank of losers in all matches.",
+   "gold_sql": "SELECT min(loser_rank) FROM matches",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": false,
+   "lenient": false,
+   "ms": 1062,
+   "joins_in_prompt": 0,
+   "system_chars": 4648,
+   "vote": null,
+   "examples": [
+    {
+     "db": "epinions_1",
+     "score": 0.76
+    },
+    {
+     "db": "candidate_poll",
+     "score": 0.572
+    },
+    {
+     "db": "small_bank_1",
+     "score": 0.541
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT max(\"loser_rank\") FROM \"matches\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     1
+    ]
+   ],
+   "rows": [
+    [
+     112
+    ]
+   ]
+  },
+  {
+   "id": "dev-0445",
+   "db_id": "wta_1",
+   "question": "Find the name of tourney that has more than 10 matches.",
+   "gold_sql": "SELECT tourney_name FROM matches GROUP BY tourney_name HAVING count(*)  >  10",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1176,
+   "joins_in_prompt": 0,
+   "system_chars": 4745,
+   "vote": null,
+   "examples": [
+    {
+     "db": "coffee_shop",
+     "score": 0.727
+    },
+    {
+     "db": "movie_1",
+     "score": 0.687
+    },
+    {
+     "db": "hr_1",
+     "score": 0.594
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"tourney_name\"\nFROM \"matches\"\nGROUP BY \"tourney_name\"\nHAVING count(*) > 10",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     "WTA Championships"
+    ],
+    [
+     "Australian Open"
+    ],
+    [
+     "Indian Wells"
+    ],
+    [
+     "Miami"
+    ],
+    [
+     "French Open"
+    ]
+   ],
+   "rows": [
+    [
+     "WTA Championships"
+    ],
+    [
+     "Australian Open"
+    ],
+    [
+     "Indian Wells"
+    ],
+    [
+     "Miami"
+    ],
+    [
+     "French Open"
+    ]
+   ]
+  },
+  {
+   "id": "dev-0482",
+   "db_id": "wta_1",
+   "question": "How many matches were played in each year?",
+   "gold_sql": "SELECT count(*) ,  YEAR FROM matches GROUP BY YEAR",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1094,
+   "joins_in_prompt": 0,
+   "system_chars": 4820,
+   "vote": null,
+   "examples": [
+    {
+     "db": "baseball_1",
+     "score": 0.805
+    },
+    {
+     "db": "baseball_1",
+     "score": 0.805
+    },
+    {
+     "db": "college_1",
+     "score": 0.577
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"year\", count(*) AS matches\nFROM \"matches\"\nGROUP BY \"year\"\nORDER BY \"year\"",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     12,
+     2013
+    ],
+    [
+     158,
+     2016
+    ],
+    [
+     108,
+     2017
+    ]
+   ],
+   "rows": [
+    [
+     2013,
+     12
+    ],
+    [
+     2016,
+     158
+    ],
+    [
+     2017,
+     108
+    ]
+   ]
+  },
+  {
+   "id": "dev-0490",
+   "db_id": "wta_1",
+   "question": "How many players are there for each hand type?",
+   "gold_sql": "SELECT count(*) ,  hand FROM players GROUP BY hand",
+   "ordered": false,
+   "gold_joins": false,
+   "strict": true,
+   "lenient": true,
+   "ms": 1385,
+   "joins_in_prompt": 0,
+   "system_chars": 4693,
+   "vote": null,
+   "examples": [
+    {
+     "db": "allergy_1",
+     "score": 0.86
+    },
+    {
+     "db": "culture_company",
+     "score": 0.86
+    },
+    {
+     "db": "manufactory_1",
+     "score": 0.86
+    }
+   ],
+   "failure": null,
+   "sql": "SELECT \"hand\", count(*) AS player_count\nFROM \"players\"\nGROUP BY \"hand\"\nORDER BY player_count DESC",
+   "query_error": null,
+   "repaired": false,
+   "fixed_locally": null,
+   "first_error": null,
+   "gold_rows": [
+    [
+     954,
+     ""
+    ],
+    [
+     487,
+     "L"
+    ],
+    [
+     5028,
+     "R"
+    ],
+    [
+     14193,
+     "U"
+    ]
+   ],
+   "rows": [
+    [
+     "U",
+     14193
+    ],
+    [
+     "R",
+     5028
+    ],
+    [
+     "",
+     954
+    ],
+    [
+     "L",
+     487
+    ]
+   ]
+  }
+ ]
+}

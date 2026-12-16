@@ -1,13 +1,17 @@
 """Prepare a Spider dev subset for the assistant evaluation.
 
-usage: python eval/spider/prepare.py <spider_data.zip> [n] [seed]
+usage: python eval/spider/prepare.py <spider_data.zip> [n] [seed] [out]
 
 The zip is the Spider release re-hosted at huggingface.co/datasets/HAL-9001/spider-databases
 (checked against its published SHA-256). Spider is by Yu et al. (2018), CC BY-SA 4.0.
 
 Writes eval/spider/.data/ (not committed):
   db/<db_id>/<table>.parquet   every table of every dev database, exported through DuckDB
-  sample.json                  n questions drawn with `seed` from the eligible ones
+  sample.json                  n questions drawn with `seed` from the eligible ones (or [out])
+
+With the same seed a larger sample holds the smaller one: random.sample draws its first n
+items the same way for any size up to the population, so sample-300.json contains the 100
+questions of sample.json and results on the two can be compared question by question.
 
 A question is eligible when its gold SQL runs on the original SQLite database and on the
 Parquet copies in DuckDB (the engine the app uses) with the same result, and that result has
@@ -95,6 +99,7 @@ def main():
     zip_path = Path(sys.argv[1])
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 100
     seed = int(sys.argv[3]) if len(sys.argv) > 3 else 2026
+    out_name = sys.argv[4] if len(sys.argv) > 4 else "sample.json"
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     if digest != SHA256:
         sys.exit(f"checksum mismatch: {digest}")
@@ -167,7 +172,7 @@ def main():
                              "ordered": ordered, "tables": tables[db]})
 
     sample = sorted(random.Random(seed).sample(eligible, n), key=lambda item: (item["db_id"], item["id"]))
-    (OUT / "sample.json").write_text(json.dumps({"seed": seed, "eligible": len(eligible), "dev_total": len(dev),
+    (OUT / out_name).write_text(json.dumps({"seed": seed, "eligible": len(eligible), "dev_total": len(dev),
                                                   "left_out": reasons, "repaired_strings": repaired, "questions": sample},
                                                  ensure_ascii=False, indent=1), encoding="utf-8")
     by_db = {}

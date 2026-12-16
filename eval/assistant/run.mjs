@@ -12,7 +12,9 @@
  *
  * Options: --provider (ollama | openai | anthropic | groq | deepseek; hosted ones go
  * through the bridge server at --api with --key), --model, --ollama, --base (the
- * app, default http://127.0.0.1:5173), --only E01,S02, --out <file stem>. */
+ * app, default http://127.0.0.1:5173), --only E01,S02, --out <file stem>; and the
+ * assistant's switches, as in eval/spider/run.mjs: --local-repair on, --samples <n>,
+ * --examples <n>, --columns exact (all off by default, as in the app). */
 
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -39,6 +41,12 @@ const llm = {
   apiKey: args.key || "",
 };
 const apiBase = args.api || "http://127.0.0.1:8010/api/v1";
+const switches = {
+  localRepair: args["local-repair"] === "on",
+  samples: Math.max(1, Number(args.samples) || 1),
+  examples: Math.max(0, Number(args.examples) || 0),
+  exactColumns: args.columns === "exact",
+};
 const spec = JSON.parse(readFileSync(join(here, "questions.json"), "utf8"));
 const only = typeof args.only === "string" ? new Set(args.only.split(",")) : null;
 const questions = spec.questions.filter((item) => !only || only.has(item.id));
@@ -127,11 +135,11 @@ async function ask(item) {
 
 const askOnce = (item) =>
   page.evaluate(
-    async ({ message, table, llm: model, apiBase: api }) => {
+    async ({ message, table, llm: model, apiBase: api, switches: options }) => {
       const agent = await import("/src/assistant/agent.js");
       const started = performance.now();
       try {
-        const out = await agent.askAssistant({ apiBase: api, llm: model, message, history: [], tables: [table] });
+        const out = await agent.askAssistant({ apiBase: api, llm: model, message, history: [], tables: [table], ...options });
         return {
           ms: Math.round(performance.now() - started),
           reply: out.reply,
@@ -147,7 +155,7 @@ const askOnce = (item) =>
         return { ms: Math.round(performance.now() - started), reply: "", queries: [], failure: problem.message };
       }
     },
-    { message: item.question, table: tables[spec.datasets[item.dataset]], llm, apiBase },
+    { message: item.question, table: tables[spec.datasets[item.dataset]], llm, apiBase, switches },
   );
 
 let gpu = null;
@@ -218,6 +226,7 @@ const summary = {
   model: `${llm.provider}:${llm.model}`,
   gpu,
   when: new Date().toISOString(),
+  switches,
   execution_accuracy: pct(share(answers, (row) => row.lenient), answers.length),
   execution_accuracy_strict: pct(share(answers, (row) => row.strict), answers.length),
   accuracy_english: pct(share(answers.filter((row) => row.lang === "en"), (row) => row.lenient), answers.filter((row) => row.lang === "en").length),

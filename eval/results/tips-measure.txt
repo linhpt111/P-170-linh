@@ -1,0 +1,15 @@
+eval/tips/measure.mjs on 2026-12-14, http://127.0.0.1:5173 (DuckDB-WASM 1.32.0, headless Chromium), table of
+1,000,000 rows and 20 columns; editor run = count + first page of 500 rows; median of 5 after a warm-up.
+Measured while an evaluation run used the same CPU, without pinning to the P cores: read the ratios, not
+the milliseconds.
+
+pattern          before      after   ratio  rows before -> after
+limit_filter        27 ms ->     16 ms x1.7 rows 990005 -> 1000
+limit_plain         11 ms ->     14 ms x0.8 rows 1000000 -> 1000
+star_filter         25 ms ->     17 ms x1.5 rows 100000 -> 100000
+star_order         369 ms ->    335 ms x1.1 rows 1000000 -> 1000000
+order_limit        344 ms ->    104 ms x3.3 rows 1000000 -> 1000
+wildcard           280 ms ->    277 ms x1.0 rows 3000 -> 1110
+wildcard_count     423 ms ->    287 ms x1.5 rows 1 -> 1
+distinct          1202 ms ->    138 ms x8.7 rows 1000000 -> 10000
+cross                9 ms ->      6 ms x1.5 rows 1 -> 1

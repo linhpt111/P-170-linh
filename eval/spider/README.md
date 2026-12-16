@@ -76,6 +76,28 @@ The first run also found an engine bug: a `CHECKPOINT` scheduled after the histo
 could land between the steps of the next assistant query and hang the engine (fixed in
 `frontend/src/engine/duckdb.js`, with a regression test).
 
+## Tuning and test sets
+
+The 100 questions above were read while the repair round was designed, so they no longer measure
+it fairly. `eval/PROTOCOL.md` sets out what replaced them: a 300-question tuning sample on which
+changes are tried, and test sets run once per frozen configuration (the other 500 eligible Spider
+questions).
+
+```
+python eval/spider/prepare.py path/to/spider_data.zip 300 2026 sample-300.json   # holds the 100 of sample.json
+python eval/spider/prepare.py path/to/spider_data.zip 800 2026 sample-all.json
+node eval/spider/heldout.mjs sample-all.json sample-300.json sample-heldout.json
+node eval/spider/run.mjs --sample sample-300.json --joins off --model qwen2.5-coder:1.5b --ollama http://127.0.0.1:11434
+node eval/compare.mjs eval/results/<before>.json eval/results/<after>.json --labels A,B
+```
+
+`--joins off|list|inline` sets how the relationships reach the first prompt (off is the app's
+setting: the repair round only). On the tuning set neither `list` nor `inline` raised execution
+accuracy, with Qwen2.5-Coder 1.5B or DeepSeek, and `list` lowered it on single-table questions;
+the numbers and the decision are in `eval/PROTOCOL.md` and `eval/results/compare-spider300-*.md`.
+The Parquet files reach the page from a local server (`eval/serve.mjs`) rather than through
+Playwright, which cannot pass files above about 75 MB.
+
 ## Relationships between tables
 
 When a query fails, the repair round now shows the model the tables' structure and the relationships

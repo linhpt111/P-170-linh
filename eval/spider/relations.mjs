@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { serveFolder } from "../serve.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(join(here, "../../frontend/package.json"))("@playwright/test");
@@ -28,7 +29,7 @@ const args = Object.fromEntries(
 const base = args.base || "http://127.0.0.1:5173";
 const split = args.split === "dev" ? "dev" : "train";
 const data = join(here, ".data");
-const folder = join(data, split === "dev" ? "db" : "db-train");
+const folder = join(data, split === "train" ? "db-train" : "db");
 const declared = JSON.parse(readFileSync(join(data, "foreign_keys.json"), "utf8"));
 const only = typeof args.only === "string" ? new Set(args.only.split(",")) : null;
 const databases = readdirSync(folder, { withFileTypes: true })
@@ -38,6 +39,7 @@ const databases = readdirSync(folder, { withFileTypes: true })
   .sort();
 
 const pair = (a, b) => [a.toLowerCase(), b.toLowerCase()].sort().join(" = ");
+const files = await serveFolder(folder);
 const browser = await chromium.launch();
 const results = [];
 let tp = 0;
@@ -47,20 +49,16 @@ let fn = 0;
 for (const db of databases) {
   const tables = readdirSync(join(folder, db)).filter((name) => name.endsWith(".parquet")).map((name) => name.slice(0, -8));
   const context = await browser.newContext({ locale: "en-US" });
-  await context.route("**/spider-data/**", (route) => {
-    const relative = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/spider-data\//, ""));
-    return route.fulfill({ path: join(folder, relative), contentType: "application/octet-stream" });
-  });
   await context.addInitScript(() => window.localStorage.setItem("vdagent.tour.seen", "1"));
   const page = await context.newPage();
   await page.goto(base);
   await page.locator(".wb-sidebar").waitFor({ timeout: 120_000 });
   const out = await page
-    .evaluate(async ({ name, tables: names }) => {
+    .evaluate(async ({ name, tables: names, files: base }) => {
       const workspace = await import("/src/engine/workspace.js");
       const relations = await import("/src/engine/relations.js");
       for (const table of names) {
-        const blob = await (await fetch(`/spider-data/${name}/${encodeURIComponent(table)}.parquet`)).blob();
+        const blob = await (await fetch(`${base}/${name}/${encodeURIComponent(table)}.parquet`)).blob();
         await workspace.importSource({ source: new File([blob], `${table}.parquet`), fileName: `${table}.parquet` });
       }
       const datasets = await workspace.syncDatasets();
@@ -71,7 +69,7 @@ for (const db of databases) {
         tables: datasets.map((item) => item.table_name),
         found: found.map((item) => ({ from: `${item.from.table}.${item.from.column}`, to: `${item.to.table}.${item.to.column}`, reason: item.reason })),
       };
-    }, { name: db, tables })
+    }, { name: db, tables, files: files.url })
     .catch((error) => ({ error: error.message.split("\n")[0] }));
   await context.close();
   if (out.error) {
@@ -92,6 +90,7 @@ for (const db of databases) {
   console.log(`${db.padEnd(34)} tables ${String(tables.length).padStart(2)} declared ${String(gold.size).padStart(2)} found ${String(got.size).padStart(2)} hit ${String(hit.length).padStart(2)} ${String(out.ms).padStart(6)} ms${renamed.length ? `  renamed: ${renamed.join(", ")}` : ""}`);
 }
 await browser.close();
+await files.close();
 
 const times = results.filter((row) => row.ms !== undefined).map((row) => row.ms).sort((a, b) => a - b);
 const summary = {
