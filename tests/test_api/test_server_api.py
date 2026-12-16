@@ -86,6 +86,20 @@ async def test_chat_relays_the_stream_as_deltas(client, monkeypatch):
     assert seen["body"]["model"] == "claude-sonnet-5-5" and seen["body"]["stream"] is True
     # A model caught in a loop is cut off rather than left generating for minutes.
     assert seen["body"]["max_tokens"] == 1024
+    # The answer itself is asked at temperature 0.
+    assert seen["body"]["temperature"] == 0
+
+
+@pytest.mark.asyncio
+async def test_chat_passes_a_sampling_temperature_within_bounds(client, monkeypatch):
+    body = 'data: {"choices":[{"delta":{"content":"SELECT 1"}}]}\n\ndata: [DONE]\n\n'
+    seen = _mock_upstream(monkeypatch, lambda request: httpx.Response(200, text=body, headers={"Content-Type": "text/event-stream"}))
+    message = [{"role": "user", "content": "count rows"}]
+    sampled = await client.post("/api/v1/ai/chat", json={"provider": "deepseek", "api_key": "k", "messages": message, "temperature": 0.7})
+    assert sampled.status_code == 200
+    assert seen["body"]["temperature"] == 0.7
+    too_hot = await client.post("/api/v1/ai/chat", json={"provider": "deepseek", "api_key": "k", "messages": message, "temperature": 3})
+    assert too_hot.status_code == 422
 
 
 @pytest.mark.asyncio

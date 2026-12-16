@@ -22,7 +22,11 @@ export function QueryCard({ query, onRun, onOpenSql, showToast, running }) {
         <Code2 size={13} />
         <span>{t("Query")}</span>
         {query.primary ? <span className="wb-qcard-badge">{t("Primary")}</span> : null}
-        {query.repaired ? <span className="wb-qcard-badge" title={t("The first version failed; the model fixed it once.")}>{t("Fixed")}</span> : null}
+        {query.repaired ? (
+          <span className="wb-qcard-badge" title={t("The first version failed; the model fixed it once.")}>{t("Fixed")}</span>
+        ) : query.fixedLocally ? (
+          <span className="wb-qcard-badge" title={t("The first version failed; VDAgent fixed it from the error, without the model.")}>{t("Fixed")}</span>
+        ) : null}
         {query.title ? <span className="wb-qcard-title" title={t(query.title)}>{t(query.title)}</span> : null}
         <span className="wb-pane-spacer" />
         {!result && !query.error ? <IconButton icon={Play} label={t("Run")} size={13} onClick={() => onRun(query)} disabled={running} /> : null}

@@ -1,3 +1,7 @@
+/* Kiểm thử trực tiếp: giao diện, máy chủ cầu nối thật (cổng 8000) và CSDL thật chạy cùng nhau.
+ * Chỉ chạy khi đặt PLAYWRIGHT_LIVE=1; ba ca CSDL còn cần VDAGENT_TEST_DATABASES=1 và Docker
+ * (tests/integration/docker-compose.yml). Cách chạy: xem scripts/run-tests.ps1. */
+
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { trackRuntimeErrors } from "./support/mockApi.js";
@@ -7,6 +11,8 @@ const USER_ID = "da_analyst";
 
 test.skip(!process.env.PLAYWRIGHT_LIVE, "Set PLAYWRIGHT_LIVE=1 and provide PLAYWRIGHT_API_BASE.");
 
+// Máy chủ cầu nối thật trả lời /health và danh sách nhà cung cấp mô hình; nạp file CSV, xem trước và chạy
+// SQL trong trình duyệt mà không có lỗi.
 test("live: the server answers, and a CSV loads, previews and queries in the browser", async ({ page, request }) => {
   test.setTimeout(120_000);
   const health = await request.get(`${apiBase}/health`);
@@ -48,6 +54,8 @@ async function removeTestConnections(request, prefix) {
 }
 
 for (const db of DATABASES) {
+  // Lần lượt với PostgreSQL, MySQL, MariaDB thật: tài khoản có quyền ghi bị từ chối; tài khoản chỉ đọc được
+  // lưu (không lưu mật khẩu); nhập bảng orders vào trình duyệt rồi chạy SQL trực tiếp trên CSDL nguồn.
   test(`live: a ${db.type} source is connected, imported from and queried live`, async ({ page, request }) => {
     test.skip(!process.env.VDAGENT_TEST_DATABASES, "Needs the test databases (tests/integration/docker-compose.yml).");
     test.setTimeout(120_000);

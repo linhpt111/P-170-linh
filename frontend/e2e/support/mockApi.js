@@ -69,7 +69,7 @@ export async function installMockApi(page, { connections = [], preferences = nul
     const tablesMatch = path.match(/^\/connections\/([^/]+)\/tables$/);
     if (method === "POST" && tablesMatch) {
       if (!owned(tablesMatch[1])) return json({ detail: "Saved connection not found." }, 404);
-      return json({ source_type: "postgresql", database: "analytics", tables: [{ schema: "public", table: "scores" }] });
+      return json({ source_type: "postgresql", database: "analytics", tables: [{ schema: "public", table: "scores" }, { schema: "archive", table: "grades" }] });
     }
     const extractMatch = path.match(/^\/connections\/([^/]+)\/extract$/);
     if (method === "POST" && extractMatch) {
@@ -78,7 +78,8 @@ export async function installMockApi(page, { connections = [], preferences = nul
         status: 200,
         contentType: "text/csv",
         headers: {
-          "X-File-Name": "scores.csv",
+          // Named after the table asked for, as the server does.
+          "X-File-Name": `${(({ name, table_name: table }) => name || table || "scores")(JSON.parse(request.postData() || "{}"))}.csv`,
           "X-Source-Label": encodeURIComponent("Warehouse · public.scores"),
           // As a source table larger than the row limit: four rows sampled out of 250,000.
           "X-Source-Meta": encodeURIComponent(JSON.stringify({ connection_id: extractMatch[1], row_limit: 4, total_rows: 250000, sample: "random" })),

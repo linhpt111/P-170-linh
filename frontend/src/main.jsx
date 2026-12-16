@@ -1,6 +1,25 @@
 const rootElement = document.getElementById("root");
 rootElement.textContent = "Starting VDAgent...";
 
+// VDAgent registers no service worker. One whose scope covers this page was left by another
+// app that ran on this address (5173 is Vite's default port), and it can answer this app's
+// requests, the data engine's worker among them, with its own files. Remove it, and if it
+// already controls the page, load the page once more without it.
+const SERVICE_WORKER_RELOAD = "vdagent.foreign-service-worker-removed";
+navigator.serviceWorker
+  ?.getRegistrations()
+  .then(async (registrations) => {
+    const covering = registrations.filter((registration) => window.location.href.startsWith(registration.scope));
+    if (!covering.length) return;
+    await Promise.all(covering.map((registration) => registration.unregister()));
+    console.warn(`Removed ${covering.length} service worker(s) another app left on this address.`);
+    if (navigator.serviceWorker.controller && !window.sessionStorage.getItem(SERVICE_WORKER_RELOAD)) {
+      window.sessionStorage.setItem(SERVICE_WORKER_RELOAD, "1");
+      window.location.reload();
+    }
+  })
+  .catch(() => {});
+
 // The database engine is a large WebAssembly download; start it while the interface loads.
 import("./engine/duckdb.js").then((engine) => engine.database()).catch(() => {});
 

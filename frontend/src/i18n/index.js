@@ -8,18 +8,9 @@ let current = "en";
 
 export const LANGUAGE_NAMES = { en: "English", vi: "Tiếng Việt" };
 
-export function detectLanguage() {
-  const browser = (typeof navigator !== "undefined" && (navigator.languages?.[0] || navigator.language)) || "en";
-  return browser.toLowerCase().startsWith("vi") ? "vi" : "en";
-}
-
 export function setLanguage(code) {
   current = code in LANGUAGES ? code : "en";
   if (typeof document !== "undefined") document.documentElement.lang = current;
-}
-
-export function getLanguage() {
-  return current;
 }
 
 /* The text in the current language. `{name}` placeholders are filled from `values`. */

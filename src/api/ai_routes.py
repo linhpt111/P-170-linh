@@ -49,6 +49,9 @@ class ChatRequest(BaseModel):
     api_key: str | None = Field(default=None, max_length=512)
     base_url: str | None = Field(default=None, max_length=512)
     messages: list[ChatMessage] = Field(..., min_length=1, max_length=60)
+    # 0 for the answer itself; the assistant asks for a few more answers above 0 when it
+    # chooses among several by their results (self-consistency).
+    temperature: float = Field(default=0, ge=0, le=1.5)
 
 
 def _server_key(provider: str) -> str:
@@ -132,7 +135,7 @@ async def chat(request: ChatRequest) -> StreamingResponse:
         "model": model,
         "messages": [message.model_dump() for message in request.messages],
         "stream": True,
-        "temperature": 0,
+        "temperature": request.temperature,
         # An answer is a few short queries; a model caught in a loop stops here
         # instead of generating for minutes.
         "max_tokens": MAX_ANSWER_TOKENS,

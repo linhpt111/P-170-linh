@@ -1,6 +1,12 @@
-/* Performance tips for a query before it runs: what makes it slow or heavy,
- * and, where it is safe, a rewrite that fixes it. The checks read the SQL
- * text and the sizes of the tables it names; nothing is executed. */
+/* Performance tips for a query before it runs. The checks read the SQL text and the sizes of the
+ * tables it names; nothing is executed. Only patterns that cost time in this engine are flagged:
+ * measured in the app's DuckDB-WASM on a table of one million rows and 20 columns
+ * (eval/tips/measure.mjs), sorting a whole large result took 3.3 times as long as keeping its
+ * first 1,000 rows, and DISTINCT over every column 8.7 times as long as over two. A LIMIT, fewer
+ * columns or a wildcard at the end of a LIKE pattern changed the time by 1.7 times or less, since
+ * the editor reads one page of the result and DuckDB tests every value of a LIKE either way, so
+ * those are not flagged. A comma join without WHERE is flagged for its result, which is rarely
+ * the one meant. */
 
 import { bareQuery, splitStatements, statementType } from "../engine/sqlScript.js";
 
@@ -28,7 +34,7 @@ function tablesIn(sql, datasets) {
   return datasets.filter((dataset) => named.has(dataset.table_name.toLowerCase()));
 }
 
-/* [{ id, level: "info" | "warning", title, detail, fix?: { label, sql } }] */
+/* [{ id, level: "info" | "warning", title, detail }] */
 export function analyseQuery(sql, datasets = []) {
   const statements = splitStatements(sql || "");
   if (!statements.length) return [];
@@ -38,49 +44,23 @@ export function analyseQuery(sql, datasets = []) {
   const lower = text.toLowerCase();
   const tables = tablesIn(text, datasets);
   const largest = tables.reduce((max, table) => Math.max(max, Number(table.row_count || 0)), 0);
-  const aggregated = /\b(count|sum|avg|min|max|median|group\s+by|distinct)\b/i.test(text);
   const hasLimit = /\blimit\s+\d+/i.test(text);
   const tips = [];
 
-  if (largest >= LARGE_TABLE_ROWS && !hasLimit && !aggregated) {
-    tips.push({
-      id: "limit",
-      level: "warning",
-      title: "Add a LIMIT",
-      detail: `This reads every row of a ${largest.toLocaleString("en-US")}-row table. A LIMIT shows the first rows at once.`,
-      fix: { label: "Add LIMIT 1000", sql: `${last.replace(/\s+$/, "")}\nLIMIT 1000;` },
-    });
-  }
-  if (/select\s+\*/i.test(text) && tables.some((table) => (table.columns || []).length > 15)) {
-    tips.push({
-      id: "star",
-      level: "info",
-      title: "Select only the columns you need",
-      detail: "SELECT * reads every column; naming a few makes the query lighter on wide tables.",
-    });
-  }
   if (/\border\s+by\b/i.test(text) && !hasLimit && largest >= LARGE_TABLE_ROWS) {
     tips.push({
       id: "order",
       level: "info",
       title: "Sorting a large result",
-      detail: "ORDER BY without LIMIT sorts the whole result. If you only need the top rows, add a LIMIT.",
+      detail: "ORDER BY without LIMIT sorts the whole result. If you only need the top rows, a LIMIT lets DuckDB keep just those, several times faster on a large table.",
     });
   }
-  if (/\blike\s+'%/i.test(last) || /\bilike\s+'%/i.test(last)) {
-    tips.push({
-      id: "wildcard",
-      level: "info",
-      title: "Leading wildcard",
-      detail: "LIKE '%…' has to test every value. Fine for small tables; on large ones, filter on other columns first.",
-    });
-  }
-  if (/\bselect\s+distinct\s+\*/i.test(text)) {
+  if (/\bselect\s+distinct\s+\*/i.test(text) && largest >= LARGE_TABLE_ROWS) {
     tips.push({
       id: "distinct",
       level: "info",
       title: "DISTINCT over every column",
-      detail: "SELECT DISTINCT * compares whole rows. Pick the columns that define a duplicate instead.",
+      detail: "SELECT DISTINCT * compares whole rows, which is slow on a large table. Pick the columns that define a duplicate instead.",
     });
   }
   if (commaJoin(lower) && !/\bwhere\b/i.test(lower)) {

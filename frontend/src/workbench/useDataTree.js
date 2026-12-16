@@ -48,6 +48,8 @@ export function useDataTree({ apiBase, userId, workspaceId, showToast }) {
       );
       return list;
     } catch (error) {
+      // Some of several tables may have come in before the failure: show them.
+      await reload().catch(() => {});
       showToast(error.message || "Import failed", "critical");
       return [];
     } finally {

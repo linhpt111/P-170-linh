@@ -5,6 +5,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
+  Check,
   Cloud,
   Database,
   Download,
@@ -26,7 +27,7 @@ import {
   listSavedConnectionTables,
   saveConnection,
 } from "../services/api.js";
-import { importDatabase, importMotherDuck, listSamples } from "../services/dataApi.js";
+import { folderNamed, importDatabase, importMotherDuck, listSamples } from "../services/dataApi.js";
 import { formatBytes } from "./useDataTree.js";
 import { Spinner } from "./primitives.jsx";
 import { t } from "../i18n/index.js";
@@ -151,8 +152,15 @@ export function ImportDialog({
                 initialConnection={initialConnection}
                 onReloadConnections={onReloadConnections}
                 importing={importing}
-                onImport={(body, label) =>
-                  finish(runImport(label, () => importDatabase(apiBase, { ...body, user_id: userId, workspace_id: workspaceId, folder_id: folderId })))
+                onImport={(bodies, label) =>
+                  finish(
+                    runImport(label, () =>
+                      importDatabaseTables(
+                        apiBase,
+                        bodies.map((body) => ({ ...body, user_id: userId, workspace_id: workspaceId, folder_id: folderId })),
+                      ),
+                    ),
+                  )
                 }
               />
             ) : null}
@@ -313,6 +321,39 @@ function SamplesPanel({ apiBase, importing, onImport }) {
 }
 
 
+/* Tables from a database, one after another, each into its schema's folder when
+ * it names one. A failure stops the rest and says how many had come in; those
+ * stay in the workspace. */
+async function importDatabaseTables(apiBase, bodies) {
+  const created = [];
+  for (const { folder_name: folderName, ...body } of bodies) {
+    try {
+      const folderId = folderName ? await folderNamed(folderName) : body.folder_id;
+      created.push(await importDatabase(apiBase, { ...body, folder_id: folderId }));
+    } catch (problem) {
+      if (bodies.length === 1) throw problem;
+      const before = created.length ? ` ${created.length} of ${bodies.length} tables were imported before it.` : "";
+      throw new Error(`${body.schema_name}.${body.table_name}: ${problem.message}${before}`);
+    }
+  }
+  return created;
+}
+
+const tableKey = (item) => `${item.schema}\u0000${item.table}`;
+
+/* The schema a connection reads when none is named: PostgreSQL's public, the
+ * connection's own database on MySQL and MariaDB. */
+function defaultSchema(connection) {
+  return connection?.type === "postgresql" ? "public" : connection?.database || "";
+}
+
+/* The name a source table gets in the workspace. Tables outside the default
+ * schema carry it (demo.orders → demo_orders), so two tables of the same name in
+ * different schemas stay apart, in SQL and for the assistant too. */
+function workspaceName(connection, schema, table) {
+  return schema && schema.toLowerCase() !== defaultSchema(connection).toLowerCase() ? `${schema}_${table}` : table;
+}
+
 function DatabasePanel({ apiBase, userId, connections, initialConnection, onReloadConnections, importing, onImport }) {
   const [connectionId, setConnectionId] = useState(initialConnection?.id || connections[0]?.id || "new");
   const [password, setPassword] = useState("");
@@ -320,19 +361,26 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
   const [loadingTables, setLoadingTables] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState("table");
-  const [table, setTable] = useState("");
+  // The tables ticked, in the order they were ticked.
+  const [chosen, setChosen] = useState([]);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(100000);
   const [name, setName] = useState("");
   const [filter, setFilter] = useState("");
+  // Each schema's tables go into a folder of their own: "<connection> · <schema>".
+  const [bySchema, setBySchema] = useState(true);
   const connection = connections.find((item) => item.id === connectionId);
 
   useEffect(() => {
     setTables(null);
-    setTable("");
+    setChosen([]);
     setError("");
     setPassword("");
   }, [connectionId]);
+
+  function toggle(key) {
+    setChosen((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
+  }
 
   async function browse() {
     setLoadingTables(true);
@@ -367,8 +415,27 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
     );
   }
 
-  const [schemaName, tableName] = table ? table.split("\u0000") : [null, null];
+  const picked = chosen.map((key) => key.split("\u0000"));
+  const single = mode === "query" || picked.length <= 1;
+  const [firstSchema, firstTable] = picked[0] || [null, null];
+  const folderOf = (schema) => `${connection?.name || databaseLabel(connection?.type)} · ${schema}`;
+  const shownKeys = filtered.map(tableKey);
+  const allShown = shownKeys.length > 0 && shownKeys.every((key) => chosen.includes(key));
   const needsSecret = connection && !connection.has_secret;
+  const bodies =
+    mode === "table"
+      ? picked.map(([schemaName, tableName]) => ({
+          connection_id: connectionId,
+          password: password || null,
+          schema_name: schemaName,
+          table_name: tableName,
+          query: null,
+          limit,
+          // Several tables keep their own names; one can be renamed.
+          name: (single && name.trim()) || workspaceName(connection, schemaName, tableName),
+          folder_name: bySchema ? folderOf(schemaName) : null,
+        }))
+      : [{ connection_id: connectionId, password: password || null, schema_name: null, table_name: null, query, limit, name: name.trim() || null }];
   return (
     <div className="wb-import-form">
       <div className="wb-field-row">
@@ -400,22 +467,26 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
             </button>
           ) : (
             <>
-              <input className="wb-db-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={`Filter ${tables.length} tables`} />
-              <div className="wb-db-table-list" role="listbox">
+              <div className="wb-db-list-head">
+                <input className="wb-db-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={`Filter ${tables.length} tables`} />
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={!shownKeys.length}
+                  onClick={() =>
+                    setChosen((current) => (allShown ? current.filter((key) => !shownKeys.includes(key)) : [...current, ...shownKeys.filter((key) => !current.includes(key))]))
+                  }
+                >
+                  {t(allShown ? "Clear" : "Select all")}
+                </button>
+              </div>
+              <div className="wb-db-table-list" role="listbox" aria-multiselectable="true" aria-label={t("Tables")}>
                 {filtered.map((item) => {
-                  const key = `${item.schema}\u0000${item.table}`;
+                  const key = tableKey(item);
+                  const on = chosen.includes(key);
                   return (
-                    <button
-                      type="button"
-                      key={key}
-                      role="option"
-                      aria-selected={table === key}
-                      className={table === key ? "selected" : ""}
-                      onClick={() => {
-                        setTable(key);
-                        if (!name) setName(item.table);
-                      }}
-                    >
+                    <button type="button" key={key} role="option" aria-selected={on} className={on ? "selected" : ""} onClick={() => toggle(key)}>
+                      <span className={`wb-db-check ${on ? "on" : ""}`} aria-hidden="true">{on ? <Check size={11} /> : null}</span>
                       <Database size={13} /> <span className="wb-muted">{item.schema}.</span>{item.table}
                     </button>
                   );
@@ -432,11 +503,22 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
         </label>
       )}
       {error ? <p className="wb-error">{error}</p> : null}
-      <div className="wb-field-row">
-        <label className="wb-field">
-          <span>{t("Table name in workspace")}</span>
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder={tableName || "query_result"} />
+      {mode === "table" ? (
+        <label className="wb-check">
+          <input type="checkbox" checked={bySchema} onChange={(event) => setBySchema(event.target.checked)} />
+          {t("Put each schema's tables in a folder of its own")}{" "}
+          <span className="wb-muted">({folderOf(firstSchema || defaultSchema(connection) || "schema")})</span>
         </label>
+      ) : null}
+      <div className="wb-field-row">
+        {single ? (
+          <label className="wb-field">
+            <span>{t("Table name in workspace")}</span>
+            <input value={name} onChange={(event) => setName(event.target.value)} placeholder={firstTable ? workspaceName(connection, firstSchema, firstTable) : "query_result"} />
+          </label>
+        ) : (
+          <p className="wb-field wb-muted">{t("Each table keeps its name, with its schema in front outside the default one (demo_orders). The row limit applies to each.")}</p>
+        )}
         <label className="wb-field">
           <span>{t("Row limit")}</span>
           <input type="number" min={1} max={1000000} value={limit} onChange={(event) => setLimit(Number(event.target.value) || 1)} />
@@ -446,23 +528,19 @@ function DatabasePanel({ apiBase, userId, connections, initialConnection, onRelo
         <button
           type="button"
           className="primary-button"
-          disabled={Boolean(importing) || (mode === "table" ? !table : !query.trim()) || (needsSecret && !password)}
+          disabled={Boolean(importing) || (mode === "table" ? !picked.length : !query.trim()) || (needsSecret && !password)}
           onClick={() =>
             onImport(
-              {
-                connection_id: connectionId,
-                password: password || null,
-                schema_name: mode === "table" ? schemaName : null,
-                table_name: mode === "table" ? tableName : null,
-                query: mode === "query" ? query : null,
-                limit,
-                name: name.trim() || null,
-              },
-              `Importing ${mode === "table" ? tableName : "query result"}`,
+              bodies,
+              mode === "query" ? "Importing query result" : picked.length === 1 ? `Importing ${firstTable}` : `Importing ${picked.length} tables`,
             )
           }
         >
-          {importing ? <Spinner label={t("Importing")} /> : <>{t("Import")}{" "}<ArrowRight size={14} /></>}
+          {importing ? (
+            <Spinner label={t("Importing")} />
+          ) : (
+            <>{mode === "table" && picked.length > 1 ? `${t("Import")} ${picked.length} ${t("tables")}` : t("Import")}{" "}<ArrowRight size={14} /></>
+          )}
         </button>
       </div>
     </div>

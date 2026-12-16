@@ -37,7 +37,16 @@ export function safeTableName(displayName, existing) {
 
 /* DuckDB's message without the SQL excerpt and the pages of sniffer settings. */
 export function cleanError(error) {
-  const text = String(error?.message || error).trim();
+  let text = String(error?.message || error).trim();
+  // A query read in steps (the assistant's) reports its error as JSON; take DuckDB's message out of it.
+  if (text.startsWith("{")) {
+    try {
+      const reported = JSON.parse(text);
+      if (reported?.exception_message) text = `${reported.exception_type ? `${reported.exception_type} Error: ` : ""}${reported.exception_message}`.trim();
+    } catch {
+      // Not JSON after all: keep the text as it is.
+    }
+  }
   const head = text.includes("\n\nLINE") ? text.split("\n\nLINE")[0] : text;
   return head.split("\n").slice(0, 2).join(" ").trim();
 }

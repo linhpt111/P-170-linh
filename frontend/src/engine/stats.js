@@ -4,7 +4,13 @@
  * each column — distinct count, mean and a small histogram or top values — so
  * it stays to one or two aggregate queries per column. `inspect` is the
  * Inspector: per-type statistics, a health score and the problems worth a look,
- * each with a query that lists the rows concerned. */
+ * each with a query that lists the rows concerned.
+ *
+ * The health score has no weights to choose. Each dimension is a simple ratio (Pipino, Lee and Wang,
+ * 2002): completeness, the share of cells that are not NULL; uniqueness, the share of rows that do not
+ * repeat another; consistency, the share of text values with none of the problems below (extra
+ * spaces, an empty string, a number or date stored as text). The score is the lowest of the three,
+ * so it is never better than the table's worst dimension. */
 
 import { query, scalar } from "./duckdb.js";
 import { literal, quote } from "./ingest.js";
@@ -92,15 +98,17 @@ export async function inspect(dataset, columns) {
   const problems = [];
   const typeCounts = {};
   let missingCells = 0;
-  let consistencyPenalty = 0;
+  let textValues = 0;
+  let inconsistentValues = 0;
   const shown = columns.slice(0, MAX_STATS_COLUMNS);
   for (const column of shown) {
-    const { detail, problems: columnProblems, penalty } = await inspectColumn(table, column, total);
+    const { detail, problems: columnProblems, text, inconsistent } = await inspectColumn(table, column, total);
     inspected.push(detail);
     problems.push(...columnProblems);
     typeCounts[detail.kind] = (typeCounts[detail.kind] || 0) + 1;
     missingCells += detail.null_count;
-    consistencyPenalty += penalty;
+    textValues += text;
+    inconsistentValues += inconsistent;
   }
 
   if (duplicateRows) {
@@ -120,8 +128,8 @@ export async function inspect(dataset, columns) {
   const cells = total * Math.max(columns.length, 1);
   const completeness = !cells ? 100 : Math.round(100 * (1 - missingCells / cells));
   const uniqueness = !total ? 100 : Math.round(100 * (1 - duplicateRows / total));
-  const consistency = Math.max(0, Math.round(100 - (100 * consistencyPenalty) / Math.max(columns.length, 1)));
-  const score = Math.round(0.4 * completeness + 0.3 * uniqueness + 0.3 * consistency);
+  const consistency = !textValues ? 100 : Math.round(100 * (1 - inconsistentValues / textValues));
+  const score = Math.min(completeness, uniqueness, consistency);
   const rank = { high: 0, medium: 1, low: 2 };
   problems.sort((a, b) => rank[a.severity] - rank[b.severity] || b.count - a.count);
 
@@ -178,7 +186,8 @@ async function inspectColumn(table, column, total) {
     suggested_queries: [],
   };
   const problems = [];
-  let penalty = 0;
+  let textCount = 0;
+  let inconsistent = 0;
 
   if (kind === "numeric") {
     await numericDetails(table, name, detail);
@@ -221,7 +230,8 @@ async function inspectColumn(table, column, total) {
   } else if (kind === "text") {
     const result = await textDetails(table, name, detail, nonNull, uniqueCount);
     problems.push(...result.problems);
-    penalty += result.penalty;
+    textCount = nonNull;
+    inconsistent = result.inconsistent;
   }
 
   if (["text", "boolean", "numeric", "date"].includes(kind)) {
@@ -257,7 +267,7 @@ async function inspectColumn(table, column, total) {
   }
 
   detail.suggested_queries = suggestedQueries(table, name, kind);
-  return { detail, problems, penalty };
+  return { detail, problems, text: textCount, inconsistent };
 }
 
 async function numericDetails(table, name, detail) {
@@ -310,7 +320,10 @@ async function textDetails(table, name, detail, nonNull, uniqueCount) {
   detail.max = high;
 
   const problems = [];
-  let penalty = 0;
+  // Values with at least one problem: every empty string and padded value, and in a column of
+  // numbers or dates stored as text, every value that reads as one (counted once if also padded).
+  let inconsistent = num(empty) + num(padded);
+  let storedAs = null;
   const filled = Math.max(nonNull - num(empty), 1);
   if (nonNull && num(numericLike) / filled >= TEXT_TYPE_ISSUE_RATIO) {
     const bad = filled - num(numericLike);
@@ -325,7 +338,8 @@ async function textDetails(table, name, detail, nonNull, uniqueCount) {
       examples: await nonMatchingExamples(table, name, "DOUBLE"),
       fix_sql: `SELECT * FROM ${qtable}\nWHERE trim(${text}) <> '' AND TRY_CAST(${text} AS DOUBLE) IS NULL;`,
     });
-    penalty += 0.5;
+    inconsistent += num(numericLike);
+    storedAs = "DOUBLE";
   } else if (nonNull && num(dateLike) / filled >= TEXT_TYPE_ISSUE_RATIO) {
     const bad = filled - num(dateLike);
     problems.push({
@@ -339,7 +353,13 @@ async function textDetails(table, name, detail, nonNull, uniqueCount) {
       examples: await nonMatchingExamples(table, name, "TIMESTAMP"),
       fix_sql: `SELECT * FROM ${qtable}\nWHERE trim(${text}) <> '' AND TRY_CAST(${text} AS TIMESTAMP) IS NULL;`,
     });
-    penalty += 0.5;
+    inconsistent += num(dateLike);
+    storedAs = "TIMESTAMP";
+  }
+  if (storedAs && num(padded)) {
+    inconsistent -= num(
+      await scalar(`SELECT count(*) FROM ${qtable} WHERE ${text} <> trim(${text}) AND TRY_CAST(${text} AS ${storedAs}) IS NOT NULL`),
+    );
   }
   if (num(padded)) {
     problems.push({
@@ -353,7 +373,6 @@ async function textDetails(table, name, detail, nonNull, uniqueCount) {
       examples: await paddedExamples(table, name),
       fix_sql: `SELECT * FROM ${qtable} WHERE ${text} <> trim(${text});`,
     });
-    penalty += Math.min(0.3, num(padded) / Math.max(nonNull, 1));
   }
   if (num(empty)) {
     problems.push({
@@ -367,9 +386,8 @@ async function textDetails(table, name, detail, nonNull, uniqueCount) {
       examples: [],
       fix_sql: `SELECT * FROM ${qtable} WHERE ${text} = '';`,
     });
-    penalty += Math.min(0.2, num(empty) / Math.max(nonNull, 1));
   }
-  return { problems, penalty };
+  return { problems, inconsistent: Math.min(inconsistent, nonNull) };
 }
 
 /* What a histogram bins: the number, or a date's seconds since 1970. */

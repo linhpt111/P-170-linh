@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_API_BASE } from "../services/api.js";
+import { providerById } from "../assistant/llm.js";
+import { saveKey } from "../assistant/keys.js";
 
 const STORAGE_KEY = "profiling-agent.preferences";
 /* Version 3: six accents, and the assistant defaults to an open model running
@@ -37,8 +39,8 @@ export const ACCENTS = {
 
 /* Per-browser settings: accent, AI provider, API base, grid page size.
  *
- * They stay in this browser on purpose — an API key typed here is the
- * analyst's own and is sent only with their assistant requests. */
+ * They stay in this browser on purpose. API keys are not among them: they are
+ * kept encrypted apart from these (assistant/keys.js). */
 export function usePreferences() {
   const [preferences, setPreferences] = useState(load);
 
@@ -68,6 +70,14 @@ export function usePreferences() {
   useEffect(() => {
     document.documentElement.dataset.accent = preferences.accent in ACCENTS ? preferences.accent : "teal";
   }, [preferences.accent]);
+
+  // Keys used to be kept here as plain text; a hosted provider's key moves to the encrypted store.
+  const { apiKey, provider } = preferences.ai;
+  useEffect(() => {
+    if (!apiKey || !providerById(provider).proxied) return;
+    saveKey(provider, apiKey).then(() => updateAi({ apiKey: "" }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiKey, provider]);
 
   function update(patch) {
     setPreferences((current) => ({ ...current, ...patch }));

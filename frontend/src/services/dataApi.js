@@ -58,6 +58,12 @@ export async function importDatabase(apiBase, { connection_id: connectionId, fol
   return dataset;
 }
 
+/* The folder with this name (letter case aside), made if there is none yet. */
+export async function folderNamed(name) {
+  const found = (await workspace.listFolders()).find((folder) => folder.name.toLowerCase() === name.toLowerCase());
+  return found ? found.id : (await workspace.createFolder(name)).id;
+}
+
 /* A MotherDuck table, read with the analyst's own token straight from the browser. */
 export async function importMotherDuck({ token, database, schema, table, limit, folderId }) {
   const { motherDuckTableCsv } = await import("../engine/motherduck.js");

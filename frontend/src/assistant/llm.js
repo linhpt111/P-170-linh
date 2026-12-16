@@ -6,7 +6,10 @@
  *              hosted models, reached through the VDAgent server so keys and
  *              CORS stay out of the page
  *
- * Only messages go to a model — the assistant sends table structure, never rows. */
+ * Only messages go to a model — the assistant sends table structure, never rows.
+ * Keys for hosted models are kept encrypted in this browser (keys.js). */
+
+import { readKey } from "./keys.js";
 
 export const WEBLLM_MODELS = [
   { id: "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC", label: "Qwen2.5 Coder 1.5B", size: "1.1 GB" },
@@ -42,24 +45,29 @@ export function webGpuAvailable() {
   return typeof navigator !== "undefined" && Boolean(navigator.gpu);
 }
 
-/* Stream a chat completion. `onDelta(text)` receives each piece; the full text is returned. */
-export async function streamChat({ llm, apiBase, messages, signal, onDelta, onProgress }) {
+/* Stream a chat completion. `onDelta(text)` receives each piece; the full text is returned.
+ * `temperature` is 0 (the same answer each time) unless more answers to choose from are wanted;
+ * `seed` makes such an answer repeatable where the provider takes one (Ollama, WebLLM). */
+export async function streamChat({ llm, apiBase, messages, signal, onDelta, onProgress, temperature = 0, seed }) {
   const provider = providerById(llm.provider);
   const model = llm.model || provider.defaultModel;
-  if (provider.id === "webllm") return streamWebLlm({ model, messages, signal, onDelta, onProgress });
-  if (provider.id === "ollama") return streamOllama({ model, baseUrl: llm.baseUrl || DEFAULT_OLLAMA_URL, messages, signal, onDelta });
-  return streamProxy({ apiBase, provider: provider.id, model, apiKey: llm.apiKey, baseUrl: llm.baseUrl, messages, signal, onDelta });
+  const sampling = { temperature, seed };
+  if (provider.id === "webllm") return streamWebLlm({ model, messages, signal, onDelta, onProgress, ...sampling });
+  if (provider.id === "ollama") return streamOllama({ model, baseUrl: llm.baseUrl || DEFAULT_OLLAMA_URL, messages, signal, onDelta, ...sampling });
+  // The analyst's key is decrypted only here, for the request that carries it.
+  const apiKey = llm.apiKey || (await readKey(provider.id));
+  return streamProxy({ apiBase, provider: provider.id, model, apiKey, baseUrl: llm.baseUrl, messages, signal, onDelta, temperature });
 }
 
 /* ---- hosted models, through the server ------------------------------------------ */
 
-async function streamProxy({ apiBase, provider, model, apiKey, baseUrl, messages, signal, onDelta }) {
+async function streamProxy({ apiBase, provider, model, apiKey, baseUrl, messages, signal, onDelta, temperature = 0 }) {
   let response;
   try {
     response = await fetch(`${apiBase}/ai/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider, model: model || null, api_key: apiKey || null, base_url: baseUrl || null, messages }),
+      body: JSON.stringify({ provider, model: model || null, api_key: apiKey || null, base_url: baseUrl || null, messages, temperature }),
       signal,
     });
   } catch (error) {
@@ -87,13 +95,13 @@ async function streamProxy({ apiBase, provider, model, apiKey, baseUrl, messages
 
 /* ---- Ollama ---------------------------------------------------------------------- */
 
-async function streamOllama({ model, baseUrl, messages, signal, onDelta }) {
+async function streamOllama({ model, baseUrl, messages, signal, onDelta, temperature = 0, seed }) {
   let response;
   try {
     response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, stream: true, options: { temperature: 0, num_predict: MAX_ANSWER_TOKENS } }),
+      body: JSON.stringify({ model, messages, stream: true, options: { temperature, num_predict: MAX_ANSWER_TOKENS, ...(seed === undefined ? {} : { seed }) } }),
       signal,
     });
   } catch (error) {
@@ -179,9 +187,9 @@ async function webLlmEngine(model, onProgress) {
   }
 }
 
-async function streamWebLlm({ model, messages, signal, onDelta, onProgress }) {
+async function streamWebLlm({ model, messages, signal, onDelta, onProgress, temperature = 0, seed }) {
   const llm = await webLlmEngine(model, onProgress);
-  const chunks = await llm.chat.completions.create({ messages, stream: true, temperature: 0, max_tokens: MAX_ANSWER_TOKENS });
+  const chunks = await llm.chat.completions.create({ messages, stream: true, temperature, max_tokens: MAX_ANSWER_TOKENS, ...(seed === undefined ? {} : { seed }) });
   let text = "";
   for await (const chunk of chunks) {
     if (signal?.aborted) {

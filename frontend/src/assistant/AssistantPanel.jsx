@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Cpu,
   FileText,
+  KeyRound,
   Lightbulb,
   RefreshCw,
   Send,
@@ -21,12 +22,37 @@ import {
   X,
 } from "lucide-react";
 import { fetchAssistantStatus, runQuery } from "../services/dataApi.js";
-import { FENCE, QUERY_TIMEOUT_MS, askAssistant } from "./agent.js";
+import { FENCE, JOINS_IN_PROMPT, QUERY_TIMEOUT_MS, askAssistant, relationshipsFor } from "./agent.js";
 import { PROVIDERS, WEBLLM_MODELS, activeLlm, providerById, webGpuAvailable, webLlmModel, webLlmNeedsDownload } from "./llm.js";
+import { scopeReply } from "./scope.js";
+import { useSavedKeys } from "./keys.js";
+import { KeyDialog } from "./ApiKey.jsx";
 import { Markdown } from "../shared/Markdown.jsx";
 import { PythonCard, QueryCard } from "./QueryCard.jsx";
 import { IconButton, Spinner, useContextMenu, useResizer } from "../workbench/primitives.jsx";
 import { t } from "../i18n/index.js";
+
+/* The tables a question was asked about, as one key. */
+function tablesKey(tables) {
+  return tables
+    .map((table) => table.table_name)
+    .sort()
+    .join("\n");
+}
+
+/* The last ten messages asked about the same tables, as the model gets them. A
+ * small model copies the SQL it sees in the conversation, so earlier turns about
+ * other tables would bring their names and columns back into its answer. */
+function historyOf(messages, tables) {
+  return messages
+    .filter((item) => item.tables === tables)
+    .slice(-10)
+    .map((item) => ({
+      role: item.role === "user" ? "user" : "assistant",
+      content: item.role === "user" ? item.text : item.response?.reply || item.text || "",
+    }))
+    .filter((item) => item.content);
+}
 
 // Conversations from the server-side version (built-in planner answers) were
 // kept under the old key; they describe tables this browser no longer has.
@@ -56,6 +82,9 @@ export function AssistantPanel({
   const [status, setStatus] = useState(null);
   const [extraTables, setExtraTables] = useState([]);
   const [runningQuery, setRunningQuery] = useState(null);
+  // A hosted model picked or used without a key: { provider, model } while its key is asked for.
+  const [askKey, setAskKey] = useState(null);
+  const savedKeys = useSavedKeys();
   const abortRef = useRef(null);
   const approvedDownloads = useRef(new Set());
   const scrollRef = useRef(null);
@@ -95,16 +124,46 @@ export function AssistantPanel({
     return datasets.filter((dataset) => ids.includes(dataset.id));
   }, [datasets, activeDataset, extraTables]);
 
+  /* When the first prompt carries the relationships (JOINS_IN_PROMPT), those between the tables a
+   * question would go to are looked up ahead of it, once an import has settled, so the first
+   * question does not wait for them. They are kept per table shape and size, and the lookup only
+   * reads the tables. */
+  const askTables = contextTables.length ? contextTables : datasets;
+  const askShape = askTables.map((table) => `${table.table_name}:${table.row_count}:${(table.columns || []).length}`).sort().join("|");
+  useEffect(() => {
+    if (!JOINS_IN_PROMPT || askTables.length < 2) return undefined;
+    const timer = setTimeout(() => relationshipsFor(askTables).catch(() => {}), 2000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askShape]);
+
   const modelLabel = useMemo(() => describeModel(aiPreferences), [aiPreferences]);
+  const serverKeys = useMemo(() => new Map((status?.providers || []).map((provider) => [provider.id, provider.configured])), [status]);
+
+  /* Whether a request to this provider would go without any key. */
+  function lacksKey(providerId) {
+    const provider = providerById(providerId);
+    if (!provider.needsKey || serverKeys.get(provider.id) || savedKeys[provider.id]) return false;
+    return !(aiPreferences.provider === provider.id && aiPreferences.apiKey);
+  }
 
   async function send(text = input) {
     const message = String(text || "").trim();
     if (!message || busy) return;
     setInput("");
-    const userMessage = { id: `u${Date.now()}`, role: "user", text: message };
+    const tables = contextTables.length ? contextTables : datasets;
+    const userMessage = { id: `u${Date.now()}`, role: "user", text: message, tables: tablesKey(tables) };
     const llm = activeLlm(aiPreferences);
+    // A message the model will not get (not about the data) needs no model downloaded.
+    const outside = scopeReply(message, { tables, history: historyOf(messages, userMessage.tables) });
+    // A hosted model without a key: ask for it, and keep the question to send again.
+    if (!outside && lacksKey(llm.provider)) {
+      setInput(message);
+      setAskKey({ provider: providerById(llm.provider), model: llm.model });
+      return;
+    }
     // A model that runs in the browser downloads once, often more than a gigabyte: ask first.
-    if (llm.provider === "webllm" && webGpuAvailable() && !approvedDownloads.current.has(llm.model)) {
+    if (!outside && llm.provider === "webllm" && webGpuAvailable() && !approvedDownloads.current.has(llm.model)) {
       setBusy(true);
       const needed = await webLlmNeedsDownload(llm.model).catch(() => false);
       setBusy(false);
@@ -127,20 +186,16 @@ export function AssistantPanel({
   }
 
   async function answer(message, earlier, userMessage) {
-    const history = earlier
-      .slice(-10)
-      .map((item) => ({
-        role: item.role === "user" ? "user" : "assistant",
-        content: item.role === "user" ? item.text : item.response?.reply || item.text || "",
-      }))
-      .filter((item) => item.content);
+    const tables = contextTables.length ? contextTables : datasets;
+    const key = tablesKey(tables);
+    const history = historyOf(earlier, key);
     const answerId = `a${Date.now()}`;
     const llm = activeLlm(aiPreferences);
     const provider = providerById(llm.provider);
     setMessages((current) => [
       ...current,
       ...(userMessage ? [userMessage] : []),
-      { id: answerId, role: "assistant", response: { reply: "", queries: [], streaming: true, provider: provider.label, model: llm.model || provider.defaultModel, mode: "llm" } },
+      { id: answerId, role: "assistant", tables: key, response: { reply: "", queries: [], streaming: true, provider: provider.label, model: llm.model || provider.defaultModel, mode: "llm" } },
     ]);
     const patch = (update) =>
       setMessages((current) => current.map((item) => (item.id === answerId ? { ...item, response: { ...item.response, ...update(item.response) } } : item)));
@@ -153,7 +208,7 @@ export function AssistantPanel({
         llm,
         message,
         history,
-        tables: contextTables.length ? contextTables : datasets,
+        tables,
         signal: controller.signal,
         onDelta: (piece, full) => patch(() => ({ reply: full, progress: null })),
         onProgress: (report) => patch(() => ({ progress: report })),
@@ -205,8 +260,8 @@ export function AssistantPanel({
       icon: current.provider === providerId && current.model === model ? Check : Cpu,
       onClick: () => onUpdateAi({ provider: providerId, model }),
     });
-    const serverKeys = new Map((status?.providers || []).map((provider) => [provider.id, provider.configured]));
     const hosted = PROVIDERS.filter((provider) => provider.proxied && provider.id !== "custom");
+    const currentHosted = hosted.find((provider) => provider.id === current.provider);
     menus.openAt(
       event,
       [
@@ -214,12 +269,19 @@ export function AssistantPanel({
         { divider: true },
         { label: `Ollama · ${current.provider === "ollama" ? current.model : providerById("ollama").defaultModel}`, hint: t("this machine"), ...pick("ollama", current.provider === "ollama" ? current.model : providerById("ollama").defaultModel) },
         { divider: true },
-        ...hosted.map((provider) => ({
-          label: `${provider.label} · ${current.provider === provider.id ? current.model : provider.defaultModel}`,
-          hint: serverKeys.get(provider.id) || (current.provider === provider.id && aiPreferences.apiKey) ? "" : "needs key",
-          ...pick(provider.id, current.provider === provider.id ? current.model : provider.defaultModel),
-        })),
+        ...hosted.map((provider) => {
+          const model = current.provider === provider.id ? current.model : provider.defaultModel;
+          const missing = lacksKey(provider.id);
+          return {
+            label: `${provider.label} · ${model}`,
+            hint: missing ? "needs key" : savedKeys[provider.id] && !serverKeys.get(provider.id) ? "your key" : "",
+            ...pick(provider.id, model),
+            // Picking a model that has no key asks for one first.
+            ...(missing ? { onClick: () => setAskKey({ provider, model }) } : {}),
+          };
+        }),
         { divider: true },
+        ...(currentHosted ? [{ label: t(savedKeys[currentHosted.id] ? "Change the API key…" : "Add an API key…"), icon: KeyRound, onClick: () => setAskKey({ provider: currentHosted, model: current.model }) }] : []),
         { label: t("AI settings…"), icon: Settings, onClick: onOpenSettings },
       ],
       "Model",
@@ -230,13 +292,17 @@ export function AssistantPanel({
     menus.openAt(
       event,
       datasets.map((dataset) => {
-        const included = dataset.id === activeDataset?.id || extraTables.includes(dataset.id);
+        const open = dataset.id === activeDataset?.id;
+        const included = open || extraTables.includes(dataset.id);
+        // Every table in use looks the same; the open one is always in, and says why.
         return {
           label: dataset.table_name,
           icon: included ? Check : Table2,
-          disabled: dataset.id === activeDataset?.id,
-          onClick: () =>
-            setExtraTables((current) => (current.includes(dataset.id) ? current.filter((id) => id !== dataset.id) : [...current, dataset.id])),
+          active: included,
+          hint: open ? "open table" : "",
+          onClick: open
+            ? undefined
+            : () => setExtraTables((current) => (current.includes(dataset.id) ? current.filter((id) => id !== dataset.id) : [...current, dataset.id])),
         };
       }),
       "Tables the assistant can use",
@@ -355,6 +421,18 @@ export function AssistantPanel({
         </div>
       </form>
       {menus.element}
+      {askKey ? (
+        <KeyDialog
+          provider={askKey.provider}
+          onClose={() => setAskKey(null)}
+          onSaved={(where) => {
+            onUpdateAi({ provider: askKey.provider.id, model: askKey.model });
+            setAskKey(null);
+            showToast?.(where === "tab" ? t("Key kept for this tab only.") : t("Key saved, encrypted in this browser."), "success");
+            inputRef.current?.focus();
+          }}
+        />
+      ) : null}
     </aside>
   );
 }
@@ -424,7 +502,7 @@ function AssistantAnswer({ message, runningQuery, onRun, onOpenSql, onOpenNotebo
       ) : null}
       {response.stage ? <Spinner size={12} label={response.stage} /> : null}
       {!response.streaming ? (
-        <span className="wb-answer-meta">{response.mode === "builtin" ? t("Built-in analysis") : `${response.provider} · ${response.model}`}</span>
+        <span className="wb-answer-meta">{response.mode === "builtin" ? t("Built-in analysis") : response.mode === "scope" ? "VDAgent" : `${response.provider} · ${response.model}`}</span>
       ) : null}
     </div>
   );

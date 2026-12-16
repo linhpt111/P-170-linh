@@ -43,7 +43,8 @@ def test_a_select_only_account_reads_tables_columns_and_rows(kind):
     reader = source(kind, "reader")
     assert reader.test()["status"] == "ok"
     assert {"schema": SERVERS[kind][1], "table": "orders"} in reader.list_tables()
-    columns = next(item for item in reader.schema() if item["table"] == "orders")["columns"]
+    # The table the test created, not another `orders` a demo may have added in another schema.
+    columns = next(item for item in reader.schema() if (item["schema"], item["table"]) == (SERVERS[kind][1], "orders"))["columns"]
     assert [column["name"] for column in columns] == ["id", "region", "amount", "placed_at", "note"]
 
     result = reader.run_query(f"SELECT id, region, amount, placed_at FROM {orders(reader, kind)} ORDER BY id", 2)

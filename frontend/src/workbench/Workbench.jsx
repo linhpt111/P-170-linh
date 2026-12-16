@@ -803,8 +803,10 @@ export function Workbench() {
           importFromSample={data.importFromSample}
           runImport={data.runImport}
           importing={data.importing}
-          onImported={(created) => {
+          onImported={async (created) => {
             setImportDialog(null);
+            // A database import can make folders (one per schema): show them.
+            await folderTree.reload();
             focusDataset(created[0]);
           }}
           onClose={() => setImportDialog(null)}

@@ -95,10 +95,6 @@ export function listConnections(apiBase, userId) {
   return requestJson(`${apiBase}/connections?user_id=${encodeURIComponent(userId)}`);
 }
 
-export function connectionCapabilities(apiBase) {
-  return requestJson(`${apiBase}/connections/capabilities`);
-}
-
 export function saveConnection(apiBase, { name, connectorId, connection, savePassword, userId }) {
   return postJson(`${apiBase}/connections`, {
     name,
@@ -107,13 +103,6 @@ export function saveConnection(apiBase, { name, connectorId, connection, savePas
     save_password: Boolean(savePassword),
     user_id: userId,
   });
-}
-
-export function testSavedConnection(apiBase, connectionId, { userId, password }) {
-  return postJson(
-    `${apiBase}/connections/${connectionId}/test?user_id=${encodeURIComponent(userId)}`,
-    { password: password || null },
-  );
 }
 
 export function listSavedConnectionTables(apiBase, connectionId, { userId, password }) {

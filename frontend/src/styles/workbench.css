@@ -1413,6 +1413,37 @@ body.is-resizing-y * {
   color: var(--fd-accent);
 }
 
+.wb-db-list-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.wb-db-list-head .wb-db-filter {
+  flex: 1;
+}
+
+.wb-db-list-head .secondary-button {
+  flex: none;
+}
+
+/* A tick box: several tables can be imported at once. */
+.wb-db-check {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--fd-border-strong);
+  border-radius: 3px;
+  color: var(--fd-bg-panel);
+}
+
+.wb-db-check.on {
+  border-color: var(--fd-accent);
+  background: var(--fd-accent);
+}
+
 /* ---- Preview grid ---------------------------------------------------------------- */
 
 .wb-preview {
@@ -4482,4 +4513,55 @@ body.is-resizing-y * {
   color: var(--fd-warning);
   font-size: var(--fd-text-label);
   cursor: help;
+}
+
+/* ---- API keys: typed hidden, with a button to show them ---------------- */
+
+.wb-key-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wb-key-input input {
+  flex: 1;
+  padding-right: 38px;
+  font-family: var(--wb-mono);
+  letter-spacing: 0.02em;
+}
+
+.wb-key-input button {
+  position: absolute;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fd-radius-sm);
+  background: transparent;
+  color: var(--fd-text-subtle);
+  cursor: pointer;
+}
+
+.wb-key-input button:hover {
+  background: var(--fd-bg-hover);
+  color: var(--fd-text);
+}
+
+.wb-key-field {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+
+.wb-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ui-modal-body .helper-text {
+  font-size: var(--fd-text-small);
 }

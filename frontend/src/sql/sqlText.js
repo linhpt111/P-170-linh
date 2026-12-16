@@ -14,24 +14,3 @@ export function defaultQueryFor(dataset) {
   return `SELECT *\nFROM ${dataset.sql_name || quoteIdent(dataset.table_name)}\nLIMIT 100;`;
 }
 
-/* The statement under the cursor, for "run selection or current statement". */
-export function statementAt(sql, position) {
-  let start = 0;
-  let inString = false;
-  let quote = "";
-  for (let index = 0; index < sql.length; index += 1) {
-    const char = sql[index];
-    if (inString) {
-      if (char === quote) inString = false;
-      continue;
-    }
-    if (char === "'" || char === '"') {
-      inString = true;
-      quote = char;
-    } else if (char === ";") {
-      if (position <= index) return sql.slice(start, index + 1).trim();
-      start = index + 1;
-    }
-  }
-  return sql.slice(start).trim();
-}

@@ -19,6 +19,7 @@ import {
   webGpuAvailable,
   webLlmCached,
 } from "../assistant/llm.js";
+import { KeyField } from "../assistant/ApiKey.jsx";
 import { LANGUAGE_NAMES, t } from "../i18n/index.js";
 
 const SECTIONS = [
@@ -160,8 +161,8 @@ export function SettingsView({
 
 /* Which model the data assistant uses. Open models run in this browser
  * (WebLLM) or on this machine (Ollama) and need no key; hosted ones go through
- * the VDAgent server. A key typed here stays in this browser and is sent only
- * with this analyst's own requests. */
+ * the VDAgent server. A key typed here stays in this browser, encrypted
+ * (assistant/keys.js), and is sent only with this analyst's own requests. */
 function AiSettings({ apiBase, ai, onUpdateAi }) {
   const [status, setStatus] = useState(null);
   const [ollamaModels, setOllamaModels] = useState([]);
@@ -241,9 +242,7 @@ function AiSettings({ apiBase, ai, onUpdateAi }) {
             <label>{t("Model")}<input list="wb-model-options" value={ai.model || ""} placeholder={provider.defaultModel || t("model name")} onChange={(event) => onUpdateAi({ model: event.target.value })} />
               <datalist id="wb-model-options">{provider.models.map((model) => <option key={model} value={model} />)}</datalist>
             </label>
-            <label>{t("API key")}{" "}{serverProvider?.configured ? <small>{t("(optional — the server has one)")}</small> : null}
-              <input type="password" value={ai.apiKey} autoComplete="off" onChange={(event) => onUpdateAi({ apiKey: event.target.value })} placeholder={t("Your key")} />
-            </label>
+            <KeyField provider={provider} serverHasKey={Boolean(serverProvider?.configured)} />
             {llm.provider === "custom" ? (
               <label>{t("Base URL")}<input value={ai.baseUrl} onChange={(event) => onUpdateAi({ baseUrl: event.target.value })} placeholder={t("https://host/v1")} />
               </label>

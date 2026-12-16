@@ -58,23 +58,54 @@ export function onEngineStatus(listener) {
   return () => listeners.delete(listener);
 }
 
+// Starting again by itself after a failed start (see startAgainIfFailed).
+const LATER_MS = [5000, 20000, 60000];
+let laterTries = 0;
+let laterTimer = null;
+
 /* The shared database, opened on first use. */
 export function database() {
   if (!opening) {
     setStatus({ state: "starting", progress: null, error: null });
     opening = open().then(
       (handle) => {
+        laterTries = 0;
         setStatus({ state: "ready", progress: 1 });
         return handle;
       },
       (error) => {
         opening = null;
         setStatus({ state: "failed", error: error.message });
+        tryLater();
         throw error;
       },
     );
   }
   return opening;
+}
+
+/* A computer waking from sleep has its network back only after a while, and a start in that
+ * while fails. So a failed engine starts again by itself: when the analyst is back (the tab
+ * shown or focused again, the network back), and 5, 20 and 60 s after a failed start. */
+function startAgainIfFailed() {
+  if (status.state === "failed" && !opening) database().catch(() => {});
+}
+
+function tryLater() {
+  if (laterTimer || laterTries >= LATER_MS.length) return;
+  laterTimer = setTimeout(() => {
+    laterTimer = null;
+    laterTries += 1;
+    startAgainIfFailed();
+  }, LATER_MS[laterTries]);
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", startAgainIfFailed);
+  window.addEventListener("focus", startAgainIfFailed);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") startAgainIfFailed();
+  });
 }
 
 /* Run `task(handle)`, failing instead of waiting forever if the worker dies meanwhile. */
@@ -108,24 +139,71 @@ function watchWorker(worker) {
   return { failed, fail };
 }
 
+// A start can fail for a reason that a moment later is gone: the worker script or the
+// WebAssembly module did not arrive (the network changed mid-request, as it does when
+// Docker or a VPN brings an adapter up). So a start is tried three times, 0.5 and 1.5 s apart.
+//
+// A browser profile can also keep the worker from loading where a fresh one loads it: a
+// cached copy gone bad, or a service worker that another app left on this address. So
+// after the first try the page fetches the worker script itself, past the HTTP cache, and
+// runs it from memory.
+const START_TRIES = 3;
+
 async function instantiate() {
+  let lastError = null;
+  for (let attempt = 0; attempt < START_TRIES; attempt += 1) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 500 * 3 ** (attempt - 1)));
+    const fromMemory = attempt > 0;
+    try {
+      return await startWorker(fromMemory);
+    } catch (error) {
+      lastError = error;
+      console.warn(`The data engine did not start (try ${attempt + 1} of ${START_TRIES}, worker ${fromMemory ? "run from memory" : "loaded by address"}):`, error);
+    }
+  }
+  throw new Error(`The data engine could not start: ${lastError.message}`);
+}
+
+/* The worker for `url`: loaded by address, or fetched by the page and run from memory. */
+async function createWorker(url, fromMemory) {
+  if (!fromMemory) return new Worker(url);
+  let response;
+  try {
+    response = await fetch(url, { cache: "no-store" });
+  } catch (error) {
+    throw new Error(`its worker script could not be fetched: ${error.message}`);
+  }
+  if (!response.ok) throw new Error(`its worker script answered ${response.status}`);
+  const script = new Blob([await response.arrayBuffer()], { type: "text/javascript" });
+  const blobUrl = URL.createObjectURL(script);
+  try {
+    return new Worker(blobUrl);
+  } finally {
+    // The worker has its own reference to the script once it starts loading it.
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  }
+}
+
+async function startWorker(fromMemory) {
   const bundle = await duckdb.selectBundle({
     mvp: { mainModule: mvpWasm, mainWorker: mvpWorker },
     eh: { mainModule: ehWasm, mainWorker: ehWorker },
   });
-  const worker = new Worker(bundle.mainWorker);
+  // Full addresses: a worker run from memory cannot resolve one that starts at "/".
+  const absolute = (url) => (url ? new URL(url, window.location.href).href : url);
+  const worker = await createWorker(absolute(bundle.mainWorker), fromMemory);
   const { failed, fail } = watchWorker(worker);
   const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
   try {
     await Promise.race([
-      db.instantiate(bundle.mainModule, bundle.pthreadWorker, ({ bytesLoaded, bytesTotal }) => {
+      db.instantiate(absolute(bundle.mainModule), absolute(bundle.pthreadWorker), ({ bytesLoaded, bytesTotal }) => {
         if (bytesTotal > 0) setStatus({ progress: Math.min(1, bytesLoaded / bytesTotal) });
       }),
       failed,
     ]);
   } catch (error) {
     worker.terminate();
-    throw new Error(`The data engine could not start: ${error.message}`);
+    throw error;
   }
   return { db, worker, failed, fail };
 }
