@@ -1,0 +1,29 @@
+# Render Blueprint for the VDAgent API (FastAPI). New > Blueprint on render.com,
+# pick this repository and the vdagent branch.
+#
+# The free plan sleeps after 15 minutes without requests and wakes in about a
+# minute; its disk is wiped on every restart, so connections saved in SQLite do
+# not survive one (point DATABASE_URL at a PostgreSQL database to keep them).
+services:
+  - type: web
+    name: vdagent-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: vdagent
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      # The image listens on 8000; Render routes traffic to the port named here.
+      - key: PORT
+        value: "8000"
+      # Any string works: the server hashes it into the key that encrypts saved
+      # database passwords.
+      - key: CONNECTION_SECRET_KEY
+        generateValue: true
+      # CORS_ORIGINS is left at its default (the local dev servers on ports 5173
+      # and 5174). Add the deployed frontend's address in the dashboard, e.g.
+      # https://vdagent.onrender.com,http://localhost:5173

@@ -15,10 +15,16 @@ __pycache__
 data
 frontend
 docs/
-presentation/
 eval/
 *.md
 !requirements.txt
 .dockerignore
 Dockerfile
 docker-compose.yml
+# Not needed by the API image
+thesis/
+test-reports/
+tests/
+dataset/
+scripts/
+*.zip
