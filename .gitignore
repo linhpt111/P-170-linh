@@ -54,6 +54,7 @@ node_modules/
 .next-playwright/
 playwright-report/
 test-results/
+test-reports/
 .azure-build/
 backend-azure-logs*/
 backend-azure-logs*.zip
@@ -73,3 +74,4 @@ out/
 
 # Codex CLI cache
 .tmp-openai-docs-cache/
+/thesis-overleaf.zip

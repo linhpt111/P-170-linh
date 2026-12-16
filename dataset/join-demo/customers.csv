@@ -1,0 +1,41 @@
+customer_id,customer_name,city,segment,signup_date
+1,Trần Ngọc Trang,Hà Nội,Doanh nghiệp,2024-06-08
+2,Ngô Quang Vy,Hải Phòng,Doanh nghiệp,2024-07-14
+3,Ngô Thanh Hùng,Cần Thơ,Cá nhân,2023-01-03
+4,Hoàng Thị Quân,Hải Phòng,Cá nhân,2023-01-12
+5,Phạm Quang Lan,Đà Nẵng,Doanh nghiệp,2023-12-23
+6,Đỗ Thị Long,Cần Thơ,Cá nhân,2023-04-02
+7,Hoàng Thanh Giang,Cần Thơ,Cá nhân,2024-10-22
+8,Vũ Ngọc Quân,Hà Nội,Cá nhân,2024-03-08
+9,Ngô Thanh Dũng,Cần Thơ,Doanh nghiệp,2024-03-11
+10,Ngô Thanh Nam,Đà Nẵng,Doanh nghiệp,2024-06-21
+11,Ngô Thanh Trang,Hà Nội,Cá nhân,2024-06-14
+12,Lê Văn Trang,Hà Nội,Cá nhân,2024-11-17
+13,Đặng Thanh Giang,TP.HCM,Doanh nghiệp,2024-05-08
+14,Trần Thanh Sơn,Đà Nẵng,Cá nhân,2024-07-12
+15,Hoàng Thanh Nam,TP.HCM,Cá nhân,2024-03-19
+16,Hoàng Văn Bình,Cần Thơ,Doanh nghiệp,2023-06-03
+17,Đỗ Thanh Mai,Đà Nẵng,Cá nhân,2023-07-24
+18,Bùi Thanh Phương,Hà Nội,Doanh nghiệp,2024-07-25
+19,Vũ Thanh Dũng,Cần Thơ,Cá nhân,2024-03-24
+20,Lê Quang Sơn,Đà Nẵng,Doanh nghiệp,2023-03-07
+21,Vũ Thị Hải,TP.HCM,Cá nhân,2024-02-26
+22,Nguyễn Thị An,Cần Thơ,Cá nhân,2024-04-07
+23,Trần Thu Hùng,Cần Thơ,Cá nhân,2023-05-04
+24,Đỗ Đức Mai,Hà Nội,Cá nhân,2023-06-08
+25,Ngô Thanh Giang,TP.HCM,Cá nhân,2024-07-12
+26,Lê Đức Châu,TP.HCM,Doanh nghiệp,2024-03-03
+27,Ngô Đức Trang,Hải Phòng,Doanh nghiệp,2024-02-26
+28,Đỗ Thu Nam,Hà Nội,Cá nhân,2023-01-15
+29,Trần Văn Mai,Đà Nẵng,Doanh nghiệp,2024-10-23
+30,Nguyễn Văn Trang,Đà Nẵng,Cá nhân,2024-05-02
+31,Bùi Ngọc Dũng,Hải Phòng,Cá nhân,2024-05-24
+32,Lê Minh Vy,TP.HCM,Cá nhân,2024-06-16
+33,Vũ Thanh Yến,Hà Nội,Cá nhân,2023-08-27
+34,Nguyễn Thu Hà,Cần Thơ,Doanh nghiệp,2023-02-16
+35,Nguyễn Thanh Hải,Hà Nội,Cá nhân,2024-05-10
+36,Đỗ Thu Trang,TP.HCM,Cá nhân,2023-05-22
+37,Lê Quang Lan,Cần Thơ,Cá nhân,2024-03-11
+38,Trần Quang Linh,Đà Nẵng,Cá nhân,2023-07-11
+39,Bùi Thanh Phương,Hải Phòng,Cá nhân,2023-10-22
+40,Đỗ Thanh Quân,Cần Thơ,Doanh nghiệp,2023-05-03
